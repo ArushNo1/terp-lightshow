@@ -66,7 +66,7 @@ Playback schedules each on/off toggle against the phone's local clock, offset fr
 
 ## Progress tracker
 
-The issue tree doubles as the progress tracker: `tree.json` describes the tree, a sync script (#31) refreshes it from GitHub, and a page (#32) renders it as an inverted pyramid that fills in as issues close. Free progress tracker, no second source of truth.
+The issue tree doubles as the progress tracker. There is no separate tree file: each issue's body starts with `Owner:`, `Parent:` and `Depends on:` lines, and the tracker page ([index.html](index.html), #32; React version #45) reads the issues from the GitHub API and parses those lines. State comes from the issue itself, so the tracker fills in as issues close with no second source of truth to lag.
 
 ## v2 (after the demo lands)
 

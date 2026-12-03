@@ -46,3 +46,10 @@ Update (2026-12-02):
 - Bugs the second-agent audit caught that the author model missed.
 - Tech debt you caught while reviewing agent output.
 - Outreach results and what they changed in the design.
+
+Update (2026-12-02):
+- Type: decision
+- What: Built the agent infrastructure so a fresh contributor can tell their Claude "look at issue X and solve it" and get a PR with docs and log updated. Split audiences: README.md is human-only, AGENTS.md is the issue-to-PR runbook (CLAUDE.md imports it), CONTRIBUTING.md is the human flow, plus a PR template, markdown issue template and CODEOWNERS. A gitignored `.agent-user` file tells the agent whose presentation log to write to.
+- Why / alternatives weighed: Removed `tree.json` and `issue-tree.md` instead of adding a sync script (#31). They were derived copies that had already drifted (44 issues listed, 45 existed). The tracker now parses `Owner:/Parent:/Depends on:` lines from live issue bodies, so issues are the single source of truth. Used a markdown issue template rather than GitHub issue forms because forms render fields as headings and would break that parser. Archived the superseded Fan-Dashboard-Design.md instead of merging it, so DESIGN.md stays the one source of truth.
+- Human vs AI: human set the goal and answered scope questions (agent pushes and opens PRs, identity via local file, issue bodies as the tree source); agent audited the repo, drafted the files, and checked the parser regex against the 45 live issues in Python.
+- Evidence / how measured: branch chore/agent-infrastructure; parser check showed 44 of 45 issues carry an Owner header (#45 does not).
