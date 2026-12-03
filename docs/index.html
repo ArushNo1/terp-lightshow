@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terp Lightshow progress</title>
+<style>
+  body{margin:0;padding:20px;background:#0b0d14;color:#e8eaf0;font:14px/1.35 system-ui,sans-serif}
+  h1{font-size:18px;margin:0 0 4px} #note{color:#8a90a2;font-size:12px;margin-bottom:12px}
+  .bar{height:10px;background:#1c2030;border-radius:5px;overflow:hidden;margin-bottom:20px}
+  .bar i{display:block;height:100%;background:#2ee59d;transition:width .4s}
+  .tier{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
+  .n{display:block;box-sizing:border-box;width:200px;max-width:100%;padding:8px 10px;border-radius:8px;
+     background:#161a28;border:1px solid #262c42;color:#8a90a2;text-decoration:none}
+  .n.done{background:#0f3a2b;border-color:#2ee59d;color:#e8eaf0;box-shadow:0 0 12px #2ee59d55}
+  .n small{display:block;margin-top:4px;opacity:.7}
+  @media(max-width:480px){.n{width:100%}}
+</style>
+<h1>Terp Lightshow progress</h1>
+<div id="note">loading…</div>
+<div class="bar"><i id="fill" style="width:0"></i></div>
+<div id="tiers"></div>
+<script>
+const REPO="ArushNo1/terp-lightshow", TTL=60e3;
+async function live(){
+  const c=sessionStorage.getItem("st");
+  if(c){const{t,v}=JSON.parse(c); if(Date.now()-t<TTL) return v}
+  const m={};
+  for(let p=1;;p++){
+    const r=await fetch(`https://api.github.com/repos/${REPO}/issues?state=all&per_page=100&page=${p}`);
+    if(!r.ok) throw 0;
+    const a=await r.json();
+    a.forEach(i=>{if(!i.pull_request)m[i.number]=i.state});
+    if(a.length<100)break;
+  }
+  sessionStorage.setItem("st",JSON.stringify({t:Date.now(),v:m}));
+  return m;
+}
+(async()=>{
+  const tree=await (await fetch("tree.json")).json();
+  let st={},saved=false;
+  try{st=await live()}catch{saved=true}
+  const nodes=tree.nodes, by=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const kids={};nodes.forEach(n=>(kids[n.parent]??=[]).push(n));
+  const closed=n=>(saved?n.status:st[n.id]??n.status)==="closed";
+  const desc=id=>(kids[id]||[]).flatMap(k=>[k,...desc(k.id)]);
+  const pct=n=>{const d=desc(n.id);return d.length?Math.round(100*d.filter(closed).length/d.length):null};
+  const all=nodes.filter(n=>n.id!==tree.root);
+  const total=Math.round(100*all.filter(closed).length/all.length);
+  fill.style.width=total+"%";
+  note.textContent=`${total}% complete (${all.filter(closed).length}/${all.length})`+(saved?" · showing saved status":"");
+  let level=[by[tree.root]];
+  while(level.length){
+    const d=document.createElement("div");d.className="tier";
+    level.forEach(n=>{
+      const a=document.createElement("a");a.href=n.url;a.target="_blank";
+      a.className="n"+(closed(n)?" done":"");
+      const p=pct(n);
+      a.innerHTML=`#${n.id} `;a.append(n.title.replace(/^(\[[^\]]*\]\s*)+/,""));
+      const s=document.createElement("small");
+      s.textContent=n.owner+(p===null?"":` · ${p}%`);a.append(s);d.append(a);
+    });
+    tiers.append(d);
+    level=level.flatMap(n=>kids[n.id]||[]);
+  }
+})();
+</script>
