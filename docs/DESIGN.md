@@ -10,7 +10,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 1. **Download once, play local.** The whole show is one small JSON payload, downloaded when the fan joins. During the show there is zero network traffic: playback is driven by the phone's own clock against the payload's UTC start time. Stadium wifi and cell congestion are irrelevant at showtime.
 2. **Pre-scheduled shows.** The coordinator schedules shows ahead of time (start/end). Nothing is triggered live, which keeps event-night load near zero.
-3. **Static hosting.** Payloads are generated at publish time and served as static files. There is no showtime backend.
+3. **Static hosting.** Payloads are generated at publish time and served as static files. There is no showtime backend. Host: GitHub Pages, deployed from `main` by Actions; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 
 ## Fan flow (user side)
