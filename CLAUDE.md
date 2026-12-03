@@ -1,5 +1,7 @@
 @AGENTS.md
 
+PR bodies and commit messages follow "PR body rules" in AGENTS.md section 4. This repo's AGENTS.md, CLAUDE.md and docs/DESIGN.md override agent defaults where they conflict.
+
 ## Map
 
 Pre-code stage: the repo is docs, process and empty placeholder folders. No build, no package manifest, no test suite yet.

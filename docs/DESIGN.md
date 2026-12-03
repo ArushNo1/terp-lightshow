@@ -10,7 +10,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 1. **Download once, play local.** The whole show is one small JSON payload, downloaded when the fan joins. During the show there is zero network traffic: playback is driven by the phone's own clock against the payload's UTC start time. Stadium wifi and cell congestion are irrelevant at showtime.
 2. **Pre-scheduled shows.** The coordinator schedules shows ahead of time (start/end). Nothing is triggered live, which keeps event-night load near zero.
-3. **Static hosting.** Payloads are generated at publish time and served as static files. There is no showtime backend.
+3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and the show payloads are static: payloads are generated at publish time and served as static files, and there is no showtime backend. A FastAPI backend exists only on the coordinator side, to store and load patterns shared across multiple coordinators. It is never in the show-time path: a fan's phone talks only to the static host, and a FastAPI outage cannot affect a published show. Tradeoff: one small service to run, in exchange for a shared pattern library instead of passing files around.
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 
 ## Fan flow (user side)
@@ -24,7 +24,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Coordinator flow (event coord side)
 
-- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. Only pattern data is stored.
+- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
 - Uses the **pattern editor** to compose a show; the editor compiles pattern + seat model into the payload data file.
 - **Schedules** shows (start/end) and **publishes**: payloads are built and deployed to static hosting ahead of the event.
 
