@@ -26,12 +26,19 @@ docs/images/          whiteboards
 docs/archive/         superseded docs, history only
 presentation/         per-person presentation log (see presentation/README.md)
 .github/              PR template, issue template, CODEOWNERS
+src/                  application code (empty placeholder)
+data/                 data files (empty placeholder)
+examples/             example inputs and outputs (empty placeholder)
+schema/               show payload schema (empty placeholder; #6 owns the schema)
+scripts/              helper and dev scripts (empty placeholder)
+shows/                show JSON files (empty placeholder)
 AGENTS.md             instructions for coding agents
 CONTRIBUTING.md       human contribution flow
+LICENSE               MIT
 .agent-user           gitignored, one line: whose presentation log agents write to
 ```
 
-Application code does not exist yet. Setup, run and test commands will be added here by the issues that introduce them (see #35, #36).
+The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Application code does not exist yet. Setup, run and test commands will be added here by the issues that introduce them (see #36).
 
 ## Why this repo is run the way it is
 
