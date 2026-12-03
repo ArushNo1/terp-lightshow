@@ -24,8 +24,10 @@ const REPO="ArushNo1/terp-lightshow", TTL=60e3;
 // ("Owner: ...", "Parent: #N | none", "Depends on: #N, #M | none"); state comes from the issue itself.
 // Last good response is kept in localStorage so the page still renders if the API is unreachable.
 async function load(){
-  const c=sessionStorage.getItem("issues");
-  if(c){const{t,v}=JSON.parse(c); if(Date.now()-t<TTL) return {issues:v,saved:false}}
+  try{
+    const c=sessionStorage.getItem("issues");
+    if(c){const{t,v}=JSON.parse(c); if(Date.now()-t<TTL) return {issues:v,saved:false}}
+  }catch{}
   try{
     const all=[];
     for(let p=1;;p++){
@@ -39,13 +41,15 @@ async function load(){
     localStorage.setItem("issues",JSON.stringify(all));
     return {issues:all,saved:false};
   }catch{
-    const l=localStorage.getItem("issues");
-    if(l) return {issues:JSON.parse(l),saved:true};
+    try{
+      const l=localStorage.getItem("issues");
+      if(l) return {issues:JSON.parse(l),saved:true};
+    }catch{}
     throw 0;
   }
 }
 function parse(i){
-  const h=k=>(i.body.match(new RegExp("^"+k+":\\s*(.+)$","mi"))||[])[1]||"";
+  const h=k=>(i.body.match(new RegExp("^"+k+":[ \\t]*(.*)$","mi"))||[])[1]||"";
   const parent=(h("Parent").match(/#(\d+)/)||[])[1];
   const deps=[...h("Depends on").matchAll(/#(\d+)/g)].map(m=>+m[1]);
   return {id:i.number,title:i.title,owner:h("Owner")||"unassigned",parent:parent?+parent:null,dependsOn:deps,closed:i.state==="closed",url:i.url};
@@ -63,8 +67,8 @@ function parse(i){
   const closed=n=>n.closed;
   const desc=id=>(kids[id]||[]).flatMap(k=>[k,...desc(k.id)]);
   const pct=n=>{const d=desc(n.id);return d.length?Math.round(100*d.filter(closed).length/d.length):null};
-  const all=nodes.filter(n=>n.id!==root.id);
-  const total=Math.round(100*all.filter(closed).length/all.length);
+  const all=desc(root.id); // only issues the pyramid actually draws (orphans and extra roots are excluded)
+  const total=all.length?Math.round(100*all.filter(closed).length/all.length):0;
   fill.style.width=total+"%";
   note.textContent=`${total}% complete (${all.filter(closed).length}/${all.length})`+(saved?" · showing saved status":"");
   let level=[root];

@@ -25,8 +25,10 @@ docs/index.html       progress tracker (reads issues live from GitHub)
 docs/images/          whiteboards
 docs/archive/         superseded docs, history only
 presentation/         per-person presentation log (see presentation/README.md)
-.github/              PR template, issue forms, CODEOWNERS
+.github/              PR template, issue template, CODEOWNERS
 AGENTS.md             instructions for coding agents
+CONTRIBUTING.md       human contribution flow
+.agent-user           gitignored, one line: whose presentation log agents write to
 ```
 
 Application code does not exist yet. Setup, run and test commands will be added here by the issues that introduce them (see #35, #36).
