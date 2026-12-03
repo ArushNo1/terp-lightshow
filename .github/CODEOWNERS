@@ -1,0 +1,8 @@
+# Default: Arush reviews everything (coordinator).
+*                     @ArushNo1
+
+# Subsystem owners (see docs/DESIGN.md "Team"). Add Ishaan's login to patterns/validator paths once he is a collaborator.
+/docs/DESIGN.md       @ArushNo1
+/presentation/arush.md  @ArushNo1
+/presentation/rishi.md  @rishi-vinod
+/presentation/turo.md   @TgTuro4
