@@ -1,0 +1,48 @@
+# Arush: presentation material
+
+**Role:** coordinator and plumber, outreach. Owns how the pieces connect, the issue tree, and the docs.
+
+## Raw
+
+Update (2026-12-02):
+- Type: decision
+- What: Whiteboard design settled by the team. One QR code per event. The user enters a section code and taps their seat on a rectangle seat map. Each show is one small JSON payload containing a section -> on/off timeline. Shows start at pre-scheduled times, so phones play offline with no live sync.
+- Why / alternatives weighed: A live-streamed sync would need a server and a good connection in a crowded venue. Pre-scheduled starts with a tiny payload need neither. (Fill in any other options the team actually weighed.)
+- Human vs AI: humans made these calls on the whiteboard before any agent work.
+- Evidence: whiteboard photos (full resolution) in docs/images of the repo.
+
+Update (2026-12-02):
+- Type: decision
+- What: Torch output goes through Rishi's iOS app, with a screen-flash fallback when the torch is not available.
+- Why / alternatives weighed: Torch is the more impressive effect, but it depends on the native app. The screen fallback keeps the show working for anyone without it.
+- Human vs AI: human decision, hardware owner is Rishi.
+
+Update (2026-12-02):
+- Type: decision
+- What: Photosensitivity safety. Flash rate is capped at 3 flashes/sec and the app shows a photosensitivity warning. We treat the cap as protection for the person holding the phone, not as a venue-safety sign-off. The public demo runs on the laptop simulator. Physical flash and the off-schedule flash button (issue #42) stay out of anything public unless event staff have reviewed it.
+- Why: The WCAG three-flashes criterion is written for web content. Synchronized bright torches across a venue are different, and bystanders cannot opt out.
+- Human vs AI: the agent raised the concern; the humans decide the demo plan.
+
+Update (2026-12-02):
+- Type: split
+- What: The 44-issue decomposition. The team specified intent and every load-bearing decision (QR flow, section codes, payload shape, who owns what). The agent then decomposed that into a 44-issue tree with dependency order, owners and acceptance criteria. Humans decide, agent decomposes. We review the results against criteria we agreed to.
+- Why: The agency is in the decisions that constrain the issues, not in typing them up. Be honest in the talk: the agent did the splitting and refining; we set the intent.
+- Evidence: docs/issue-tree.md and tree.json in the repo (44 issues, counted from the delivered tree).
+
+Update (2026-12-02):
+- Type: decision
+- What: Presentation requirement is React and FastAPI. The first tree and docs were written static-first, so they need a stack pass. Offline playback stays. FastAPI owns the payload and coordination side.
+- Human vs AI: human requirement; revision pending his go-ahead.
+
+Update (2026-12-02):
+- Type: decision (process)
+- What: Model and tool routing plan. Mechanical issues (scaffold, fixtures, simple screens) go to cheap or free models. Design-heavy ones (payload schema, playback timing, pattern compiler) go to the strong model. If a cheap model fails an issue twice, escalate the tier. A different model reviews code than the one that wrote it. Humans stay on integration points. Review in batches per subsystem. All within a set spend limit.
+- Why: Avoids one-model-for-everything, keeps spend down, and gives a slide on cost per task tier.
+- Evidence to add later: actual spend per tier and escalation counts, from real usage logs.
+
+## To log going forward
+
+- Spend per tier and number of escalations (from logs, not guesses).
+- Bugs the second-agent audit caught that the author model missed.
+- Tech debt you caught while reviewing agent output.
+- Outreach results and what they changed in the design.

@@ -1,0 +1,25 @@
+# Rishi: presentation material
+
+**Role:** hardware and torch. Owns the iOS torch app and the screen-flash fallback.
+
+Read ../README.md first. Append only. New entries go under `## Raw` as `Update (YYYY-MM-DD):`. Numbers only from real output.
+
+## Prompts to get you logging
+
+Answer these as they come up, in your own words. One or two concrete sentences each is fine.
+
+- What design decision did you make, why, and what alternatives did you weigh?
+- Which bootcamp concept did you apply, and where?
+- What did you delegate to AI, and what did you deliberately keep human? Why?
+- What review or audit did you run (including a second agent or model reviewing the first)? What did it catch?
+- What tech debt did you catch or stop? What would it have cost later?
+- What pitfall or hard bug did you hit, and how did you root-cause it?
+- What is the most impressive thing you built, and how does it look in the demo?
+- What did you measure (before and after)? What command produced the number?
+- How does the iOS app control the torch, and what are its limits (permissions, latency, battery, heat)?
+- How did you make flash timing match the JSON timeline, and how did you test accuracy?
+- How did you enforce the 3 flashes/sec cap and the photosensitivity warning?
+
+## Raw
+
+(empty, add entries here)

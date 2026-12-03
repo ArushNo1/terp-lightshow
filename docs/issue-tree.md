@@ -1,0 +1,48 @@
+# Issue tree
+
+44 issues on [ArushNo1/terp-lightshow](https://github.com/ArushNo1/terp-lightshow/issues). v2 sits on top with v1 as its child; v1 splits backend / frontend / ops. Machine-readable version: [tree.json](../tree.json) (consumed by the pyramid tracker, #31/#32). Sync script (#31) refreshes status from GitHub as issues close.
+
+- [#5 [v2] Extras on top of v1: ads, flash button, chat, chants](https://github.com/ArushNo1/terp-lightshow/issues/5) — Owner: Arush (coordinator)
+  - [#1 [v1] Light Show demo: phones as a synced stadium light show](https://github.com/ArushNo1/terp-lightshow/issues/1) — Owner: Arush (coordinator)
+    - [#2 [v1][backend] Payload, patterns, seat model, hosting](https://github.com/ArushNo1/terp-lightshow/issues/2) — Owner: Arush (coordinator)
+      - [#6 Write the show payload JSON schema and a sample file](https://github.com/ArushNo1/terp-lightshow/issues/6) — Owner: Rishi + Turo
+      - [#7 Define the seat model: section rectangles and row/col grid](https://github.com/ArushNo1/terp-lightshow/issues/7) — Owner: Turo + Rishi
+      - [#8 Build fixture payloads for development and tests](https://github.com/ArushNo1/terp-lightshow/issues/8) — Owner: Turo
+      - [#9 Payload validator with 3 flashes/sec safety cap](https://github.com/ArushNo1/terp-lightshow/issues/9) — Owner: Ishaan
+      - [#10 Pattern: ripple generator](https://github.com/ArushNo1/terp-lightshow/issues/10) — Owner: Ishaan
+      - [#11 Pattern: row-by-row sweep](https://github.com/ArushNo1/terp-lightshow/issues/11) — Owner: Ishaan
+      - [#12 Pattern: column-by-column sweep](https://github.com/ArushNo1/terp-lightshow/issues/12) — Owner: Ishaan
+      - [#13 Pattern compiler CLI: pattern plan to payload file](https://github.com/ArushNo1/terp-lightshow/issues/13) — Owner: Ishaan
+      - [#14 Publish flow: build payloads and deploy to static hosting](https://github.com/ArushNo1/terp-lightshow/issues/14) — Owner: Arush + Turo
+      - [#15 Server-time offset check at load (optional)](https://github.com/ArushNo1/terp-lightshow/issues/15) — Owner: Arush
+    - [#3 [v1][frontend] Fan flow, playback, torch, coordinator UI, tracker](https://github.com/ArushNo1/terp-lightshow/issues/3) — Owner: Arush (coordinator)
+      - [#16 Site shell: static mobile-first page scaffold](https://github.com/ArushNo1/terp-lightshow/issues/16) — Owner: Turo
+      - [#17 Section code entry screen](https://github.com/ArushNo1/terp-lightshow/issues/17) — Owner: Turo
+      - [#18 Seat-tap rectangle picker](https://github.com/ArushNo1/terp-lightshow/issues/18) — Owner: Turo
+      - [#19 Payload download, cache and section lookup](https://github.com/ArushNo1/terp-lightshow/issues/19) — Owner: Turo
+      - [#20 Playback engine: local-clock on/off scheduler](https://github.com/ArushNo1/terp-lightshow/issues/20) — Owner: Rishi
+      - [#21 Apply server-time offset in playback](https://github.com/ArushNo1/terp-lightshow/issues/21) — Owner: Rishi
+      - [#22 Web torch layer using the browser torch capability](https://github.com/ArushNo1/terp-lightshow/issues/22) — Owner: Rishi
+      - [#23 Screen-flash fallback (max-brightness white screen)](https://github.com/ArushNo1/terp-lightshow/issues/23) — Owner: Rishi
+      - [#24 Integrate Rishi's iOS torch app prototype with the payload](https://github.com/ArushNo1/terp-lightshow/issues/24) — Owner: Rishi
+      - [#25 Waiting, countdown and ended screens](https://github.com/ArushNo1/terp-lightshow/issues/25) — Owner: Turo
+      - [#26 Photosensitivity warning and phone-side flash-rate clamp](https://github.com/ArushNo1/terp-lightshow/issues/26) — Owner: Rishi
+      - [#27 Coordinator UI: schedule a show](https://github.com/ArushNo1/terp-lightshow/issues/27) — Owner: Turo + Ishaan
+      - [#28 Coordinator UI: pick and preview patterns](https://github.com/ArushNo1/terp-lightshow/issues/28) — Owner: Ishaan + Turo
+      - [#29 Coordinator UI: publish step](https://github.com/ArushNo1/terp-lightshow/issues/29) — Owner: Turo
+      - [#30 Laptop simulator: preview a payload as a seat grid](https://github.com/ArushNo1/terp-lightshow/issues/30) — Owner: Ishaan
+      - [#31 Issue-tree JSON and sync script for the progress tracker](https://github.com/ArushNo1/terp-lightshow/issues/31) — Owner: Arush
+      - [#32 Pyramid progress tracker page](https://github.com/ArushNo1/terp-lightshow/issues/32) — Owner: Turo
+      - [#33 Device test matrix: iPhone and Android](https://github.com/ArushNo1/terp-lightshow/issues/33) — Owner: Rishi + Arush
+      - [#34 End-to-end dry run with real phones](https://github.com/ArushNo1/terp-lightshow/issues/34) — Owner: Arush
+    - [#4 [v1][ops] Repo, hosting, CI, QR codes, venue lane, demo](https://github.com/ArushNo1/terp-lightshow/issues/4) — Owner: Arush
+      - [#35 Repo scaffold: README, folder layout, license, contributing guide](https://github.com/ArushNo1/terp-lightshow/issues/35) — Owner: Arush
+      - [#36 CI: lint, tests, payload validation on every PR](https://github.com/ArushNo1/terp-lightshow/issues/36) — Owner: Arush
+      - [#37 Static hosting setup with PR previews](https://github.com/ArushNo1/terp-lightshow/issues/37) — Owner: Arush
+      - [#38 QR code generation and printable sheet](https://github.com/ArushNo1/terp-lightshow/issues/38) — Owner: Arush
+      - [#39 Venue and athletics outreach lane](https://github.com/ArushNo1/terp-lightshow/issues/39) — Owner: Arush
+      - [#40 Demo kit: 30-second video and architecture diagram](https://github.com/ArushNo1/terp-lightshow/issues/40) — Owner: Arush
+  - [#41 [v2] Ads: sponsor screens before and after the show](https://github.com/ArushNo1/terp-lightshow/issues/41) — Owner: TBD
+  - [#42 [v2] Disruptive-flash button](https://github.com/ArushNo1/terp-lightshow/issues/42) — Owner: TBD
+  - [#43 [v2] Chat](https://github.com/ArushNo1/terp-lightshow/issues/43) — Owner: TBD
+  - [#44 [v2] Chants](https://github.com/ArushNo1/terp-lightshow/issues/44) — Owner: TBD
