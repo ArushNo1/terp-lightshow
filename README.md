@@ -35,6 +35,19 @@ We prioritize a good project and a strong technical foundation over raw speed. W
 - Log debt we caught (duplicated logic, unclear naming, dead code, hidden coupling, speculative abstraction) and what we did about it.
 - Record when we said no to something fast and sloppy.
 
+## BEFORE COMMIT DO: documentation and handoff checklist
+
+Every human and agent follows this checklist for each change. Keep documentation current in the same change as the code so the next person can build on it. Before starting a measurable change, capture the baseline described in the Convention below.
+
+- [ ] **Review the change.** Read the relevant issue and [design](docs/DESIGN.md), then inspect `git diff` and `git status`. Keep the change scoped; remove accidental files, dead code, debug output, and secrets.
+- [ ] **Update the source of truth.** When behavior, architecture, payload contracts, safety rules, or integration points change, update [docs/DESIGN.md](docs/DESIGN.md). If an issue conflicts with the design, fix the issue as the design doc directs. Document decisions and tradeoffs where the next contributor will find them.
+- [ ] **Make the work reproducible.** Update the relevant README or other docs when setup, dependencies, configuration, commands, tests, deployment, or user flows change. Include exact commands and required environment variable names, never secret values. Remove or correct instructions made obsolete by the change.
+- [ ] **Record notable work.** Append an entry to the responsible person's file in [`presentation/`](presentation/) using the existing template and conventions below. Only edit your own file; agents should use the file of the human they are assisting, not another teammate's. Skip tiny changes. Record actual evidence, human/AI roles, decisions, debt, and before/after measurements when applicable; never invent results.
+- [ ] **Verify and hand off.** Run the relevant available checks and acceptance criteria; record what passed and any failures or checks not run in the handoff or PR. Document known limitations and follow-up work, linking an issue when one exists. Do not claim an unperformed test or review passed.
+- [ ] **Check the staged diff.** Stage only intended files, then run `git diff --cached` and confirm the code and documentation agree before committing.
+
+Before merging agent-written code, a human reviews the result and a different model audits it, as described in the Pipeline. Record notable audit findings in the presentation log. If a review or check is still pending, say so in the handoff rather than marking it complete.
+
 ## Convention
 
 - One file per person: `arush.md`, `rishi.md`, `turo.md`, `ishaan.md`. Only edit your own file. This avoids merge conflicts.
