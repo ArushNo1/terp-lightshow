@@ -37,3 +37,21 @@ Update (2026-12-03):
 - Why / alternatives weighed: Recomputing desired state avoids replaying stale toggles after delays; final OFF follows any pending command.
 - Human vs AI: Rishi directed website implementation; code and fake-clock checks drafted with coding assistance.
 - Evidence / how measured: `node --test tests/playback.test.mjs`: 5 passed, 0 failed. Device measurements, human review and cross-model audit: pending.
+
+Update (2026-12-03):
+- Type: decision
+- What: Adapted the supplied browser torch prototype to the common payload and playback engine for #24; documented URL seat handoff and the mismatch with the native-app issue wording.
+- Why / alternatives weighed: Rishi confirmed the product is a website and iPhone was the test device. The lab omits unrestricted speed testing and requires warning acknowledgement.
+- Human vs AI: Rishi supplied the prototype and product direction; integration drafted with coding assistance.
+- Evidence / how measured: JavaScript syntax check and 5 playback tests passed. Real iPhone evidence, human review and cross-model audit: pending.
+
+Update (2026-12-03):
+- Type: audit
+- What: Independent cross-model review found device-error retry recursion and camera-session races. Added a terminal failure guard, initialization readiness and generation guards, and rejected payload redirects.
+- Human vs AI: Cross-model review and implementation performed with coding assistance; human acceptance pending.
+- Evidence / how measured: `node --test tests/*.mjs`: 10 passed, 0 failed. Cross-model audit completed with findings; fixes need final human review. Real iPhone test remains pending.
+
+Update (2026-12-03):
+- Type: audit
+- What: Rechecked #6, #20 and #24 against the issue descriptions. Added clock correction and late-join flash-spacing checks, aligned browser payload validation with the schema, and documented the real-iPhone test.
+- Evidence / how measured: Cross-model audit of #6 verified the 48 cell timelines. `node --test tests/*.mjs` passed 14 tests. Headless Chrome exercised the URL handoff and both pulses with simulated camera hardware. Human review and real-iPhone evidence remain pending.
