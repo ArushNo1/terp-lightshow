@@ -9,7 +9,7 @@ function harness() {
  for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
  const players=[],requests=[]; let body=fixture;
- const context={URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
+ const context={Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
  document:{hidden:false,getElementById:id=>elements.get(id),addEventListener(){}},window:{addEventListener(){}},
  fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise(resolve=>requests.push(resolve))}},
  createPlayback:options=>{const player={options,start(){},stop(){}};players.push(player);return player;}};
@@ -36,4 +36,30 @@ test('old playback failure cannot stop new camera session',async()=>{
 });
 test('null payload shows validation error and cannot start',async()=>{
  const h=harness();h.setBody(null);await h.el('load').onclick();assert.match(h.el('status').textContent,/Invalid show/);assert.equal(h.el('start').disabled,true);
+});
+
+test('expired show reports its status and releases the camera', async () => {
+ const h = harness();
+ await h.el('load').onclick();
+ h.el('consent').checked = true;
+ const setup = h.el('enable').onclick();
+ const device = h.device();
+ h.requests[0](device);
+ await setup;
+ const playersBeforeStart = h.players.length;
+ h.el('offset').value = '20000';
+ h.el('start').onclick();
+ assert.match(h.el('status').textContent, /show has ended/);
+ assert.equal(device.stopped, true);
+ assert.equal(h.players.length, playersBeforeStart);
+});
+
+test('unknown section properties are rejected before playback', async () => {
+ const h = harness();
+ const payload = structuredClone(fixture);
+ payload.sections['109'].unexpected = true;
+ h.setBody(payload);
+ await h.el('load').onclick();
+ assert.match(h.el('status').textContent, /Invalid section/);
+ assert.equal(h.el('start').disabled, true);
 });

@@ -11,14 +11,15 @@ function stop() {
   $('camera').srcObject = null; status('Stopped; camera released.'); render();
 }
 function validate(show) {
-  if (!show || typeof show !== 'object') throw new Error('Invalid show payload.');
+  if (!show || typeof show !== 'object' || Object.keys(show).length !== 5) throw new Error('Invalid show payload.');
   const start = Date.parse(show.startUtc), end = Date.parse(show.endUtc);
   if (show.version !== 1 || typeof show.showId !== 'string' || !show.showId ||
       !Number.isFinite(start) || !Number.isFinite(end) || end <= start ||
       typeof show.startUtc !== 'string' || typeof show.endUtc !== 'string' || !show.startUtc.endsWith('Z') || !show.endUtc.endsWith('Z') || !show.sections || typeof show.sections !== 'object' || !Object.keys(show.sections).length || Array.isArray(show.sections))
     throw new Error('Invalid show metadata.');
-  for (const section of Object.values(show.sections)) {
-    if (!section || typeof section !== 'object' || !Number.isInteger(section.rows) || section.rows < 1 || !Number.isInteger(section.cols) || section.cols < 1 ||
+  for (const [code, section] of Object.entries(show.sections)) {
+    if (!code || !section || typeof section !== 'object' || Object.keys(section).length !== 3 ||
+        !Number.isInteger(section.rows) || section.rows < 1 || !Number.isInteger(section.cols) || section.cols < 1 ||
         !section.cells || typeof section.cells !== 'object' || Array.isArray(section.cells)) throw new Error('Invalid section.');
     for (const [key, timeline] of Object.entries(section.cells)) {
       if (!/^(0|[1-9]\d*),(0|[1-9]\d*)$/.test(key)) throw new Error('Invalid seat key.');
@@ -37,7 +38,8 @@ $('load').onclick = async () => {
     const response = await fetch(url, { cache: 'no-store', redirect: 'error' });
     if (!response.ok) throw new Error(`Payload download failed: ${response.status}`);
     const show = await response.json(); validate(show);
-    const section = show.sections[$('section').value];
+    const sectionCode = $('section').value;
+    const section = Object.hasOwn(show.sections, sectionCode) ? show.sections[sectionCode] : undefined;
     const row = Number($('row').value), col = Number($('col').value);
     if (show.showId !== $('show').value || !section || !$('row').value.trim() || !$('col').value.trim() ||
         !Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0 || row >= section.rows || col >= section.cols)
@@ -70,6 +72,11 @@ $('start').onclick = () => {
   if (!selection || !ready || !track || !$('consent').checked || document.hidden || loading) return;
   const offset = Number($('offset').value);
   if (!$('offset').value.trim() || !Number.isFinite(offset)) { status('Enter a finite clock correction.'); return; }
+  if (Date.now() + offset >= Date.parse(selection.endUtc)) {
+    stop();
+    status('This show has ended. Load a payload with a new UTC start and end time.');
+    return;
+  }
   const device = track, token = generation;
   try {
     player = createPlayback({ ...selection, clockOffset: () => offset,

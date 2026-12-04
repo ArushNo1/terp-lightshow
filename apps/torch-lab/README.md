@@ -1,13 +1,36 @@
 # Browser torch prototype (#24)
 
-This adapts Rishi's HTML/CSS/JavaScript phone test into the shared payload and playback contract. No app installation is required. The original standalone files remain outside this repository. The unrestricted speed test is omitted.
+The torch lab lets you test a seat timeline from the shared show payload in a phone browser. The [URL handoff](../../docs/browser-handoff.md) describes how to prefill the show and seat from a link.
 
-From the repository root run `python3 -m http.server 8000`, then open `http://localhost:8000/apps/torch-lab/` on the same computer. For a real phone, serve the repository over HTTPS using the team's hosting or a trusted development tunnel; phone camera access is not available over an ordinary LAN HTTP address. No secrets or backend are required.
+## Run the tiny fixture
 
-Edit `examples/tiny.json` with upcoming `startUtc` and `endUtc` UTC timestamps (at least ten seconds apart). Open the page, acknowledge the photosensitivity warning, Load show, Enable camera, then Play scheduled show. Keep the page visible and the device awake. Stop releases camera capture. Unsupported cameras report a clear error; the production screen fallback is tracked separately in #23. Do not assume iPhone torch support without testing the actual browser and device.
+From the repository root, prepare a temporary copy with a show starting in five minutes. The copy retains the same seat and toggle timeline as [examples/tiny.json](../../examples/tiny.json).
 
-The page validates payload semantics before selecting the cell; downloads happen before playback. URL handoff parameters are in `../../docs/browser-handoff.md`.
+```sh
+terp_preview_dir=$(mktemp -d)
+cp -R apps examples src "$terp_preview_dir/"
+python3 - "$terp_preview_dir/examples/tiny.json" <<'PY'
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import sys
 
-Checks: `node --check apps/torch-lab/app.js` and `node --test tests/playback.test.mjs`. These verify syntax and shared engine behavior, not physical LED behavior. Real iPhone video/photo evidence is pending. Record device model, OS/browser, chosen timeline, start time, observed behavior, and evidence in #24. Camera promise duration cannot establish physical timing.
+path = Path(sys.argv[1])
+show = json.loads(path.read_text())
+start = datetime.now(timezone.utc) + timedelta(minutes=5)
+show["startUtc"] = start.strftime("%Y-%m-%dT%H:%M:%SZ")
+show["endUtc"] = (start + timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+path.write_text(json.dumps(show, indent=2) + "\n")
+print(f"Show starts at {show['startUtc']}")
+PY
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$terp_preview_dir"
+```
 
-Automated session checks: `node --test tests/*.mjs` runs 10 tests for shared playback and mocked browser lifecycle. They cover camera permission cancellation, stale session failures and warning gating. Mocked camera tests do not prove browser compatibility or physical torch timing. Cross-model audit identified failure retry and camera-session races; fixes and regression tests are included. Human review and real-device evidence remain pending.
+1. On the same computer, open `http://localhost:8000/apps/torch-lab/`. For an iPhone, serve the preview directory over HTTPS using the team's preview hosting or a trusted development tunnel to the local server. Open `/apps/torch-lab/` under that HTTPS URL. An ordinary LAN HTTP address cannot grant browser camera access.
+2. Acknowledge the warning, select **Load show**, and leave the default seat at section 109, row 0, column 0. Verify the displayed start time. Choose **Enable camera**, grant access, and wait for **Camera ready**.
+3. Choose **Play scheduled show** before the listed start. Keep the phone unlocked and the tab visible, with the torch pointed away from people. Expect two 200 ms pulses starting about one and two seconds after the show start. Select **Stop / release camera** when finished.
+4. Log the device model, OS/browser version, UTC start, observed result, and a video or photo link in [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24). If the lab reports that torch is unavailable, record the exact error and device details. If the show expired, stop the server and repeat the setup to get a new start time.
+
+## Verification
+
+Run `node --check apps/torch-lab/app.js` and `node --test tests/*.mjs` from the repository root. Tests cover engine timing and mocked camera sessions. A Chrome smoke test exercised the warning, URL handoff, both pulses, and camera release using simulated hardware. Real-iPhone playback and human review are pending.

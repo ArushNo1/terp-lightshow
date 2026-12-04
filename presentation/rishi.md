@@ -84,3 +84,8 @@ Update (2026-12-03):
 - What: Independent cross-model review found device-error retry recursion and camera-session races. Added a terminal failure guard, initialization readiness and generation guards, and rejected payload redirects.
 - Human vs AI: Cross-model review and implementation performed with coding assistance; human acceptance pending.
 - Evidence / how measured: `node --test tests/*.mjs`: 10 passed, 0 failed. Cross-model audit completed with findings; fixes need final human review. Real iPhone test remains pending.
+
+Update (2026-12-03):
+- Type: audit
+- What: Rechecked #6, #20 and #24 against the issue descriptions. Added clock correction and late-join flash-spacing checks, aligned browser payload validation with the schema, and documented the real-iPhone test.
+- Evidence / how measured: Cross-model audit of #6 verified the 48 cell timelines. `node --test tests/*.mjs` passed 14 tests. Headless Chrome exercised the URL handoff and both pulses with simulated camera hardware. Human review and real-iPhone evidence remain pending.
