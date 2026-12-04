@@ -14,6 +14,8 @@ cp -R public/. "$OUT/"
 cp -R docs/. "$OUT/docs/"
 rm -rf "$OUT/docs/archive"
 find "$OUT" -name .gitkeep -delete
+# Serve files as-is when hosted from a branch (otherwise Jekyll drops _headers and similar).
+touch "$OUT/.nojekyll"
 
 for f in "$OUT"/shows/*.json; do
   [ -e "$f" ] || continue

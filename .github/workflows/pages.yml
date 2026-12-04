@@ -1,52 +1,51 @@
 # Static hosting (#37). See docs/hosting.md.
-# main: build and deploy to GitHub Pages. Pull requests: build only, and upload the
-# assembled site as a downloadable artifact so a broken build fails the PR check.
+# Publishes to the gh-pages branch, which GitHub Pages serves:
+#   main         -> site root           https://arushno1.github.io/terp-lightshow/
+#   pull request -> pr-preview/pr-<N>/  https://arushno1.github.io/terp-lightshow/pr-preview/pr-<N>/
+# The preview is removed when the PR closes. Settings -> Pages must be "Deploy from a branch: gh-pages / (root)".
 name: Pages
 
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
 
+# Pushing to gh-pages needs write access; pull-requests lets the preview action comment the URL.
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
+# Every run writes to the same branch, so run one at a time. Never cancel a production deploy halfway.
 concurrency:
-  group: pages-${{ github.ref }}
-  # Never cancel a production deploy halfway; superseded PR builds can go.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pages-${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    # Fork PRs get a read-only token and cannot push a preview; the CI workflow still checks them.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - name: Assemble site
+        if: github.event.action != 'closed'
         run: sh scripts/build-site.sh
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - name: Upload PR preview artifact
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: site-preview
-          path: _site
-          retention-days: 7
 
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Deploy main to gh-pages root
+        if: github.event_name != 'pull_request'
+        # JamesIves/github-pages-deploy-action v4.9.0, pinned to a commit
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445
+        with:
+          branch: gh-pages
+          folder: _site
+          # Keep the live PR previews when the root is replaced.
+          clean-exclude: pr-preview/
+
+      - name: Deploy or remove PR preview
+        if: github.event_name == 'pull_request'
+        # rossjrw/pr-preview-action v1.8.2, pinned to a commit
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976
+        with:
+          source-dir: _site
