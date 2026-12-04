@@ -23,3 +23,10 @@ Answer these as they come up, in your own words. One or two concrete sentences e
 ## Raw
 
 (empty, add entries here)
+
+Update (2026-12-03):
+- Type: decision
+- What: Defined v1 payload structure and a two-section, 4 × 6-seat fixture for #6. Documented which constraints JSON Schema can enforce and which need semantic validation.
+- Why / alternatives weighed: Shared data lets browser playback and pattern generation agree on seats and timing.
+- Human vs AI: Rishi selected the website direction; implementation and documentation drafted with coding assistance.
+- Evidence / how measured: ajv-cli with ajv-formats accepted examples/sample-show.json using draft 2020-12. Human review and cross-model audit: pending.
