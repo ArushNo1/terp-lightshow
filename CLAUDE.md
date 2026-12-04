@@ -10,9 +10,10 @@ Pre-code scaffold: no application code yet, mostly docs and process.
 - `docs/index.html`: live progress tracker; parses `Owner:` / `Parent:` / `Depends on:` header lines from GitHub issue bodies. No tree file exists.
 - `docs/archive/`: history only; never build from it or edit it.
 - `docs/images/`: whiteboard photos behind the design.
+- `public/`: static site root; published payloads are under `public/shows/`. `scripts/build-site.sh` assembles it with `docs/` into gitignored `_site/`; `.github/workflows/pages.yml` deploys `main` and uploads PR build artifacts. See `docs/hosting.md`.
 - `presentation/<name>.md`: per-person append-only logs; write only to the name in gitignored `.agent-user`. Rules in `presentation/README.md`.
-- `src/`, `data/`, `examples/`, `schema/`, `scripts/`, `shows/`: empty placeholders (`.gitkeep`) waiting for app code, fixtures, payload schema and scripts.
-- `.github/`: PR template, issue template (markdown so the tracker parser can read headers), CODEOWNERS, `workflows/ci.yml`.
+- `src/`, `data/`, `examples/`, `schema/`, `shows/`: empty placeholders (`.gitkeep`) waiting for app code, fixtures, payload schema and authored shows.
+- `.github/`: PR template, issue template (markdown so the tracker parser can read headers), CODEOWNERS, and CI and Pages workflows.
 - `package.json`: npm scripts CI runs; no dependencies. `scripts/lint.mjs`: zero-dep lint (node --check + JSON parse). `test/`: node:test unit tests.
 - `AGENTS.md`: issue-to-PR runbook (this file imports it). `README.md` / `CONTRIBUTING.md`: human docs.
 

@@ -2,6 +2,7 @@
 
 Every phone in a stadium section becomes one pixel of a light show. An event coordinator schedules a show and picks patterns; fans scan one QR code, tell the site where they sit, and their phones flash in sync to draw ripples and sweeps across the stands. The whole show is one small JSON file downloaded up front, so nothing depends on stadium wifi at showtime.
 
+- **Live site:** https://arushno1.github.io/terp-lightshow/ (GitHub Pages, deployed from `main`; setup, previews and rollback in [docs/hosting.md](docs/hosting.md))
 - **Design (source of truth):** [docs/DESIGN.md](docs/DESIGN.md)
 - **Progress:** open [docs/index.html](docs/index.html) for the inverted-pyramid tracker, built live from the GitHub issues.
 - **Work items:** [GitHub issues](https://github.com/ArushNo1/terp-lightshow/issues). Each has an owner, a parent, dependencies and acceptance criteria.
@@ -24,6 +25,9 @@ docs/DESIGN.md        design and source of truth
 docs/index.html       progress tracker (reads issues live from GitHub)
 docs/images/          whiteboards
 docs/archive/         superseded docs, history only
+docs/hosting.md       static hosting: deploys, previews, rollback
+public/               static site root; public/shows/ holds published payloads
+.github/workflows/    pages.yml builds the site and deploys main to GitHub Pages
 presentation/         per-person presentation log (see presentation/README.md)
 .github/              PR template, issue template, CODEOWNERS, CI workflow
 package.json          npm scripts CI runs (lint, test; validate once #9 lands)
@@ -32,7 +36,7 @@ src/                  application code (empty placeholder)
 data/                 data files (empty placeholder)
 examples/             example inputs and outputs (empty placeholder)
 schema/               show payload schema (empty placeholder; #6 owns the schema)
-scripts/              helper and dev scripts (lint.mjs)
+scripts/              helper and dev scripts (build-site.sh assembles the site; lint.mjs checks code and JSON)
 shows/                show JSON files (empty placeholder)
 AGENTS.md             instructions for coding agents
 CONTRIBUTING.md       human contribution flow
