@@ -10,7 +10,7 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
       (i > 0 && t <= times[i - 1]) || (i >= 2 && i % 2 === 0 && t - times[i - 2] < 334)))
     throw new Error('Timeline must increase, end OFF, fit the show, and respect the flash cap.');
   let active = false, used = false, timer, pending = false, applied, lastOn = -Infinity;
-  let anchor, mono;
+  let anchor, mono, failed = false;
   const elapsed = () => anchor + clock.now() - mono - start;
   function desired() {
     const time = elapsed();
@@ -21,7 +21,7 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
   }
   // One request in flight. After completion recompute, so stale ONs cannot follow final OFF.
   function drive() {
-    if (pending) return;
+    if (pending || failed) return;
     const target = desired();
     if (target === applied || (target && clock.now() - lastOn < 334)) return;
     pending = true;
@@ -38,7 +38,7 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
     drive();
   }
   function fail(error) {
-    pending = false; active = false; clock.cancel(timer);
+    pending = false; active = false; failed = true; clock.cancel(timer);
     // Attempt one final OFF; never retry an endlessly failing device.
     try { Promise.resolve(setTorch(false)).catch(onError); } catch (offError) { onError(offError); }
     onError(error);
