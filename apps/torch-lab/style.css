@@ -1,0 +1,30 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #10151d; color: #eaf0f7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 760px; margin: auto; padding: 24px 16px 48px; }
+h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 0; letter-spacing: -.04em; }
+h2 { font-size: 1.15rem; margin: 0 0 14px; }
+p { color: #b9c6d6; }
+.eyebrow { font-size: .75rem; font-weight: 800; letter-spacing: .15em; color: #8ce4ce; }
+section { background: #19222e; border: 1px solid #314052; border-radius: 16px; padding: 20px; margin-top: 18px; }
+button, input, textarea { font: inherit; border-radius: 9px; }
+button { min-height: 50px; padding: 12px 18px; border: 0; background: #8ce4ce; color: #102b29; font-weight: 750; cursor: pointer; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #ffd07c; outline-offset: 3px; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.buttons button { flex: 1 1 140px; }
+input, textarea { display: block; width: 100%; padding: 12px; color: #eaf0f7; background: #10151d; border: 1px solid #64758a; margin: 8px 0 16px; }
+input { max-width: 250px; }
+textarea { resize: vertical; font-family: ui-monospace, monospace; font-size: 14px; }
+label { display: block; font-weight: 650; }
+.status { font-size: 1.7rem; font-weight: 850; padding: 22px 12px; text-align: center; background: #10151d; border-radius: 10px; }
+.status.on { color: #102b29; background: #ffe39a; }
+.warning, .unsafe { color: #ffcf87; border-left: 3px solid #ffcf87; padding-left: 12px; }
+.stop { background: #ffb1af; width: 100%; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; }
+dd { margin: 0; font-weight: 750; }
+.agent { overflow-wrap: anywhere; font-size: .8rem; margin-bottom: 0; }
+#camera { position: fixed; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
+.log-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.log-heading h2 { margin: 0; }
+#log { height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #0c1119; padding: 12px; font: 12px/1.6 ui-monospace, monospace; border-radius: 8px; }

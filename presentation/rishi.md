@@ -71,3 +71,10 @@ Update (2026-12-05):
 - Why / alternatives weighed: The prior build copied only public files and docs, leaving source-only test pages out of every preview. Preserving paths keeps relative imports valid under PR subdirectories.
 - Human vs AI: Rishi reported the missing page; build and integration fix drafted with coding assistance.
 - Evidence / how measured: Build output increased from 14 to 24 files after merging the screen fallback and copying examples/modules. All 46 combined tests, lint and build passed.
+
+Update (2026-12-03):
+- Type: decision
+- What: Adapted the supplied browser torch prototype to the common payload and playback engine for #24; documented URL seat handoff and the mismatch with the native-app issue wording.
+- Why / alternatives weighed: Rishi confirmed the product is a website and iPhone was the test device. The lab omits unrestricted speed testing and requires warning acknowledgement.
+- Human vs AI: Rishi supplied the prototype and product direction; integration drafted with coding assistance.
+- Evidence / how measured: JavaScript syntax check and 5 playback tests passed. Real iPhone evidence, human review and cross-model audit: pending.

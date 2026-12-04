@@ -46,7 +46,7 @@ The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic
 
 ## The light: torch and fallback
 
-- **Primary:** Rishi's iOS app prototype, which controls the LED torch and consumes the same payload.
+- **Browser torch:** the website controls the LED where the camera/browser exposes torch support (#22). Rishi’s prototype is a browser test page tested on iPhone; its shared-payload integration lives in `apps/torch-lab/` (#24). No native app installation is required. See [browser-handoff.md](browser-handoff.md).
 - **Web torch layer** where the browser exposes torch control (#22). `src/lib/torch.js` supplies `isSupported()`, `start()`, `set(on)`, and `stop()`, detects the live camera capability after permission, and releases capture when stopped or hidden. See [torch.md](torch.md) for typed errors and device checks.
 - **Fallback everywhere else:** `src/lib/screenFlash.js` supplies white/black viewport output, a brightness and photosensitivity acknowledgment, optional Screen Wake Lock, and cleanup on Stop or page hiding (#23). `src/lib/light.js` selects it after camera setup if torch control is unavailable. Brightness is set manually; Wake Lock depends on browser/OS support. See [screen-flash.md](screen-flash.md) for integration and phone verification.
 - A device test matrix on real iPhones and Androids (#33) happens early so the fallback story is known before demo day.
@@ -68,6 +68,6 @@ v2 has v1 as a child and adds extras: ads/sponsor screens, a disruptive-flash bu
 ## Team
 
 - **Arush**: final coordinator/orchestrator/plumber; ops (repo, CI, hosting, QR codes); networking/outreach and getting this deployed at a real venue.
-- **Rishi**: hardware and everything hardware-adjacent: torch control, the iOS app, playback, device testing.
+- **Rishi**: hardware and everything hardware-adjacent: browser torch control, playback, device testing.
 - **Turo**: frontend and fullstack; site, coordinator UI, deploy plumbing (with Arush).
 - **Ishaan**: patterns and the coordinator-side pattern tooling (with help from the team).
