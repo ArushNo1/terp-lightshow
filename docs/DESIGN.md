@@ -45,7 +45,7 @@ Playback schedules each on/off toggle against the phone's local clock, offset fr
 ## The light: torch and fallback
 
 - **Primary:** Rishi's iOS app prototype, which controls the LED torch and consumes the same payload.
-- **Web torch layer** where the browser exposes torch control (#22).
+- **Web torch layer** where the browser exposes torch control (#22). `src/lib/torch.js` supplies `isSupported()`, `start()`, `set(on)`, and `stop()`, detects the live camera capability after permission, and releases capture when stopped or hidden. See [torch.md](torch.md) for typed errors and device checks.
 - **Fallback everywhere else:** strobe a max-brightness white screen (#23). Works on any phone, dimmer than the LED.
 - A device test matrix on real iPhones and Androids (#33) happens early so the fallback story is known before demo day.
 

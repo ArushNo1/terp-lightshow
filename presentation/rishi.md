@@ -30,3 +30,10 @@ Update (2026-12-03):
 - Why / alternatives weighed: Shared data lets browser playback and pattern generation agree on seats and timing.
 - Human vs AI: Rishi selected the website direction; implementation and documentation drafted with coding assistance.
 - Evidence / how measured: ajv-cli with ajv-formats accepted examples/sample-show.json using draft 2020-12. Human review and cross-model audit: pending.
+
+Update (2026-12-04):
+- Type: decision | audit
+- What: Added the shared #22 browser torch controller with typed errors, rear-camera preference, serialized commands, immediate track release, and a manual phone check page.
+- Why / alternatives weighed: Detect the live camera capability after permission. Keep the flash cooldown across camera restarts and verify the reported torch setting when available.
+- Human vs AI: Rishi selected #22. Implementation was delegated, then independently audited with a different model. Review found a restart cooldown bypass and missing settings readback. Both were fixed and the follow-up audit passed.
+- Evidence / how measured: Before change, npm test passed 1 test and npm run lint checked 7 files. After change, npm test passed 16 tests and lint checked 9 files. Chrome exercised supported, unsupported and permission-denied flows with simulated camera hardware. Physical Android/iPhone evidence and human review remain pending.

@@ -32,10 +32,10 @@ presentation/         per-person presentation log (see presentation/README.md)
 .github/              PR template, issue template, CODEOWNERS, CI workflow
 package.json          npm scripts CI runs (lint, test; validate once #9 lands)
 test/                 unit tests, run by `node --test`
-src/                  application code (empty placeholder)
+src/lib/torch.js      reusable browser torch controller (#22)
 data/                 data files (empty placeholder)
-examples/             example inputs and outputs (empty placeholder)
-schema/               show payload schema (empty placeholder; #6 owns the schema)
+examples/             show fixtures and torch.html manual device check
+schema/               shared show payload JSON schema
 scripts/              helper and dev scripts (build-site.sh assembles the site; lint.mjs checks code and JSON)
 shows/                show JSON files (empty placeholder)
 AGENTS.md             instructions for coding agents
@@ -44,7 +44,7 @@ LICENSE               MIT
 .agent-user           gitignored, one line: whose presentation log agents write to
 ```
 
-The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Application code does not exist yet.
+The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
 
 ## Checks
 
