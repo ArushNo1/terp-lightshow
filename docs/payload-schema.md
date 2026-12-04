@@ -15,3 +15,13 @@ Every phone starts OFF. The first timestamp turns ON, the next OFF, alternating 
 JSON Schema draft 2020-12 checks structure, types, timestamp syntax (when format assertion is enabled), and unique timestamps. Standard JSON Schema cannot compare neighboring values, enforce even array length, compare dates or coordinates to grid dimensions, or enforce flash rate; these require semantic validation (#9) and defensive playback checks (#20). Do not treat structural validation alone as safety approval.
 
 The full stadium payload target is under 500 KB; the small fixture does not establish full stadium sizing.
+
+## Structural validation
+
+From the repository root with Node.js and npm installed:
+
+```sh
+npx --yes --package=ajv-cli --package=ajv-formats ajv validate --spec=draft2020 -c ajv-formats -s schema/show.schema.json -d examples/sample-show.json
+```
+
+This enables date-time format checking. Semantic rules listed above remain the responsibility of #9.
