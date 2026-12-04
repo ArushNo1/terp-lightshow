@@ -37,3 +37,10 @@ Update (2026-12-03):
 - Why / alternatives weighed: Recomputing desired state avoids replaying stale toggles after delays; final OFF follows any pending command.
 - Human vs AI: Rishi directed website implementation; code and fake-clock checks drafted with coding assistance.
 - Evidence / how measured: `node --test tests/playback.test.mjs`: 5 passed, 0 failed. Device measurements, human review and cross-model audit: pending.
+
+Update (2026-12-03):
+- Type: decision
+- What: Adapted the supplied browser torch prototype to the common payload and playback engine for #24; documented URL seat handoff and the mismatch with the native-app issue wording.
+- Why / alternatives weighed: Rishi confirmed the product is a website and iPhone was the test device. The lab omits unrestricted speed testing and requires warning acknowledgement.
+- Human vs AI: Rishi supplied the prototype and product direction; integration drafted with coding assistance.
+- Evidence / how measured: JavaScript syntax check and 5 playback tests passed. Real iPhone evidence, human review and cross-model audit: pending.
