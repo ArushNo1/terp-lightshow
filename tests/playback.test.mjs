@@ -32,3 +32,10 @@ test('slow ON completes before final OFF when stopped', async () => {
 test('invalid unsafe timeline rejected', () => {
   assert.throws(()=>createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),timeline:[0,10,100,110],setTorch:()=>{}}));
 });
+
+ test('failed device commands do not recurse when error handler stops playback', () => {
+  let player, calls=0, errors=0;
+  player=createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),timeline:[],
+    setTorch(){calls++;throw new Error('device failed');},onError(){errors++;player.stop();}});
+  player.start(); assert.equal(calls,2); assert.equal(errors,2);
+ });
