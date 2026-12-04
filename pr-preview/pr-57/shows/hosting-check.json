@@ -1,4 +1,0 @@
-{
-  "purpose": "Hosting probe for #37: lets anyone check the Content-Type and Cache-Control headers on the payload path with curl -I. Not a show payload.",
-  "showPayload": false
-}
