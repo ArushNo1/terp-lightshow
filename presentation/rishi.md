@@ -78,3 +78,9 @@ Update (2026-12-03):
 - Why / alternatives weighed: Rishi confirmed the product is a website and iPhone was the test device. The lab omits unrestricted speed testing and requires warning acknowledgement.
 - Human vs AI: Rishi supplied the prototype and product direction; integration drafted with coding assistance.
 - Evidence / how measured: JavaScript syntax check and 5 playback tests passed. Real iPhone evidence, human review and cross-model audit: pending.
+
+Update (2026-12-03):
+- Type: audit
+- What: Independent cross-model review found device-error retry recursion and camera-session races. Added a terminal failure guard, initialization readiness and generation guards, and rejected payload redirects.
+- Human vs AI: Cross-model review and implementation performed with coding assistance; human acceptance pending.
+- Evidence / how measured: `node --test tests/*.mjs`: 10 passed, 0 failed. Cross-model audit completed with findings; fixes need final human review. Real iPhone test remains pending.

@@ -9,3 +9,5 @@ Edit `examples/tiny.json` with upcoming `startUtc` and `endUtc` UTC timestamps (
 The page validates payload semantics before selecting the cell; downloads happen before playback. URL handoff parameters are in `../../docs/browser-handoff.md`.
 
 Checks: `node --check apps/torch-lab/app.js` and `node --test tests/playback.test.mjs`. These verify syntax and shared engine behavior, not physical LED behavior. Real iPhone video/photo evidence is pending. Record device model, OS/browser, chosen timeline, start time, observed behavior, and evidence in #24. Camera promise duration cannot establish physical timing.
+
+Automated session checks: `node --test tests/*.mjs` runs 10 tests for shared playback and mocked browser lifecycle. They cover camera permission cancellation, stale session failures and warning gating. Mocked camera tests do not prove browser compatibility or physical torch timing. Cross-model audit identified failure retry and camera-session races; fixes and regression tests are included. Human review and real-device evidence remain pending.
