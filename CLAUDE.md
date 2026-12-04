@@ -4,20 +4,20 @@ PR bodies and commit messages follow "PR body rules" in AGENTS.md section 4. Thi
 
 ## Map
 
-Pre-code stage: the repo is docs, process and empty placeholder folders. No build, no package manifest, no test suite yet.
+Pre-code scaffold: no application code yet, mostly docs and process.
 
-- `docs/DESIGN.md`: source of truth for the design (payload, seat model, timing, safety). Issues and code follow it.
-- `docs/index.html`: standalone progress tracker page; reads GitHub issues live and parses the `Owner:` / `Parent:` / `Depends on:` header lines. No build step; open it in a browser.
-- `docs/archive/`: superseded docs, history only. Do not edit or build from it.
-- `docs/images/`: whiteboard photos referenced by DESIGN.md.
-- `AGENTS.md`: agent runbook (branching, checklist, PR rules). `CONTRIBUTING.md`: the human flow. `README.md`: overview and layout.
-- `presentation/<name>.md`: per-person append-only logs; format in `presentation/README.md`. Write only to the file named in `.agent-user`.
-- `.github/`: PR template, work-item issue template, CODEOWNERS.
-- `src/`, `data/`, `examples/`, `schema/`, `scripts/`, `shows/`: empty placeholders (`.gitkeep` only).
+- `docs/DESIGN.md`: source of truth for architecture, payload contract, safety rules and ownership. Wins over issue text.
+- `docs/index.html`: live progress tracker; parses `Owner:` / `Parent:` / `Depends on:` header lines from GitHub issue bodies. No tree file exists.
+- `docs/archive/`: history only; never build from it or edit it.
+- `docs/images/`: whiteboard photos behind the design.
+- `presentation/<name>.md`: per-person append-only logs; write only to the name in gitignored `.agent-user`. Rules in `presentation/README.md`.
+- `src/`, `data/`, `examples/`, `schema/`, `scripts/`, `shows/`: empty placeholders (`.gitkeep`) waiting for app code, fixtures, payload schema and scripts.
+- `.github/`: PR template, issue template (markdown so the tracker parser can read headers), CODEOWNERS, `workflows/ci.yml`.
+- `package.json`: npm scripts CI runs; no dependencies. `scripts/lint.mjs`: zero-dep lint (node --check + JSON parse). `test/`: node:test unit tests.
+- `AGENTS.md`: issue-to-PR runbook (this file imports it). `README.md` / `CONTRIBUTING.md`: human docs.
 
-Tests: none yet. Verify doc changes by reading `git diff`.
+Tests: `npm ci && npm run lint && npm test` (Node >= 20). CI runs the same plus `npm run validate` via `--if-present`, so adding a script enables its check.
 
 Gotchas:
-- `.agent-user` is gitignored and must never be committed.
-- `.gitignore` is a Next.js template; it does not mean a Next.js app exists.
-- Issue numbers referenced in DESIGN.md (#6, #7, #9, ...) are this repo's issues.
+- The fan-facing site and show payloads are static at showtime; FastAPI is only for coordinator-side pattern storage and loading. See DESIGN.md decision #3.
+- Safety cap: max 3 flashes/sec per phone, enforced by the validator (#9) and again on the phone (#26).

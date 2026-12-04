@@ -60,3 +60,10 @@ Update (2026-12-02):
 - Why / alternatives weighed: Deliberately did not create `tracker/`, even though #35 still lists it. DESIGN.md's "Progress tracker" section says there is no tree file and the tracker reads issues live, and DESIGN.md wins over issue text. Flagged the conflict so #35 gets edited rather than recreating a derived copy we had just removed.
 - Human vs AI: human-scoped, AI-assisted. Scoped the work (which folders, which license, skip `tracker/`) and owned the change. Cross-model audit: pending.
 - Evidence / how measured: `git ls-files '*/.gitkeep'` lists 6 placeholder files; `git diff --stat` on the branch.
+
+Update (2026-12-03):
+- Type: decision
+- What: Set up GitHub Actions CI for #36 (`.github/workflows/ci.yml`). It runs on every PR and on pushes to main: checkout, Node LTS through `actions/setup-node` with npm cache, `npm ci`, lint, unit tests, and payload validation. Each check runs as `npm run <script> --if-present`, so the payload validator from #9 becomes a merge gate as soon as it adds a `validate` script, with no workflow edit. Job has a hard 3-minute `timeout-minutes`, read-only token permissions, and cancels superseded runs.
+- Why / alternatives weighed: Kept the toolchain zero-dependency (built-in `node --test` runner, a lint script that runs `node --check` on JS and parses every JSON file) rather than adding ESLint and a test framework before any app code exists. That keeps install near-instant and matches #9's "Node, no framework" validator. A dependency-free `package-lock.json` makes `npm ci` and the npm cache work today. Conditional steps instead of placeholder scripts mean CI is green now and tightens automatically as #8/#9 land.
+- Human vs AI: human scoped the issue and the conditional-step approach; agent wrote the workflow, scripts and docs. Cross-model audit: pending.
+- Evidence / how measured: `git diff --stat` for the CI commit: 8 files, 153 insertions, 5 deletions. Local npm runs were not possible in the authoring environment (no Node installed); failing-test and run-time checks are pending the first CI run on the PR.
