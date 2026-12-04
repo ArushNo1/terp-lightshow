@@ -4,7 +4,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 - **Live site:** https://arushno1.github.io/terp-lightshow/ (GitHub Pages, deployed from `main`; setup, previews and rollback in [docs/hosting.md](docs/hosting.md))
 - **Design (source of truth):** [docs/DESIGN.md](docs/DESIGN.md)
-- **Progress:** open [docs/index.html](docs/index.html) for the inverted-pyramid tracker, built live from the GitHub issues.
+- **Progress:** open [docs/index.html](docs/index.html) for the dependency-graph tracker (green done, purple ready, gray blocked), built live from the GitHub issues.
 - **Work items:** [GitHub issues](https://github.com/ArushNo1/terp-lightshow/issues). Each has an owner, a parent, dependencies and acceptance criteria.
 - **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Working with a coding agent:** [AGENTS.md](AGENTS.md) (Claude Code also reads it through `CLAUDE.md`)
