@@ -19,7 +19,7 @@ Closes #
 
 ## Review status
 - [ ] Human review: 
-- [ ] Cross-model audit (author model vs auditor model): pending / done, findings:
+- [ ] Cross-model audit: pending / done, findings:
 
 ## Known limitations / follow-ups
 

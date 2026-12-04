@@ -29,12 +29,14 @@ docs/hosting.md       static hosting: deploys, previews, rollback
 public/               static site root; public/shows/ holds published payloads
 .github/workflows/    pages.yml builds the site and deploys main to GitHub Pages
 presentation/         per-person presentation log (see presentation/README.md)
-.github/              PR template, issue template, CODEOWNERS
+.github/              PR template, issue template, CODEOWNERS, CI workflow
+package.json          npm scripts CI runs (lint, test; validate once #9 lands)
+test/                 unit tests, run by `node --test`
 src/                  application code (empty placeholder)
 data/                 data files (empty placeholder)
 examples/             example inputs and outputs (empty placeholder)
 schema/               show payload schema (empty placeholder; #6 owns the schema)
-scripts/              helper and dev scripts (build-site.sh assembles the static site)
+scripts/              helper and dev scripts (build-site.sh assembles the site; lint.mjs checks code and JSON)
 shows/                show JSON files (empty placeholder)
 AGENTS.md             instructions for coding agents
 CONTRIBUTING.md       human contribution flow
@@ -42,7 +44,19 @@ LICENSE               MIT
 .agent-user           gitignored, one line: whose presentation log agents write to
 ```
 
-The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Application code does not exist yet. Setup, run and test commands will be added here by the issues that introduce them (see #36).
+The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Application code does not exist yet.
+
+## Checks
+
+Needs Node 20 or newer. There are no npm dependencies yet.
+
+```
+npm ci              # install (uses package-lock.json)
+npm run lint        # every .js/.mjs/.cjs file parses, every .json file is valid
+npm test            # node --test: runs test/**/*.mjs and **/*.test.mjs
+```
+
+CI (`.github/workflows/ci.yml`) runs the same commands on every pull request and on pushes to `main`, plus `npm run validate` once that script exists (#9). Each step uses `npm run <script> --if-present`, so adding a script to `package.json` turns its check on in CI with no workflow edit. The job times out after 3 minutes.
 
 ## Why this repo is run the way it is
 

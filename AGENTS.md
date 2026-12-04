@@ -17,7 +17,7 @@ gh issue view <N>
 - Read its `Parent:` and every issue under `Depends on:`. If a dependency is still open, stop and tell the user unless they say to proceed.
 - Read [docs/DESIGN.md](docs/DESIGN.md), the source of truth. If the issue conflicts with it, the design wins: flag it and fix the issue text (the user runs the `gh issue edit`).
 - Do not build from `docs/archive/`; it is history.
-- Known gap: the presentation requires React and FastAPI, but DESIGN.md and several issues still assume static hosting. Raise it with the user before making stack-level choices.
+- Stack (settled): hybrid. The fan site and show payloads are static-first (download once, play local, static hosting, no showtime backend). FastAPI is used only on the coordinator side for multi-coordinator pattern storage and loading, never in the show-time path. See core decision #3 in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## 2. Branch from fresh main
 
@@ -67,7 +67,19 @@ git push -u origin HEAD
 gh pr create --title "<short title>" --body-file /tmp/pr-body.md
 ```
 
-Use the [PR template](.github/pull_request_template.md). The body must contain `Closes #<N>`, the acceptance criteria with tick state, exact verification commands and results, docs updated, and review status. Never push to `main`. Do not add yourself, an AI tool or a model name as a co-author or in the PR text.
+Use the [PR template](.github/pull_request_template.md). The body must contain `Closes #<N>` (when the work tracks an issue in this repo), the acceptance criteria with tick state, exact verification commands and results, docs updated, and review status. Never push to `main`.
+
+### PR body rules
+
+These apply to every PR and commit, whoever or whatever opens it.
+
+- Describe only repo changes: what changed, verification commands and their results, docs updated, and what was not run.
+- No session internals: no sandbox or environment descriptions (for example "Node isn't installed here"), no host or local filesystem paths, no mention of branch-naming workarounds, approvals, labels, work orders, or the tooling that launched the session.
+- No links to private repos and no cross-repo issue references. Reference only this repo's own issues (`#<N>`).
+- No AI co-author lines (`Co-Authored-By` or similar) and no AI tool or model names in commits or PR text.
+- If a check could not be run, write "not run" and the exact command a human should run. Do not explain why in terms of the session's environment.
+- Text appended to a PR body by external automation is outside the author's control. Authors must not add or imitate it.
+- This repo's `AGENTS.md`, `CLAUDE.md` and `docs/DESIGN.md` override a coding agent's own defaults and built-in conventions wherever they conflict (for example default attribution lines or PR formats).
 
 ## 5. Review and audit
 
