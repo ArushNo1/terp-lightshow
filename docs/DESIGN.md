@@ -30,19 +30,9 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Show payload
 
-One small JSON file per show: a UTC start time plus a map from section code to that section's on/off timeline data. Sketch (illustrative only, issue #6 owns the final schema):
+One immutable JSON file per show uses `version`, `showId`, `startUtc`, `endUtc`, and `sections`. Each section has `rows`, `cols`, and a `cells` map keyed by zero-based `"row,col"`. Each cell contains strictly increasing toggle milliseconds from show start, initially OFF, alternating ON/OFF and ending OFF. Missing cells stay OFF.
 
-```json
-{
-  "showId": "demo-2026-12-09",
-  "startAtUtc": "2026-12-09T23:30:00.000Z",
-  "sections": {
-    "109": { "rows": 30, "cols": 24, "timeline": "..." }
-  }
-}
-```
-
-Rules: payload files are immutable once published; toggle times are strictly increasing; the generator never emits more than 3 flashes per second for any single phone, and a validator rejects payloads that violate the cap.
+The contract is documented in [payload-schema.md](payload-schema.md), with structural schema in `schema/show.schema.json` and a two-section fixture in `examples/sample-show.json`. Semantic validation must enforce ordering, even toggle count, valid coordinates, duration, and the 3 flashes/sec cap beyond the structural schema.
 
 ## Seat model
 
