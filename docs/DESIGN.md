@@ -42,6 +42,8 @@ A section is modeled as a long rectangle divided into a rows x cols grid (#7). T
 
 Playback schedules each on/off toggle against the phone's local clock, offset from the payload's UTC start time. Phone UTC clocks drift only a few seconds at worst, so this is cheap insurance rather than a hard requirement: at load time the site optionally reads the HTTP `Date` header from the static host and applies the offset in playback (#15, #21). No sync traffic during the show.
 
+The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic clock at start, rechecks every 10 ms, skips elapsed toggles, and serializes device commands. See [playback.md](playback.md).
+
 ## The light: torch and fallback
 
 - **Primary:** Rishi's iOS app prototype, which controls the LED torch and consumes the same payload.

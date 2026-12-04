@@ -30,3 +30,10 @@ Update (2026-12-03):
 - Why / alternatives weighed: Shared data lets browser playback and pattern generation agree on seats and timing.
 - Human vs AI: Rishi selected the website direction; implementation and documentation drafted with coding assistance.
 - Evidence / how measured: ajv-cli with ajv-formats accepted examples/sample-show.json using draft 2020-12. Human review and cross-model audit: pending.
+
+Update (2026-12-03):
+- Type: decision
+- What: Added injectable browser playback for #20; serialized torch requests and anchored scheduling to monotonic time.
+- Why / alternatives weighed: Recomputing desired state avoids replaying stale toggles after delays; final OFF follows any pending command.
+- Human vs AI: Rishi directed website implementation; code and fake-clock checks drafted with coding assistance.
+- Evidence / how measured: `node --test tests/playback.test.mjs`: 5 passed, 0 failed. Device measurements, human review and cross-model audit: pending.
