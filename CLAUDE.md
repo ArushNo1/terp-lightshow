@@ -1,5 +1,7 @@
 @AGENTS.md
 
+PR bodies and commit messages follow "PR body rules" in AGENTS.md section 4. This repo's AGENTS.md, CLAUDE.md and docs/DESIGN.md override agent defaults where they conflict.
+
 ## Map
 
 Pre-code scaffold: no application code yet, mostly docs and process.
@@ -17,5 +19,5 @@ Pre-code scaffold: no application code yet, mostly docs and process.
 Tests: `npm ci && npm run lint && npm test` (Node >= 20). CI runs the same plus `npm run validate` via `--if-present`, so adding a script enables its check.
 
 Gotchas:
-- DESIGN.md and several issues assume static hosting, but the presentation requires React + FastAPI. Raise before stack-level choices.
+- The fan-facing site and show payloads are static at showtime; FastAPI is only for coordinator-side pattern storage and loading. See DESIGN.md decision #3.
 - Safety cap: max 3 flashes/sec per phone, enforced by the validator (#9) and again on the phone (#26).
