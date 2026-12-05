@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Screen fallback check</title>
+<h1>Screen fallback check</h1>
+<p>Flashing lights can affect people with photosensitivity. Point lights away from people.</p>
+<label><input type="checkbox" id="consent">I have read the warning.</label>
+<p><button id="auto">Start automatic light selection</button> <button id="screen">Test screen directly</button> <button id="stop">Stop</button></p>
+<p id="status" role="status"></p>
+<script type="module">
+import light from '../src/lib/light.js';
+import { createPlayback } from '../src/lib/playback.js';
+let playback, driver, generation = 0;
+const status = document.getElementById('status');
+async function stop() {
+  generation++;
+  const oldPlayback = playback, oldDriver = driver;
+  playback = null;
+  driver = null;
+  oldPlayback?.stop();
+  await oldDriver?.stop();
+}
+async function run(screenOnly) {
+  const stopping = stop();
+  const token = generation;
+  await stopping;
+  if (token !== generation) return;
+  if (!document.getElementById('consent').checked) { status.textContent = 'Read and acknowledge the warning first.'; return; }
+  const selected = light;
+  driver = selected;
+  try {
+    await selected.start({ screenOnly });
+    if (token !== generation) return;
+    const start = Date.now() + 1000;
+    playback = createPlayback({ startUtc: new Date(start).toISOString(), endUtc: new Date(start + 60000).toISOString(),
+      timeline: [0, 1000, 2000, 3000, 4000, 5000], setTorch: on => selected.set(on),
+      onError: error => { if (token === generation) { status.textContent = error.message; void stop(); } } });
+    playback.start();
+    status.textContent = 'Three one-second white pulses, then black. Stop releases the wake lock.';
+  } catch (error) { if (token === generation) status.textContent = error.message; }
+}
+document.getElementById('auto').onclick = () => { void run(false); };
+document.getElementById('screen').onclick = () => { void run(true); };
+document.getElementById('stop').onclick = () => { void stop(); };
+</script>
+</html>

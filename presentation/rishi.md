@@ -50,3 +50,10 @@ Update (2026-12-04):
 - Why / alternatives weighed: Section codes are unique map keys matching payload sections. Aspect ratio controls rendering independently of grid size; invalid taps are rejected instead of silently selecting an edge seat.
 - Human vs AI: Rishi requested #7; implementation and tests drafted with coding assistance and independently audited using a different model. The audit found signed-zero coordinates could return negative zero; normalization and a regression assertion were added.
 - Evidence / how measured: Baseline npm test passed 24 tests. After change npm test passed 29 tests, covering schema rejection, corners, center, edges and invalid input. Site build passed. Human review pending.
+
+Update (2026-12-04):
+- Type: decision | audit
+- What: Added #23 white/black screen output, brightness and photosensitivity acknowledgment, optional Screen Wake Lock, automatic torch fallback, and a manual playback check.
+- Why / alternatives weighed: Brightness must be changed manually. Wake Lock denial leaves output usable with a keep-awake message; page hiding stops output for safety. Capability selection happens after camera setup.
+- Human vs AI: Rishi requested #23; implementation and automated checks drafted with coding assistance. Independent cross-model audit found stale selection after self-stop, overlapping demo start races and cross-output cooldown gaps; lifecycle guards and regression tests address these findings.
+- Evidence / how measured: npm test baseline 29 tests; after change 38 passed. Lint and site build passed. Physical iPhone/Android Wake Lock verification and human review pending.
