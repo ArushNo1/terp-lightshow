@@ -13,6 +13,8 @@ Use the default export from `src/lib/light.js` for automatic selection. Call `st
 ```js
 import light from '../src/lib/light.js';
 import { createPlayback } from '../src/lib/playback.js';
+import { safetySession } from '../src/lib/safety.js';
+await safetySession.request();
 await light.start();
 const playback = createPlayback({ startUtc, endUtc, timeline,
   setTorch: on => light.set(on) });

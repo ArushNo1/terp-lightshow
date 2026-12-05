@@ -57,3 +57,17 @@ Update (2026-12-04):
 - Why / alternatives weighed: Brightness must be changed manually. Wake Lock denial leaves output usable with a keep-awake message; page hiding stops output for safety. Capability selection happens after camera setup.
 - Human vs AI: Rishi requested #23; implementation and automated checks drafted with coding assistance. Independent cross-model audit found stale selection after self-stop, overlapping demo start races and cross-output cooldown gaps; lifecycle guards and regression tests address these findings.
 - Evidence / how measured: npm test baseline 29 tests; after change 38 passed. Lint and site build passed. Physical iPhone/Android Wake Lock verification and human review pending.
+
+Update (2026-12-05):
+- Type: decision | audit
+- What: Added #26 once-per-page photosensitivity consent and a shared runtime ON clamp. Playback blocks before consent and accepts structurally valid excessive timelines while spacing actual ON commands at least 334 ms apart.
+- Why / alternatives weighed: Runtime clamping skips expired pulses without queuing flashes; shared reservations preserve cooldown across player restarts and slow hardware requests. Publish-time validation remains required.
+- Human vs AI: Rishi requested #26. Implementation and tests drafted with coding assistance; independent cross-model audit found a throwing then-property cleanup gap and a focus-restoration consent race. Both were fixed with regression tests.
+- Evidence / how measured: npm test baseline 29 tests, final 37 passed. The 10-flashes-per-second test checks every rolling second has at most 3 ONs. Lint and site build passed. Human review pending.
+
+Update (2026-12-05):
+- Type: pitfall
+- What: Fixed the #26 preview 404 by publishing manual HTML examples and their browser modules in the site build. Updated the screen fallback example to request the new playback warning before starting.
+- Why / alternatives weighed: The prior build copied only public files and docs, leaving source-only test pages out of every preview. Preserving paths keeps relative imports valid under PR subdirectories.
+- Human vs AI: Rishi reported the missing page; build and integration fix drafted with coding assistance.
+- Evidence / how measured: Build output increased from 14 to 24 files after merging the screen fallback and copying examples/modules. All 46 combined tests, lint and build passed.
