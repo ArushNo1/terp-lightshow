@@ -1,8 +1,21 @@
-# Default: Arush reviews everything (coordinator).
-*                     @ArushNo1
+# Review is requested only for critical paths. Everything else needs no code owner.
+# See docs/DESIGN.md "Team" for subsystem ownership.
 
-# Subsystem owners (see docs/DESIGN.md "Team"). Add Ishaan's login to patterns/validator paths once he is a collaborator.
-/docs/DESIGN.md       @ArushNo1
+# Source of truth, payload contract and safety rules
+/docs/DESIGN.md         @ArushNo1
+/schema/                @ArushNo1
+/src/lib/playback.js    @ArushNo1
+/src/lib/torch.js       @ArushNo1
+
+# CI, publishing and repo process
+/.github/               @ArushNo1
+/scripts/               @ArushNo1
+/package.json           @ArushNo1
+/package-lock.json      @ArushNo1
+/AGENTS.md              @ArushNo1
+/CLAUDE.md              @ArushNo1
+
+# Per-person presentation logs
 /presentation/arush.md  @ArushNo1
 /presentation/rishi.md  @rishi-vinod
 /presentation/turo.md   @TgTuro4
