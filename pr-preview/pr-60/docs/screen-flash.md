@@ -8,7 +8,7 @@ Screen Wake Lock is requested from acknowledgment when available. HTTPS, a visib
 
 ## Automatic selection and playback
 
-Use the default export from `src/lib/light.js` for automatic selection. Call `start()` from a user interaction and await it before starting playback. It attempts camera setup first because `torch.isSupported()` is false before permission/capability detection. A supported live torch is selected; unsupported cameras, denied access, insecure contexts or unavailable cameras select the screen after camera cleanup. Other errors are surfaced. Screen mode still requires its own warning/brightness acknowledgment. `start({screenOnly: true})` bypasses camera setup for a direct screen check using the same selection-level cooldown. `mode` reports `torch`, `screen` or null. Use `stop()` to reset selection before starting again.
+Use the default export from `src/lib/light.js` for automatic selection. Call `start()` from a user interaction and await it before starting playback. It attempts camera setup first because `torch.isSupported()` is false before permission/capability detection. A supported live torch is selected; unsupported cameras, denied access, insecure contexts or unavailable cameras select the screen after camera cleanup. Other errors are surfaced. Screen mode still requires its own warning/brightness acknowledgment. `start({screenOnly: true})` bypasses camera setup for a direct screen check using the same selection-level cooldown. `mode` reports `torch` or `screen` only while that output is active, and null during setup or after it stops (including when the driver stops itself). Use `stop()` to reset selection before starting again.
 
 ```js
 import light from '../src/lib/light.js';
