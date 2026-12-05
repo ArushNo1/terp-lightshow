@@ -43,3 +43,10 @@ Update (2026-12-03):
 - Why / alternatives weighed: Recomputing desired state avoids replaying stale toggles after delays; final OFF follows any pending command.
 - Human vs AI: Rishi directed website implementation; code and fake-clock checks drafted with coding assistance.
 - Evidence / how measured: `node --test tests/playback.test.mjs`: 5 passed, 0 failed. Device measurements, human review and cross-model audit: pending.
+
+Update (2026-12-04):
+- Type: decision | audit
+- What: Added #7 venue data with six fictional rectangle grids, an adjacent JSON Schema, and pure tapToSeat mapping with zero-based cells and inclusive outer edges.
+- Why / alternatives weighed: Section codes are unique map keys matching payload sections. Aspect ratio controls rendering independently of grid size; invalid taps are rejected instead of silently selecting an edge seat.
+- Human vs AI: Rishi requested #7; implementation and tests drafted with coding assistance and independently audited using a different model. The audit found signed-zero coordinates could return negative zero; normalization and a regression assertion were added.
+- Evidence / how measured: Baseline npm test passed 24 tests. After change npm test passed 29 tests, covering schema rejection, corners, center, edges and invalid input. Site build passed. Human review pending.
