@@ -53,8 +53,8 @@ The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic
 
 ## Safety
 
-- Photosensitivity warning before a fan joins a show (#26).
-- Hard cap of 3 flashes/second per phone, enforced in the pattern compiler/validator (#9) and clamped again on the phone during playback (#26).
+- `safetySession.request()` displays a photosensitivity warning once per page session before joining a show; playback start blocks until accepted (#26). See [safety.md](safety.md).
+- Hard cap of 3 flashes/second per phone, enforced in the pattern compiler/validator (#9) and clamped again on the phone during playback (#26). The shared runtime guard spaces ON commands by at least 334 ms from completion, including across player restarts; excessive timelines are clamped while malformed timelines are rejected.
 - CI (#36) runs lint, unit tests and `npm run validate` on every PR, so a payload over the cap cannot merge once #9 adds the `validate` script. Steps are conditional on the script existing (`npm run --if-present`), so checks switch on as their scripts land.
 
 ## Progress tracker
