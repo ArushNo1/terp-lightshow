@@ -36,7 +36,7 @@ The contract is documented in [payload-schema.md](payload-schema.md), with struc
 
 ## Seat model
 
-A section is modeled as a long rectangle divided into a rows x cols grid (#7). The fan's rectangle tap maps to a grid cell, and patterns address cells: ripples radiate from an origin cell, row/col sweeps walk the grid.
+A section is modeled as a rectangle divided into a rows x cols grid (#7). `data/venue.json` stores section codes, display labels, rectangle aspect ratios, and grid dimensions, validated by the adjacent schema. `src/lib/seat.js` maps normalized taps to zero-based cells with the origin at top-left and inclusive bottom/right outer edges. See [seat-model.md](seat-model.md) for the formulas and boundary rules. The fan's rectangle tap maps to a grid cell, and patterns address cells: ripples radiate from an origin cell, row/col sweeps walk the grid.
 
 ## Timing and clock sync
 
