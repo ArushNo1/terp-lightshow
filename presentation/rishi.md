@@ -50,3 +50,10 @@ Update (2026-12-04):
 - Why / alternatives weighed: Section codes are unique map keys matching payload sections. Aspect ratio controls rendering independently of grid size; invalid taps are rejected instead of silently selecting an edge seat.
 - Human vs AI: Rishi requested #7; implementation and tests drafted with coding assistance and independently audited using a different model. The audit found signed-zero coordinates could return negative zero; normalization and a regression assertion were added.
 - Evidence / how measured: Baseline npm test passed 24 tests. After change npm test passed 29 tests, covering schema rejection, corners, center, edges and invalid input. Site build passed. Human review pending.
+
+Update (2026-12-05):
+- Type: decision | audit
+- What: Added #26 once-per-page photosensitivity consent and a shared runtime ON clamp. Playback blocks before consent and accepts structurally valid excessive timelines while spacing actual ON commands at least 334 ms apart.
+- Why / alternatives weighed: Runtime clamping skips expired pulses without queuing flashes; shared reservations preserve cooldown across player restarts and slow hardware requests. Publish-time validation remains required.
+- Human vs AI: Rishi requested #26. Implementation and tests drafted with coding assistance; independent cross-model audit found a throwing then-property cleanup gap and a focus-restoration consent race. Both were fixed with regression tests.
+- Evidence / how measured: npm test baseline 29 tests, final 37 passed. The 10-flashes-per-second test checks every rolling second has at most 3 ONs. Lint and site build passed. Human review pending.

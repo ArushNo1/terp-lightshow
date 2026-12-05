@@ -1,5 +1,8 @@
+import { safetySession, flashGuard as sharedFlashGuard } from './safety.js';
+
 /** Browser/Node ES module. Clock and scheduler are injectable for deterministic tests. */
 export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () => 0,
+  safety = safetySession, flashGuard = sharedFlashGuard,
   setTorch, onError = () => {}, clock = { wall: () => Date.now(), now: () => performance.now(),
     schedule: fn => setTimeout(fn, 10), cancel: id => clearTimeout(id) } }) {
   const start = Date.parse(startUtc), end = Date.parse(endUtc);
@@ -7,9 +10,9 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
     throw new Error('Valid startUtc, endUtc and setTorch are required.');
   const times = [...timeline];
   if (times.length % 2 || times.some((t, i) => !Number.isInteger(t) || t < 0 || t >= end - start ||
-      (i > 0 && t <= times[i - 1]) || (i >= 2 && i % 2 === 0 && t - times[i - 2] < 334)))
-    throw new Error('Timeline must increase, end OFF, fit the show, and respect the flash cap.');
-  let active = false, used = false, timer, pending = false, applied, lastOn = -Infinity;
+      (i > 0 && t <= times[i - 1])))
+    throw new Error('Timeline must increase, end OFF, and fit the show duration.');
+  let active = false, used = false, timer, pending = false, applied;
   let anchor, mono, failed = false;
   const elapsed = () => anchor + clock.now() - mono - start;
   function desired() {
@@ -23,18 +26,21 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
   function drive() {
     if (pending || failed) return;
     const target = desired();
-    if (target === applied || (target && clock.now() - lastOn < 334)) return;
+    if (target === applied || (target && !flashGuard.reserve(clock.now()))) return;
     pending = true;
-    let result;
-    try { result = setTorch(target); }
-    catch (error) { fail(error); return; }
-    if (result && typeof result.then === 'function') {
-      Promise.resolve(result).then(() => complete(target), fail);
+    let result, asynchronous;
+    try { result = setTorch(target); asynchronous = result && typeof result.then === 'function'; }
+    catch (error) { if (target) flashGuard.complete(clock.now()); fail(error); return; }
+    if (asynchronous) {
+      Promise.resolve(result).then(() => complete(target), error => {
+        if (target) flashGuard.complete(clock.now());
+        fail(error);
+      });
     } else complete(target);
   }
   function complete(target) {
     pending = false; applied = target;
-    if (target) lastOn = clock.now();
+    if (target) flashGuard.complete(clock.now());
     drive();
   }
   function fail(error) {
@@ -52,6 +58,7 @@ export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () =>
   function stop() { active = false; clock.cancel(timer); drive(); }
   return {
     start() {
+      if (!safety.accepted) throw new Error('Accept the flashing lights warning before starting playback.');
       if (used) throw new Error('Create a new playback instance to restart.');
       const offset = clockOffset();
       if (!Number.isFinite(offset)) throw new Error('Clock offset must be finite.');
