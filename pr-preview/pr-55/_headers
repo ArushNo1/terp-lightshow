@@ -1,8 +1,0 @@
-# Response headers for hosts that read a _headers file (Cloudflare Pages, Netlify).
-# GitHub Pages ignores this file; see docs/hosting.md for what it sends instead.
-# Show payloads are immutable once published (docs/DESIGN.md), so phones may cache them for good.
-# A changed show must get a new file name.
-/shows/*
-  Content-Type: application/json; charset=utf-8
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
