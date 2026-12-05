@@ -37,7 +37,7 @@ export function createLight({ torchDriver = torch, screenDriver = screenFlash, n
   }
   return { start, stop,
     isSupported: () => Boolean(active()),
-    get mode() { return driver === screenDriver ? 'screen' : driver === torchDriver ? 'torch' : null; },
+    get mode() { return active() ? (driver === screenDriver ? 'screen' : 'torch') : null; },
     async set(target) {
       if (!active()) throw new Error('Start the light before playback.');
       if (target === true && !on && now() - lastOn < 334) throw new Error('ON commands must be at least 334 milliseconds apart.');

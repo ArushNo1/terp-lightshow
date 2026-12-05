@@ -101,8 +101,10 @@ test('automatic selection can restart after screen self-stop and keeps cooldown 
   time = 334; await light.set(true);
   screen.isActive = false;
   assert.equal(light.isSupported(), false);
+  assert.equal(light.mode, null);
   screen.start = async () => { screen.calls.push('start'); screen.isActive = true; };
   await light.start(); assert.equal(light.isSupported(), true);
+  assert.equal(light.mode, 'screen');
   await light.stop();
 });
 
@@ -121,6 +123,7 @@ test('pending screen acknowledgment is deduplicated', async () => {
   screen.start = () => { starts++; return new Promise(resolve => { finish = resolve; }); };
   const light = createLight({ torchDriver: fakeDriver(false), screenDriver: screen });
   const first = light.start({ screenOnly: true }); await flush();
+  assert.equal(light.mode, null);
   assert.equal(light.start({ screenOnly: true }), first);
   assert.equal(starts, 1); screen.isActive = true; finish(); await first;
 });
