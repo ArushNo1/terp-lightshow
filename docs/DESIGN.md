@@ -10,7 +10,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 1. **Download once, play local.** The whole show is one small JSON payload, downloaded when the fan joins. During the show there is zero network traffic: playback is driven by the phone's own clock against the payload's UTC start time. Stadium wifi and cell congestion are irrelevant at showtime.
 2. **Pre-scheduled shows.** The coordinator schedules shows ahead of time (start/end). Nothing is triggered live, which keeps event-night load near zero.
-3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and show payloads are static: payloads are generated at publish time and served as static files, with no showtime backend. A coordinator-side FastAPI backend stores and loads patterns shared across coordinators; it is never in the show-time path, so a FastAPI outage cannot affect a published show. Tradeoff: one small service to run in exchange for a shared pattern library instead of passing files around. The site is hosted on GitHub Pages, deployed from `main` by Actions; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
+3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and show payloads are static: payloads are generated at publish time and served as static files, with no showtime backend. A coordinator-side FastAPI backend stores and loads patterns shared across coordinators; it is never in the show-time path, so a FastAPI outage cannot affect a published show. Tradeoff: one small service to run in exchange for a shared pattern library instead of passing files around. The site is hosted on GitHub Pages (branch-based, so every PR also gets a preview URL), with a planned move to Cloudflare Pages for its larger CDN; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 
 ## Fan flow (user side)
@@ -41,6 +41,8 @@ A section is modeled as a long rectangle divided into a rows x cols grid (#7). T
 ## Timing and clock sync
 
 Playback schedules each on/off toggle against the phone's local clock, offset from the payload's UTC start time. Phone UTC clocks drift only a few seconds at worst, so this is cheap insurance rather than a hard requirement: at load time the site optionally reads the HTTP `Date` header from the static host and applies the offset in playback (#15, #21). No sync traffic during the show.
+
+The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic clock at start, rechecks every 10 ms, skips elapsed toggles, and serializes device commands. See [playback.md](playback.md).
 
 ## The light: torch and fallback
 

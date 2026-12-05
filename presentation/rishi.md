@@ -37,3 +37,9 @@ Update (2026-12-04):
 - Why / alternatives weighed: Detect the live camera capability after permission. Keep the flash cooldown across camera restarts and verify the reported torch setting when available.
 - Human vs AI: Rishi selected #22. Implementation was delegated, then independently audited with a different model. Review found a restart cooldown bypass and missing settings readback. Both were fixed and the follow-up audit passed.
 - Evidence / how measured: Before change, npm test passed 1 test and npm run lint checked 7 files. After change, npm test passed 16 tests and lint checked 9 files. Chrome exercised supported, unsupported and permission-denied flows with simulated camera hardware. Physical Android/iPhone evidence and human review remain pending.
+Update (2026-12-03):
+- Type: decision
+- What: Added injectable browser playback for #20; serialized torch requests and anchored scheduling to monotonic time.
+- Why / alternatives weighed: Recomputing desired state avoids replaying stale toggles after delays; final OFF follows any pending command.
+- Human vs AI: Rishi directed website implementation; code and fake-clock checks drafted with coding assistance.
+- Evidence / how measured: `node --test tests/playback.test.mjs`: 5 passed, 0 failed. Device measurements, human review and cross-model audit: pending.
