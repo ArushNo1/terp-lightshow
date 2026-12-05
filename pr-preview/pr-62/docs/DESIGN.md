@@ -48,7 +48,7 @@ The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic
 
 - **Primary:** Rishi's iOS app prototype, which controls the LED torch and consumes the same payload.
 - **Web torch layer** where the browser exposes torch control (#22). `src/lib/torch.js` supplies `isSupported()`, `start()`, `set(on)`, and `stop()`, detects the live camera capability after permission, and releases capture when stopped or hidden. See [torch.md](torch.md) for typed errors and device checks.
-- **Fallback everywhere else:** strobe a max-brightness white screen (#23). Works on any phone, dimmer than the LED.
+- **Fallback everywhere else:** `src/lib/screenFlash.js` supplies white/black viewport output, a brightness and photosensitivity acknowledgment, optional Screen Wake Lock, and cleanup on Stop or page hiding (#23). `src/lib/light.js` selects it after camera setup if torch control is unavailable. Brightness is set manually; Wake Lock depends on browser/OS support. See [screen-flash.md](screen-flash.md) for integration and phone verification.
 - A device test matrix on real iPhones and Androids (#33) happens early so the fallback story is known before demo day.
 
 ## Safety

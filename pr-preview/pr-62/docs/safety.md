@@ -17,7 +17,7 @@ const playback = createPlayback({ startUtc, endUtc, timeline, setTorch });
 playback.start();
 ```
 
-For a manual check, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open `http://localhost:8000/examples/safety.html` on the same computer. Use a repository-root HTTPS preview for phone checks.
+For a manual check, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open `http://localhost:8000/examples/safety.html` on the same computer. The site build publishes the same page at `/examples/safety.html` with its required modules, including under each PR preview. Use that HTTPS link for phone checks.
 
 `examples/safety.html` demonstrates the complete warning and playback path. Click Start, cancel to confirm no output, then start and continue. The example clamps a deliberately excessive 10-flashes-per-second input. Start again to verify no repeated warning; reload to reset it. Hiding the example stops playback.
 
