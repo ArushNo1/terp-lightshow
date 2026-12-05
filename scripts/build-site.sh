@@ -2,6 +2,7 @@
 # Assemble the static site into _site/ (see docs/hosting.md).
 #   public/  -> site root (fan site, show payloads under shows/)
 #   docs/    -> /docs/ (design doc, tracker, hosting notes; archive left out)
+#   examples/*.html + src/lib/*.js -> manual checks and their browser modules
 # Fails if any file under public/shows/ is not valid JSON.
 set -eu
 
@@ -12,6 +13,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT/docs"
 cp -R public/. "$OUT/"
 cp -R docs/. "$OUT/docs/"
+# Preserve relative ES-module imports in both root and PR preview paths.
+mkdir -p "$OUT/examples" "$OUT/src/lib"
+cp examples/*.html "$OUT/examples/"
+cp src/lib/*.js "$OUT/src/lib/"
 rm -rf "$OUT/docs/archive"
 find "$OUT" -name .gitkeep -delete
 # Serve files as-is when hosted from a branch (otherwise Jekyll drops _headers and similar).

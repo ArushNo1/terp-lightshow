@@ -19,6 +19,8 @@ Issue #37. The fan-facing site is static (docs/DESIGN.md, "Static hosting"). Fas
 
 `public/shows/hosting-check.json` is a probe for checking headers, not a show. The top-level `shows/` folder is unchanged; how authored shows get copied into `public/shows/` at publish time belongs to the publish flow, not to hosting.
 
+The build also publishes `examples/*.html` under `/examples/` and `src/lib/*.js` under `/src/lib/`, preserving relative module imports. This makes the torch, screen fallback and safety manual checks available on the same HTTPS root and PR previews. Tests, repository metadata and fixture JSON are not copied by these rules.
+
 Build locally: `sh scripts/build-site.sh`, then `python3 -m http.server -d _site 8000`.
 
 The site is a project page, so it lives under `/terp-lightshow/`, not `/`. Site code must use relative URLs (`shows/x.json`, not `/shows/x.json`).
