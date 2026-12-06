@@ -1,14 +1,22 @@
 import { createPlayback } from '../../src/lib/playback.js';
+import { createTorch } from '../../src/lib/torch.js';
+const torch = createTorch();
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 for (const key of ['payload','show','section','row','col']) if (params.has(key)) $(key).value = params.get(key);
-let selection, stream, track, player, generation = 0, loading = false, ready = false;
+let selection, player, generation = 0, loading = false, ready = false, finishTimer;
 const status = text => { $('status').textContent = text; };
-function render() { $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !track || !$('consent').checked || !!player; }
+function renderPlan() {
+  $('plan').textContent = !selection ? 'Load show to see the pulse timing.' : $('testNow').checked
+    ? 'After Start: ' + selection.timeline.filter((_, i) => i % 2 === 0).map((t, i) =>
+        `pulse ${i + 1} at ${(1 + t / 1000).toFixed(1)} s for ${(selection.timeline[i * 2 + 1] - t)} ms`).join('; ')
+    : `Scheduled UTC start: ${selection.startUtc}.`;
+}
+function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !torch.isSupported() || !$('consent').checked || !!player; }
 function stop() {
   generation++; loading = false; ready = false; const previous = player; player = null; previous?.stop();
-  stream?.getTracks().forEach(t => t.stop()); stream = track = null;
-  $('camera').srcObject = null; status('Stopped; camera released.'); render();
+  clearTimeout(finishTimer);
+  void torch.stop(); status('Stopped; camera released.'); render();
 }
 function validate(show) {
   if (!show || typeof show !== 'object' || Object.keys(show).length !== 5) throw new Error('Invalid show payload.');
@@ -46,7 +54,9 @@ $('load').onclick = async () => {
       throw new Error('Show ID or seat selection is invalid.');
     if (token !== generation) return;
     selection = { startUtc: show.startUtc, endUtc: show.endUtc, timeline: section.cells[`${row},${col}`] || [] };
-    status(`Loaded ${show.showId}; starts ${show.startUtc}.`);
+    status($('testNow').checked
+      ? `Loaded ${show.showId}: ${selection.timeline.length / 2} pulses, ${Date.parse(selection.endUtc) - Date.parse(selection.startUtc)} ms duration. Start test begins in 1 second; sample dates are ignored.`
+      : `Loaded ${show.showId}; starts ${show.startUtc}.`);
   } catch (error) { if (token === generation) status(error.message); }
   finally { if (token === generation) loading = false; render(); }
 };
@@ -54,25 +64,17 @@ $('enable').onclick = async () => {
   if (!$('consent').checked) { status('Read and acknowledge the warning first.'); return; }
   stop(); const token = generation;
   try {
-    if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires a supported browser and HTTPS.');
-    const capture = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
-    if (token !== generation || document.hidden) { capture.getTracks().forEach(t=>t.stop()); return; }
-    stream = capture; const device = capture.getVideoTracks()[0]; track = device;
-    device.addEventListener('ended', () => { if (track === device) stop(); }, {once:true});
-    if (track.getCapabilities?.().torch !== true) throw new Error('Torch unavailable on this camera/browser. The website screen fallback is tracked in #23.');
-    $('camera').srcObject = stream; await $('camera').play();
+    await torch.start();
     if (token !== generation) return;
-    await device.applyConstraints({ advanced: [{ torch: false }] });
-    if (token !== generation) return;
-    if (device.readyState !== 'live') throw new Error('Camera ended during setup.');
     ready = true; status('Camera ready; video is not recorded.'); render();
   } catch(error) { if (token === generation) { stop(); status(error.message); } }
 };
 $('start').onclick = () => {
-  if (!selection || !ready || !track || !$('consent').checked || document.hidden || loading) return;
+  if (ready && !torch.isSupported()) { stop(); status('Camera stopped. Enable camera again.'); return; }
+  if (!selection || !ready || !$('consent').checked || document.hidden || loading) return;
   const offset = Number($('offset').value);
   if (!$('offset').value.trim() || !Number.isFinite(offset)) { status('Enter a finite clock correction.'); return; }
-  const device = track, token = generation;
+  const token = generation;
   try {
     const testNow = $('testNow').checked;
     let schedule = selection;
@@ -86,13 +88,30 @@ $('start').onclick = () => {
       status('This show has ended. Load a payload with a new UTC start and end time.');
       return;
     }
+    let hasFlashed = false;
     player = createPlayback({ ...schedule, clockOffset: () => offset,
-      setTorch: on => device.applyConstraints({ advanced: [{ torch: on }] }),
+      setTorch: async on => {
+        if (token !== generation) return;
+        if (!torch.isSupported()) throw new Error('Camera stopped during playback. Enable camera again.');
+        await torch.set(on);
+        if (on) hasFlashed = true;
+        if (hasFlashed && token === generation) status(on ? 'ON command applied. Check the rear flashlight.' : 'OFF command applied. Keep this page visible.');
+      },
       onError: error => { if (token === generation) { stop(); status(error.message); } } });
     player.start(); status(testNow
       ? 'Test playback starts in one second. Keep this page visible; press Stop to release the camera.'
       : `Playback scheduled for ${schedule.startUtc}. Wait for that UTC time; keep this page visible. Press Stop to release the camera.`); render();
-  } catch(error) { stop(); status(error.message); }
+    if (testNow && token === generation) {
+      const finishAt = performance.now() + Date.parse(schedule.endUtc) - Date.now() - offset;
+      function finishTest() {
+        if (token !== generation) return;
+        const remaining = finishAt - performance.now();
+        if (remaining > 0) { finishTimer = setTimeout(finishTest, Math.min(remaining, 60000)); return; }
+        stop(); status('Test complete; camera released.');
+      }
+      finishTimer = setTimeout(finishTest, Math.min(Math.max(0, finishAt - performance.now()), 60000));
+    }
+  } catch(error) { stop(); status(`${error.code || error.name}: ${error.message}`); }
 };
 $('stop').onclick = stop;
 for (const key of ['payload','show','section','row','col']) $(key).oninput = () => { stop(); selection = null; render(); };

@@ -96,3 +96,10 @@ Update (2026-12-06):
 - Why / alternatives weighed: A static sample can be too early or expired when the phone test runs; refreshing UTC times manually is fragile. The test keeps the seat timeline and duration unchanged and starts one second after the tap.
 - Human vs AI: Rishi reported camera setup succeeding but no torch output. Fix drafted with coding assistance; independent audit found date-range error cleanup and a stale button label, which were corrected.
 - Evidence / how measured: Baseline node --test tests/*.mjs passed 14 tests; after change 16 passed, including expired-fixture rebasing and invalid-date cleanup. The temporary preview serves the new mode. Physical iPhone retest pending.
+
+Update (2026-12-06):
+- Type: pitfall | audit
+- What: Routed the torch lab through the shared torch controller and added a persistent loaded pulse plan, per-command status, cache versioning and automatic test completion cleanup. Start reports camera loss instead of silently doing nothing.
+- Why / alternatives weighed: The lab's separate camera path did not match the tested controller. A visible relative pulse plan avoids confusing expired fixture dates with output failure; bounded completion timers avoid early release for long durations.
+- Human vs AI: Rishi reported disappearing camera access without visible flashes. Implementation drafted with coding assistance; independent audit identified completion timer overflow and missing idle-camera feedback, both addressed.
+- Evidence / how measured: node --test tests/*.mjs baseline 16 tests, final 18 passed. Integration checks use the actual playback engine and shared torch controller with simulated hardware: two ON/OFF pulses, camera retained through pulses, release at test end. Physical iPhone retest pending.

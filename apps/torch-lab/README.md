@@ -4,6 +4,8 @@ The torch lab lets you test a seat timeline from the shared show payload in a ph
 
 ## Run the tiny fixture
 
+The lab uses the shared `src/lib/torch.js` controller for camera acquisition, command serialization, support detection and track release. Load show displays the pulse plan; status reports ON/OFF commands and failures. Manual tests release the camera automatically at their end; Stop remains available throughout.
+
 The default **Run loaded timeline now** checkbox is a manual-test mode: pressing Play uses the loaded seat's unchanged timeline and duration, with a new start one second after the tap. This avoids expiring sample dates. It does not edit the payload file or production show schedules. Uncheck it to use the original scheduled UTC times.
 
 1. Serve the repository root, for example with `python3 -m http.server 8000 --bind 127.0.0.1`. For a phone, use a repository-root HTTPS preview or trusted development tunnel; ordinary LAN HTTP cannot grant camera access.

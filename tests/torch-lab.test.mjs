@@ -1,21 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createTorch } from '../src/lib/torch.js';
+import { createPlayback as realPlayback } from '../src/lib/playback.js';
 import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'utf8').replace(/^import .*;\n/,'');
+const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.meta.url)));
-function harness() {
+function harness(real = false) {
+ let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
- for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
+ for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
  const players=[],requests=[]; let body=fixture;
- const context={Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
- document:{hidden:false,getElementById:id=>elements.get(id),addEventListener(){}},window:{addEventListener(){}},
+ const context={performance:{now:()=>mono},setTimeout:(fn,delay=10)=>{timers.set(++timerId,{fn,due:mono+delay});return timerId;},clearTimeout:id=>timers.delete(id),Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000 + mono; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
+ document:{hidden:false,getElementById:id=>elements.get(id),addEventListener(){},removeEventListener(){}},window:{addEventListener(){},removeEventListener(){}},
  fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise(resolve=>requests.push(resolve))}},
- createPlayback:options=>{const player={options,start(){},stop(){}};players.push(player);return player;}};
+ createPlayback:options=>{const player=real ? realPlayback({...options,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
+ context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window, now:()=>mono });
  vm.runInNewContext(source,context);
- const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){}};};
- return {el:id=>elements.get(id),players,requests,device,setBody:value=>{body=value;}};
+ const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){},removeEventListener(){}};};
+ return {el:id=>elements.get(id),players,requests,device,setBody:value=>{body=value;}, async advance(target) { while(mono < target) { mono += 10; const batch=[...timers.entries()].filter(([,t])=>t.due<=mono); for(const [id,t] of batch) { timers.delete(id);t.fn(); } for(let i=0;i<12;i++) await Promise.resolve(); } }};
 }
 test('warning gates camera; valid payload and initialized camera permit playback',async()=>{
  const h=harness(); await h.el('enable').onclick(); assert.equal(h.requests.length,0);
@@ -88,4 +92,26 @@ test('unrepresentable manual test dates report an error and release camera', asy
  assert.doesNotThrow(() => h.el('start').onclick());
  assert.equal(device.stopped, true);
  assert.match(h.el('status').textContent, /Invalid time/);
+});
+
+test('real playback and shared torch apply both loaded pulses without releasing camera', async () => {
+ const h = harness(true); await h.el('load').onclick();
+ h.el('consent').checked=true; h.el('testNow').checked=true;
+ const pending=h.el('enable').onclick(), device=h.device(); h.requests[0](device); await pending;
+ assert.match(h.el('status').textContent,/Camera ready/);
+ assert.match(h.el('plan').textContent,/pulse 1 at 2.0 s for 200 ms/);
+ assert.match(h.el('plan').textContent,/pulse 2 at 3.0 s for 200 ms/);
+ h.el('start').onclick(); await h.advance(3500);
+ assert.deepEqual(device.commands, [false, true, false, true, false]);
+ assert.equal(device.stopped,false);
+ assert.match(h.el('status').textContent,/OFF command applied/);
+ h.el('stop').onclick(); assert.equal(device.stopped,true);
+});
+
+test('test completion releases camera after the pulses, not after the first second', async () => {
+ const h=harness(true); await h.el('load').onclick(); h.el('consent').checked=true;h.el('testNow').checked=true;
+ const pending=h.el('enable').onclick(),device=h.device();h.requests[0](device);await pending;
+ h.el('start').onclick(); await h.advance(1100); assert.equal(device.stopped,false);
+ await h.advance(3500); assert.equal(device.commands.filter(Boolean).length,2); assert.equal(device.stopped,false);
+ await h.advance(11000); assert.equal(device.stopped,true);assert.match(h.el('status').textContent,/Test complete/);
 });
