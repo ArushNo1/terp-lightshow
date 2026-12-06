@@ -164,3 +164,9 @@ test('scheduled screen playback removes overlay when original show ends',async()
  const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();h.document.body.children[0].children[0].children[1].onclick();await work;
  await h.advance(11000);assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/Show complete/);
 });
+
+test('loaded payload rejects rapid ON transitions before enabling output',async()=>{
+ const h=harness(true),payload=structuredClone(fixture);payload.sections['109'].cells['0,0']=[0,100,200,300];
+ h.setBody(payload);await h.el('load').onclick();assert.match(h.el('status').textContent,/334 ms/);
+ h.el('consent').checked=true;await h.el('enable').onclick();assert.equal(h.requests.length,0);assert.equal(h.el('start').disabled,true);
+});

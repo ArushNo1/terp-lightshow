@@ -37,6 +37,8 @@ function validate(show) {
       const [r,c] = key.split(',').map(Number);
       if (r >= section.rows || c >= section.cols || !Array.isArray(timeline)) throw new Error('Invalid cell.');
       createPlayback({ startUtc: show.startUtc, endUtc: show.endUtc, timeline, setTorch() {} });
+      if (timeline.some((time, i) => i >= 2 && i % 2 === 0 && time - timeline[i - 2] < 334))
+        throw new Error('ON transitions must be at least 334 ms apart.');
     }
   }
 }

@@ -115,3 +115,8 @@ Update (2026-12-06):
 - Type: integration
 - What: Rebased the lab on current main, preserved the shared playback safety gate using the lab's explicit warning checkbox, and published the lab assets and tiny fixture in the static site build.
 - Evidence / how measured: After integration npm test passed 76 tests, npm run lint checked 29 files, sh scripts/build-site.sh built 32 files, and git diff --check passed. Real iPhone LED result is recorded; physical fallback and photo/video remain deferred. Historical presentation entries are retained as required by the append-only log rule.
+
+Update (2026-12-06):
+- Type: audit
+- What: Final integration audit found that the current engine clamps rapid timelines but no longer rejects them on construction. Restored the lab's independent 334 ms ON-spacing rejection before output setup, keeping validation and runtime protection together.
+- Evidence / how measured: npm test passed 77 tests; lint and static build passed; independent reviewer confirmed the actual-engine rapid-timeline regression and clean diff. Photo/video and physical fallback remain deferred; human review pending.
