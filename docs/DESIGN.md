@@ -55,6 +55,7 @@ The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic
 
 - `safetySession.request()` displays a photosensitivity warning once per page session before joining a show; playback start blocks until accepted (#26). See [safety.md](safety.md).
 - Hard cap of 3 flashes/second per phone, enforced in the pattern compiler/validator (#9) and clamped again on the phone during playback (#26). The shared runtime guard spaces ON commands by at least 334 ms from completion, including across player restarts; excessive timelines are clamped while malformed timelines are rejected.
+- Reduced flashing mode (#66, engine part): `reduceTimeline()` in `src/lib/reducedMode.js` maps a toggle timeline to brightness keyframes on fixed windows of at least 1 s from show start. A window is lit when the pattern is ON for more than half of it; every rise or fall is a linear fade lasting at least one window, so output changes at most once per second (under the 3/sec cap), starts and ends dark, and never drifts from the show clock. Options may only make it slower. The choice screen and torch/screen wiring are not built yet.
 - CI (#36) runs lint, unit tests and `npm run validate` on every PR, with the validation script checking the sample payload. Validator tests include an unsafe timeline that spans a clock-second boundary.
 
 ## Progress tracker
