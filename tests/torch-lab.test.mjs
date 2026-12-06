@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createFlashGuard } from '../src/lib/safety.js';
 import { createLight } from '../src/lib/light.js';
 import { createScreenFlash } from '../src/lib/screenFlash.js';
 import { createTorch } from '../src/lib/torch.js';
@@ -13,13 +14,14 @@ function harness(real = false) {
  const elements=new Map();
  for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
+ const guard=createFlashGuard();
  const players=[],requests=[],failures=[]; let body=fixture;
  const node = () => ({style:{},children:[],textContent:'',append(...items){this.children.push(...items);for(const item of items)item.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(item=>item!==this);},setAttribute(){}});
  const document={body:node(),hidden:false,getElementById:id=>elements.get(id),createElement:node,addEventListener(){},removeEventListener(){}};
  const context={performance:{now:()=>mono},setTimeout:(fn,delay=10)=>{timers.set(++timerId,{fn,due:mono+delay});return timerId;},clearTimeout:id=>timers.delete(id),Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000 + mono; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
  document,window:{addEventListener(){},removeEventListener(){}},
  fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{requests.push(resolve);failures.push(reject);})}},
- createPlayback:options=>{const player=real ? realPlayback({...options,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
+ createPlayback:options=>{const player=real ? realPlayback({...options,flashGuard:guard,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window, now:()=>mono });
  context.createScreenFlash = options => createScreenFlash({...options,document,window:context.window,now:()=>mono});
  context.createLight = options => createLight({...options,now:()=>mono});

@@ -110,3 +110,8 @@ Update (2026-12-06):
 - Why / alternatives weighed: Camera permission and hardware support must not prevent screen playback. The lab includes an explicit screen-only option to exercise fallback without changing Safari permissions.
 - Human vs AI: Rishi confirmed the two physical LED pulses on iPhone 14, iOS 26.5.2, Safari. Implementation and simulated checks used coding assistance. Photo/video deferred by Rishi; physical fallback not reported.
 - Evidence / how measured: Baseline 18 tests; node --test tests/*.mjs now passes 24, including actual drivers for denied/unsupported paths, both screen pulses, warning cancellation, immediate Stop and scheduled completion. Independent audit found invalid-offset overlay trapping and delayed screen cleanup; both fixed and re-audited. Final human review pending.
+
+Update (2026-12-06):
+- Type: integration
+- What: Rebased the lab on current main, preserved the shared playback safety gate using the lab's explicit warning checkbox, and published the lab assets and tiny fixture in the static site build.
+- Evidence / how measured: After integration npm test passed 76 tests, npm run lint checked 29 files, sh scripts/build-site.sh built 32 files, and git diff --check passed. Real iPhone LED result is recorded; physical fallback and photo/video remain deferred. Historical presentation entries are retained as required by the append-only log rule.

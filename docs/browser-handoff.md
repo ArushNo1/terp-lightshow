@@ -23,6 +23,8 @@ Load a show and acknowledge the warning, then choose **Enable light / camera**. 
 
 For a repeatable fallback check, select **Use screen only** before enabling the light. This skips camera access and exercises the same screen driver. Leave **Run loaded timeline now** checked for two 200 ms pulses at roughly 2 and 3 seconds after screen acknowledgment; the test finishes at 11 seconds. In scheduled mode the original payload UTC times apply.
 
+The lab passes its explicit warning acknowledgment to the shared playback safety gate. The standard site build publishes the lab, tiny fixture and required modules at the paths above.
+
 ## Results
 
 | Device | OS | Browser | Torch supported | Fallback used | Result |

@@ -101,6 +101,7 @@ $('start').onclick = () => {
     }
     let hasFlashed = false;
     player = createPlayback({ ...schedule, clockOffset: () => offset,
+      safety: { get accepted() { return $('consent').checked; } },
       setTorch: async on => {
         if (token !== generation) return;
         if (!light.isSupported()) throw new Error('Camera stopped during playback. Enable camera again.');
