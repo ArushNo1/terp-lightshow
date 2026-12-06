@@ -1,7 +1,9 @@
+import { createPlaybackClock } from '../../src/lib/playbackClock.js';
 import { createPlayback } from '../../src/lib/playback.js';
 import { createTorch } from '../../src/lib/torch.js';
 import { createLight } from '../../src/lib/light.js';
 import { createScreenFlash } from '../../src/lib/screenFlash.js';
+const playbackClock = createPlaybackClock();
 const torch = createTorch();
 const light = createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => { if (ready) stop(); } }) });
 const $ = id => document.getElementById(id);
@@ -51,6 +53,7 @@ $('load').onclick = async () => {
     const response = await fetch(url, { cache: 'no-store', redirect: 'error' });
     if (!response.ok) throw new Error(`Payload download failed: ${response.status}`);
     const show = await response.json(); validate(show);
+    await playbackClock.ready;
     const sectionCode = $('section').value;
     const section = Object.hasOwn(show.sections, sectionCode) ? show.sections[sectionCode] : undefined;
     const row = Number($('row').value), col = Number($('col').value);
@@ -85,7 +88,7 @@ $('enable').onclick = async () => {
 $('start').onclick = () => {
   if (ready && !light.isSupported()) { stop(); status('Camera stopped. Enable camera again.'); return; }
   if (!selection || !ready || !$('consent').checked || document.hidden || loading) return;
-  const offset = Number($('offset').value);
+  const offset = playbackClock.clockOffset() + Number($('offset').value);
   if (!$('offset').value.trim() || !Number.isFinite(offset)) { stop(); status('Enter a finite clock correction.'); return; }
   const token = generation;
   try {

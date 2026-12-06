@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createPlaybackClock } from '../src/lib/playbackClock.js';
 import { createFlashGuard } from '../src/lib/safety.js';
 import { createLight } from '../src/lib/light.js';
 import { createScreenFlash } from '../src/lib/screenFlash.js';
@@ -9,7 +10,7 @@ import { createPlayback as realPlayback } from '../src/lib/playback.js';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.meta.url)));
-function harness(real = false) {
+function harness(real = false, clockOptions = { useTimeOffset: false }) {
  let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
  for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
@@ -23,6 +24,7 @@ function harness(real = false) {
  fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{requests.push(resolve);failures.push(reject);})}},
  createPlayback:options=>{const player=real ? realPlayback({...options,flashGuard:guard,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window, now:()=>mono });
+ context.createPlaybackClock = () => createPlaybackClock(clockOptions);
  context.createScreenFlash = options => createScreenFlash({...options,document,window:context.window,now:()=>mono});
  context.createLight = options => createLight({...options,now:()=>mono});
  vm.runInNewContext(source,context);
@@ -169,4 +171,23 @@ test('loaded payload rejects rapid ON transitions before enabling output',async(
  const h=harness(true),payload=structuredClone(fixture);payload.sections['109'].cells['0,0']=[0,100,200,300];
  h.setBody(payload);await h.el('load').onclick();assert.match(h.el('status').textContent,/334 ms/);
  h.el('consent').checked=true;await h.el('enable').onclick();assert.equal(h.requests.length,0);assert.equal(h.el('start').disabled,true);
+});
+
+test('app-load clock estimate shifts scheduled lab playback and expiry consistently',async()=>{
+ let checks=0;
+ const h=harness(true,{readOffset:async()=>{checks++;return 3000;}});
+ await h.el('load').onclick();h.el('consent').checked=true;
+ const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
+ h.el('start').onclick();await h.advance(100);
+ assert.deepEqual(device.commands,[false,true], 'corrected clock joins inside second pulse');
+ await h.advance(300);assert.deepEqual(device.commands,[false,true,false]);
+ await h.advance(8000);assert.equal(device.stopped,true,'completion uses corrected UTC');
+ assert.equal(checks,1,'only one clock estimate per app load');
+});
+test('failed clock estimate still permits manual test playback',async()=>{
+ const h=harness(true,{readOffset:async()=>{throw new Error('offline');}});
+ await h.el('load').onclick();h.el('consent').checked=true;h.el('testNow').checked=true;
+ const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
+ h.el('start').onclick();await h.advance(3500);assert.deepEqual(device.commands,[false,true,false,true,false]);
+ h.el('stop').onclick();
 });
