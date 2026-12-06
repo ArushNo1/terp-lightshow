@@ -10,6 +10,7 @@ import { createPlayback as realPlayback } from '../src/lib/playback.js';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.meta.url)));
+const validationPlayerCount=Object.values(fixture.sections).reduce((count,section)=>count+Object.keys(section.cells).length,0);
 function harness(real = false, clockOptions = { useTimeOffset: false }) {
  let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
@@ -135,22 +136,22 @@ for (const reason of ['unsupported', 'denied', 'screenOnly']) test(`${reason} us
  for(let i=0;i<30;i++)await Promise.resolve();
  const overlay=h.document.body.children[0];assert.ok(overlay,'fallback prompt is visible');
  const panel=overlay.children[0];assert.match(panel.children[0].textContent,/brightness to maximum/);
- assert.equal(h.players.length,Object.keys(fixture.sections['101'].cells).length,'only validation players exist before warning acknowledgment');
+ assert.equal(h.players.length,validationPlayerCount,'only validation players exist before warning acknowledgment');
  if(device)assert.equal(device.stopped,true,'unsupported camera released');
  if(reason==='screenOnly')assert.equal(h.requests.length,0,'screen-only never asks for camera');
  panel.children[1].onclick();await work;
  assert.match(h.el('deviceInfo').textContent,/unavailable\/not measured/);
- await h.advance(3200);assert.equal(overlay.style.background,'white');
- await h.advance(3500);assert.equal(overlay.style.background,'black');
- await h.advance(6200);assert.equal(overlay.style.background,'white');
- await h.advance(6700);assert.equal(overlay.style.background,'black');
+ await h.advance(3100);assert.equal(overlay.style.background,'white');
+ await h.advance(3300);assert.equal(overlay.style.background,'black');
+ await h.advance(6100);assert.equal(overlay.style.background,'white');
+ await h.advance(6600);assert.equal(overlay.style.background,'black');
  await h.advance(11000);assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/Test complete/);
 });
 test('cancel fallback warning does not start playback or leave an overlay',async()=>{
  const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('screenOnly').checked=true;
  const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
  h.document.body.children[0].children[2].onclick();await work;
- assert.equal(h.players.length,Object.keys(fixture.sections['101'].cells).length);assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);
+ assert.equal(h.players.length,validationPlayerCount);assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);
 });
 
 test('invalid correction is rejected before screen prompt and Stop screen cancels the player immediately',async()=>{
@@ -158,7 +159,7 @@ test('invalid correction is rejected before screen prompt and Stop screen cancel
  h.el('offset').value='';await h.el('enable').onclick();assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/finite clock/);
  h.el('offset').value='0';h.el('testNow').checked=true;const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
  const overlay=h.document.body.children[0];overlay.children[0].children[1].onclick();await work;
- await h.advance(3200);assert.equal(overlay.style.background,'white');overlay.children.at(-1).onclick();
+ await h.advance(3100);assert.equal(overlay.style.background,'white');overlay.children.at(-1).onclick();
  assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);assert.match(h.el('status').textContent,/Stopped/);
  await h.advance(11000);assert.match(h.el('status').textContent,/Stopped/);
 });
