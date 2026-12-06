@@ -34,6 +34,7 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 - Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row and column sweeps](row-sweep.md) light successive rows or columns in each section. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
 - Uses the **pattern editor** to compose a show; the [show compiler](show-compiler.md) builds the payload from a show plan and the seat model. It merges overlapping pulses per seat and validates the resulting payload before writing it.
+- **Previews** a payload in the [laptop simulator](simulator.md) (`src/sim/`, published at `/sim/`, #30): every seat is a dot on a shared grid, driven by one `createPlayback` instance per seat on a fake clock so play, pause and scrub are deterministic. Preview only; it sends nothing and does not replace the phone-side cap.
 - **Schedules** shows (start/end) and **publishes**: payloads are built and deployed to static hosting ahead of the event.
 
 ## Show payload
