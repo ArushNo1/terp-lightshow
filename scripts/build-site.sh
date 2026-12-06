@@ -3,6 +3,7 @@
 #   public/  -> site root (fan site, show payloads under shows/)
 #   docs/    -> /docs/ (design doc, tracker, hosting notes; archive left out)
 #   examples/*.html + src/lib/*.js -> manual checks and their browser modules
+#   apps/torch-lab + examples/tiny.json -> phone torch/fallback checks
 # Fails if any file under public/shows/ is not valid JSON.
 set -eu
 
@@ -17,6 +18,9 @@ cp -R docs/. "$OUT/docs/"
 mkdir -p "$OUT/examples" "$OUT/src/lib"
 cp examples/*.html "$OUT/examples/"
 cp src/lib/*.js "$OUT/src/lib/"
+mkdir -p "$OUT/apps/torch-lab"
+cp apps/torch-lab/index.html apps/torch-lab/app.js apps/torch-lab/style.css "$OUT/apps/torch-lab/"
+cp examples/tiny.json "$OUT/examples/"
 rm -rf "$OUT/docs/archive"
 find "$OUT" -name .gitkeep -delete
 # Serve files as-is when hosted from a branch (otherwise Jekyll drops _headers and similar).
