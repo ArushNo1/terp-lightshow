@@ -1,0 +1,18 @@
+{
+  "showId": "example",
+  "startUtc": "2026-12-09T23:30:00Z",
+  "endUtc": "2026-12-09T23:30:10Z",
+  "layout": {
+    "A": { "row": 0, "col": 18 },
+    "B": { "row": 0, "col": 38 },
+    "C": { "row": 10, "col": 58 },
+    "D": { "row": 22, "col": 18 },
+    "E": { "row": 22, "col": 38 },
+    "F": { "row": 10, "col": 0 }
+  },
+  "steps": [
+    { "pattern": "rowByRow", "offsetMs": 0, "params": { "direction": "down", "stepMs": 50, "onMs": 100 } },
+    { "pattern": "colByCol", "offsetMs": 2000, "params": { "direction": "right", "stepMs": 50, "onMs": 100 } },
+    { "pattern": "ripple", "offsetMs": 4000, "params": { "originSection": "A", "originRow": 5, "originCol": 10, "speed": 0.025, "ringWidth": 2, "durationMs": 3000 } }
+  ]
+}
