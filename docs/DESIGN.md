@@ -24,7 +24,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Coordinator flow (event coord side)
 
-- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row sweep](row-sweep.md) lights successive rows in each section. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
+- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row and column sweeps](row-sweep.md) light successive rows or columns in each section. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
 - Uses the **pattern editor** to compose a show; the editor compiles pattern + seat model into the payload data file.
 - **Schedules** shows (start/end) and **publishes**: payloads are built and deployed to static hosting ahead of the event.
 

@@ -47,3 +47,9 @@ Update (2026-12-06):
 - Why / alternatives weighed: Each section starts at the same time and counts rows in its own grid. This supports sections of different heights and both sweep directions.
 - Human vs AI: Ishaan confirmed proceeding under Arush's ownership. Implementation and automated checks were delegated.
 - Evidence / how measured: `npm test` increased from 85 passing tests to 89, including a generated payload checked by the validator. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Added the column sweep for #12. Each column shares one ON/OFF pair and the sweep runs in either direction.
+- Why / alternatives weighed: Row and column sweeps use the same timing rules and payload format, so both now use the same timing code.
+- Evidence / how measured: `npm test` increased from 92 passing tests to 96. The suite checks both directions and runs the generated column payload through the validator. Human review and cross-model audit: pending.
