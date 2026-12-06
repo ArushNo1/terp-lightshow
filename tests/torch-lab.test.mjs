@@ -10,11 +10,12 @@ import { createPlayback as realPlayback } from '../src/lib/playback.js';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.meta.url)));
+const validationPlayerCount=Object.values(fixture.sections).reduce((count,section)=>count+Object.keys(section.cells).length,0);
 function harness(real = false, clockOptions = { useTimeOffset: false }) {
  let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
  for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly','deviceInfo']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
- for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
+ for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'101',row:'1',col:'1',offset:'0'})) elements.get(id).value=value;
  const guard=createFlashGuard();
  const players=[],requests=[],failures=[]; let body=fixture;
  const node = () => ({style:{},children:[],textContent:'',append(...items){this.children.push(...items);for(const item of items)item.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(item=>item!==this);},setAttribute(){}});
@@ -71,7 +72,7 @@ test('expired show reports its status and releases the camera', async () => {
 test('unknown section properties are rejected before playback', async () => {
  const h = harness();
  const payload = structuredClone(fixture);
- payload.sections['109'].unexpected = true;
+ payload.sections['101'].unexpected = true;
  h.setBody(payload);
  await h.el('load').onclick();
  assert.match(h.el('status').textContent, /Invalid section/);
@@ -87,7 +88,7 @@ test('test-now mode rebases expired sample dates and preserves the seat timeline
  const correctedNow = Date.parse(fixture.startUtc) - 1000 + 20000;
  assert.equal(Date.parse(options.startUtc), correctedNow + 1000);
  assert.equal(Date.parse(options.endUtc) - Date.parse(options.startUtc), Date.parse(fixture.endUtc) - Date.parse(fixture.startUtc));
- assert.equal(JSON.stringify(options.timeline), JSON.stringify(fixture.sections['109'].cells['0,0']));
+ assert.equal(JSON.stringify(options.timeline), JSON.stringify(fixture.sections['101'].cells['1,1']));
  assert.equal(device.stopped, false);
  assert.match(h.el('status').textContent, /Test playback starts/);
  await options.setTorch(true); await options.setTorch(false);
@@ -109,9 +110,9 @@ test('real playback and shared torch apply both loaded pulses without releasing 
  h.el('consent').checked=true; h.el('testNow').checked=true;
  const pending=h.el('enable').onclick(), device=h.device(); h.requests[0](device); await pending;
  assert.match(h.el('status').textContent,/Camera ready/);
- assert.match(h.el('plan').textContent,/pulse 1 at 2.0 s for 200 ms/);
- assert.match(h.el('plan').textContent,/pulse 2 at 3.0 s for 200 ms/);
- h.el('start').onclick(); await h.advance(3500);
+ assert.match(h.el('plan').textContent,/pulse 1 at 3.0 s for 300 ms/);
+ assert.match(h.el('plan').textContent,/pulse 2 at 6.0 s for 500 ms/);
+ h.el('start').onclick(); await h.advance(6500);
  assert.deepEqual(device.commands, [false, true, false, true, false]);
  assert.equal(device.stopped,false);
  assert.match(h.el('status').textContent,/OFF command applied/);
@@ -122,7 +123,7 @@ test('test completion releases camera after the pulses, not after the first seco
  const h=harness(true); await h.el('load').onclick(); h.el('consent').checked=true;h.el('testNow').checked=true;
  const pending=h.el('enable').onclick(),device=h.device();h.requests[0](device);await pending;
  h.el('start').onclick(); await h.advance(1100); assert.equal(device.stopped,false);
- await h.advance(3500); assert.equal(device.commands.filter(Boolean).length,2); assert.equal(device.stopped,false);
+ await h.advance(6500); assert.equal(device.commands.filter(Boolean).length,2); assert.equal(device.stopped,false);
  await h.advance(11000); assert.equal(device.stopped,true);assert.match(h.el('status').textContent,/Test complete/);
 });
 
@@ -135,22 +136,22 @@ for (const reason of ['unsupported', 'denied', 'screenOnly']) test(`${reason} us
  for(let i=0;i<30;i++)await Promise.resolve();
  const overlay=h.document.body.children[0];assert.ok(overlay,'fallback prompt is visible');
  const panel=overlay.children[0];assert.match(panel.children[0].textContent,/brightness to maximum/);
- assert.equal(h.players.length,1,'only validation player exists before warning acknowledgment');
+ assert.equal(h.players.length,validationPlayerCount,'only validation players exist before warning acknowledgment');
  if(device)assert.equal(device.stopped,true,'unsupported camera released');
  if(reason==='screenOnly')assert.equal(h.requests.length,0,'screen-only never asks for camera');
  panel.children[1].onclick();await work;
  assert.match(h.el('deviceInfo').textContent,/unavailable\/not measured/);
- await h.advance(2100);assert.equal(overlay.style.background,'white');
- await h.advance(2300);assert.equal(overlay.style.background,'black');
  await h.advance(3100);assert.equal(overlay.style.background,'white');
  await h.advance(3300);assert.equal(overlay.style.background,'black');
+ await h.advance(6100);assert.equal(overlay.style.background,'white');
+ await h.advance(6600);assert.equal(overlay.style.background,'black');
  await h.advance(11000);assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/Test complete/);
 });
 test('cancel fallback warning does not start playback or leave an overlay',async()=>{
  const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('screenOnly').checked=true;
  const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
  h.document.body.children[0].children[2].onclick();await work;
- assert.equal(h.players.length,1);assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);
+ assert.equal(h.players.length,validationPlayerCount);assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);
 });
 
 test('invalid correction is rejected before screen prompt and Stop screen cancels the player immediately',async()=>{
@@ -158,7 +159,7 @@ test('invalid correction is rejected before screen prompt and Stop screen cancel
  h.el('offset').value='';await h.el('enable').onclick();assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/finite clock/);
  h.el('offset').value='0';h.el('testNow').checked=true;const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
  const overlay=h.document.body.children[0];overlay.children[0].children[1].onclick();await work;
- await h.advance(2100);assert.equal(overlay.style.background,'white');overlay.children.at(-1).onclick();
+ await h.advance(3100);assert.equal(overlay.style.background,'white');overlay.children.at(-1).onclick();
  assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);assert.match(h.el('status').textContent,/Stopped/);
  await h.advance(11000);assert.match(h.el('status').textContent,/Stopped/);
 });
@@ -169,7 +170,7 @@ test('scheduled screen playback removes overlay when original show ends',async()
 });
 
 test('loaded payload rejects rapid ON transitions before enabling output',async()=>{
- const h=harness(true),payload=structuredClone(fixture);payload.sections['109'].cells['0,0']=[0,100,200,300];
+ const h=harness(true),payload=structuredClone(fixture);payload.sections['101'].cells['1,1']=[0,100,200,300];
  h.setBody(payload);await h.el('load').onclick();assert.match(h.el('status').textContent,/334 ms/);
  h.el('consent').checked=true;await h.el('enable').onclick();assert.equal(h.requests.length,0);assert.equal(h.el('start').disabled,true);
 });
@@ -189,7 +190,7 @@ test('failed clock estimate still permits manual test playback',async()=>{
  const h=harness(true,{readOffset:async()=>{throw new Error('offline');}});
  await h.el('load').onclick();h.el('consent').checked=true;h.el('testNow').checked=true;
  const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
- h.el('start').onclick();await h.advance(3500);assert.deepEqual(device.commands,[false,true,false,true,false]);
+ h.el('start').onclick();await h.advance(6500);assert.deepEqual(device.commands,[false,true,false,true,false]);
  h.el('stop').onclick();
 });
 
