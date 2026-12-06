@@ -53,3 +53,9 @@ Update (2026-12-06):
 - What: Added the column sweep for #12. Each column shares one ON/OFF pair and the sweep runs in either direction.
 - Why / alternatives weighed: Row and column sweeps use the same timing rules and payload format, so both now use the same timing code.
 - Evidence / how measured: `npm test` increased from 92 passing tests to 96. The suite checks both directions and runs the generated column payload through the validator. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Added the compiler for #13. It reads a show plan and venue grid, runs the three generators, and validates the combined timelines before writing the static payload.
+- Why / alternatives weighed: Overlapping or touching pulses merge using OR, so a seat stays on while any active step requests it. Invalid builds preserve an existing published file.
+- Evidence / how measured: `npm test` increased from 96 passing tests to 100. The generated example measured 42,074 bytes with `wc -c public/shows/example.json` and passed the validator. Human review and cross-model audit: pending.
