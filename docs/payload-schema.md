@@ -16,12 +16,14 @@ JSON Schema draft 2020-12 checks structure, types, timestamp syntax (when format
 
 The full stadium payload target is under 500 KB; the small fixture does not establish full stadium sizing.
 
-## Structural validation
+## Validate a payload
 
-From the repository root with Node.js and npm installed:
+Run these commands from the repository root with Node.js and npm installed.
 
 ```sh
-npx --yes --package=ajv-cli --package=ajv-formats ajv validate --spec=draft2020 -c ajv-formats -s schema/show.schema.json -d examples/sample-show.json
+npm ci
+npm run validate
+node scripts/validate-payload.mjs path/to/show.json
 ```
 
-This enables date-time format checking. Semantic rules listed above remain the responsibility of #9.
+`npm run validate` checks the sample payload. The CLI checks each supplied file against the schema and the timeline rules above, including at most three ON transitions in any rolling one-second window. It exits with status 1 if any file fails.
