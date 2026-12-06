@@ -14,6 +14,10 @@ The default **Run loaded timeline now** checkbox is a manual-test mode: pressing
 4. Choose **Start test now**. The fixture emits two 200 ms pulses about two and three seconds after your tap. Keep the phone unlocked, tab visible, and torch pointed away from people. Choose **Stop / release camera** afterward.
 5. Record device, OS/browser version, result, and a photo/video link in [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24). If it stays dark, record the exact status message. A successful camera setup is not evidence of physical torch output.
 
+## Scheduled clock correction
+
+At app load, the lab estimates server clock offset once. Load show waits for the estimate (at most two seconds) before enabling playback. `USE_TIME_OFFSET` in `src/lib/config.js` defaults on; set false before deploying to use the device clock without a request. Errors or missing headers also use zero. Keep **Extra manual clock correction** at 0 normally. It adds to the estimate for debugging. Test-now pulses stay relative to the tap; uncheck test mode to exercise original UTC schedules. See [playback.md](../../docs/playback.md).
+
 ## Screen fallback
 
 Load show first, acknowledge the warning, then enable the light. Unsupported torch or denied camera permission automatically opens the screen warning and max-brightness prompt. Acknowledge that prompt to start the loaded timeline on screen. Use **Stop screen** to exit immediately; show completion also removes the overlay and releases the wake lock. Keep the device awake if wake lock is unavailable.

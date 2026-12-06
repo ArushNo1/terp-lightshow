@@ -9,13 +9,13 @@ The test page accepts same-origin URL parameters (URL-encode each value):
 - `section`: section code (default 109).
 - `row`, `col`: zero-based integer coordinates within the section (default 0).
 
-The link pre-fills the controls. Choose Load show to fetch the payload, then follow the [device setup and verification steps](../apps/torch-lab/README.md). The page requires deliberate warning acknowledgement; LED output also requires camera permission, while screen fallback works without it; a link never enables the torch automatically. Editing the selection stops the session and requires loading again. Clock correction is entered manually in milliseconds (corrected UTC minus local UTC); automatic offset measurement remains #15/#21.
+The link pre-fills the controls. Choose Load show to fetch the payload, then follow the [device setup and verification steps](../apps/torch-lab/README.md). The page requires deliberate warning acknowledgement; LED output also requires camera permission, while screen fallback works without it; a link never enables the torch automatically. Editing the selection stops the session and requires loading again. Server-time correction is estimated once at app load when `USE_TIME_OFFSET` is enabled (default). The optional extra manual field adds milliseconds to that estimate. See [playback.md](playback.md) for failure behavior and configuration.
 
 ## Web-only fan flow and limits
 
 The fan app is a website. A QR code opens the site; the fan chooses section and seat in the page. No native iOS app, App Clip, installation or deep-link hand-off is required. The lab's optional URL parameters are a testing convenience. `apps/ios/` is absent. Older presentation entries record earlier decisions; this document and DESIGN.md describe the current product direction.
 
-The page must remain visible and the phone awake. Safari asks for camera permission for LED output; stopping releases the active camera track, but does not revoke Safari's saved permission. No video is recorded. Automatic clock correction is not part of this lab.
+The page must remain visible and the phone awake. Safari asks for camera permission for LED output; stopping releases the active camera track, but does not revoke Safari's saved permission. No video is recorded. The optional server-time check has about one-second precision and falls back to zero if it fails or times out.
 
 ## Output selection and fallback
 

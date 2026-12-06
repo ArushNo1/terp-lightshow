@@ -120,3 +120,15 @@ Update (2026-12-06):
 - Type: audit
 - What: Final integration audit found that the current engine clamps rapid timelines but no longer rejects them on construction. Restored the lab's independent 334 ms ON-spacing rejection before output setup, keeping validation and runtime protection together.
 - Evidence / how measured: npm test passed 77 tests; lint and static build passed; independent reviewer confirmed the actual-engine rapid-timeline regression and clean diff. Photo/video and physical fallback remain deferred; human review pending.
+
+Update (2026-12-06):
+- Type: decision | integration
+- What: Wired one app-load server-time estimate into lab playback, expiry and completion behind default-on USE_TIME_OFFSET. Added a reusable playback-clock helper with a two-second abort timeout and a fixed session estimate; disabled and failed checks use zero.
+- Why / alternatives weighed: The scheduler already accepted injected correction. Sampling before camera setup keeps network requests out of showtime and preserves the existing relative test-now pulses.
+- Human vs AI: Rishi requested #21; implementation and simulated checks drafted with coding assistance. Independent audit pending; human review pending.
+- Evidence / how measured: npm test baseline 77 passed, final 84 passed. Fake clocks show +3000/-3000 ms shifts, flag-off equivalence, failure recovery, actual estimator wiring and ignored late responses. Lint, sample validation and static build passed (34 output files). Physical multi-phone timing not measured.
+
+Update (2026-12-06):
+- Type: audit
+- What: Independent review found HTTP error responses could still provide a misleading Date header. The estimator now treats unsuccessful HTTP responses as zero offset; integration regression covers 404, 405 and 500.
+- Evidence / how measured: Final npm test passed 85 tests, 0 failures; npm run lint, npm run validate, sh scripts/build-site.sh and git diff --check passed. Independent audit completed with findings resolved; final human review pending.
