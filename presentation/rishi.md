@@ -103,3 +103,10 @@ Update (2026-12-06):
 - Why / alternatives weighed: The lab's separate camera path did not match the tested controller. A visible relative pulse plan avoids confusing expired fixture dates with output failure; bounded completion timers avoid early release for long durations.
 - Human vs AI: Rishi reported disappearing camera access without visible flashes. Implementation drafted with coding assistance; independent audit identified completion timer overflow and missing idle-camera feedback, both addressed.
 - Evidence / how measured: node --test tests/*.mjs baseline 16 tests, final 18 passed. Integration checks use the actual playback engine and shared torch controller with simulated hardware: two ON/OFF pulses, camera retained through pulses, release at test end. Physical iPhone retest pending.
+
+Update (2026-12-06):
+- Type: decision | audit
+- What: Connected the browser torch lab to the shared light selector and screen driver, with automatic fallback for unsupported torch and camera permission denial. Screen warning acknowledgment starts the loaded show; Stop screen and show completion now stop the lab immediately. Current product is web only; prior native-app references in historical presentation entries are superseded by docs/DESIGN.md and docs/browser-handoff.md.
+- Why / alternatives weighed: Camera permission and hardware support must not prevent screen playback. The lab includes an explicit screen-only option to exercise fallback without changing Safari permissions.
+- Human vs AI: Rishi confirmed the two physical LED pulses on iPhone 14, iOS 26.5.2, Safari. Implementation and simulated checks used coding assistance. Photo/video deferred by Rishi; physical fallback not reported.
+- Evidence / how measured: Baseline 18 tests; node --test tests/*.mjs now passes 24, including actual drivers for denied/unsupported paths, both screen pulses, warning cancellation, immediate Stop and scheduled completion. Independent audit found invalid-offset overlay trapping and delayed screen cleanup; both fixed and re-audited. Final human review pending.

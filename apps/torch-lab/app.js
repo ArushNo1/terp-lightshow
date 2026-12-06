@@ -1,6 +1,9 @@
 import { createPlayback } from '../../src/lib/playback.js';
 import { createTorch } from '../../src/lib/torch.js';
+import { createLight } from '../../src/lib/light.js';
+import { createScreenFlash } from '../../src/lib/screenFlash.js';
 const torch = createTorch();
+const light = createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => { if (ready) stop(); } }) });
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 for (const key of ['payload','show','section','row','col']) if (params.has(key)) $(key).value = params.get(key);
@@ -12,11 +15,11 @@ function renderPlan() {
         `pulse ${i + 1} at ${(1 + t / 1000).toFixed(1)} s for ${(selection.timeline[i * 2 + 1] - t)} ms`).join('; ')
     : `Scheduled UTC start: ${selection.startUtc}.`;
 }
-function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !torch.isSupported() || !$('consent').checked || !!player; }
+function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !light.isSupported() || !$('consent').checked || !!player; }
 function stop() {
   generation++; loading = false; ready = false; const previous = player; player = null; previous?.stop();
   clearTimeout(finishTimer);
-  void torch.stop(); status('Stopped; camera released.'); render();
+  void light.stop(); status('Stopped; camera released.'); render();
 }
 function validate(show) {
   if (!show || typeof show !== 'object' || Object.keys(show).length !== 5) throw new Error('Invalid show payload.');
@@ -62,18 +65,26 @@ $('load').onclick = async () => {
 };
 $('enable').onclick = async () => {
   if (!$('consent').checked) { status('Read and acknowledge the warning first.'); return; }
+  if (!selection) { status('Load a show before enabling the light.'); return; }
+  if (!$('offset').value.trim() || !Number.isFinite(Number($('offset').value))) { status('Enter a finite clock correction.'); return; }
   stop(); const token = generation;
   try {
-    await torch.start();
+    await light.start({ screenOnly: $('screenOnly').checked });
     if (token !== generation) return;
-    ready = true; status('Camera ready; video is not recorded.'); render();
+    ready = true;
+    status(light.mode === 'screen' ? 'Screen fallback ready; camera released.' : 'Camera ready; video is not recorded.'); render();
+    // The screen overlay covers the form; its acknowledgment starts the loaded show.
+    if (light.mode === 'screen') {
+      if (selection) $('start').onclick();
+      else { stop(); status('Load a show before enabling the screen fallback.'); }
+    }
   } catch(error) { if (token === generation) { stop(); status(error.message); } }
 };
 $('start').onclick = () => {
-  if (ready && !torch.isSupported()) { stop(); status('Camera stopped. Enable camera again.'); return; }
+  if (ready && !light.isSupported()) { stop(); status('Camera stopped. Enable camera again.'); return; }
   if (!selection || !ready || !$('consent').checked || document.hidden || loading) return;
   const offset = Number($('offset').value);
-  if (!$('offset').value.trim() || !Number.isFinite(offset)) { status('Enter a finite clock correction.'); return; }
+  if (!$('offset').value.trim() || !Number.isFinite(offset)) { stop(); status('Enter a finite clock correction.'); return; }
   const token = generation;
   try {
     const testNow = $('testNow').checked;
@@ -92,22 +103,24 @@ $('start').onclick = () => {
     player = createPlayback({ ...schedule, clockOffset: () => offset,
       setTorch: async on => {
         if (token !== generation) return;
-        if (!torch.isSupported()) throw new Error('Camera stopped during playback. Enable camera again.');
-        await torch.set(on);
+        if (!light.isSupported()) throw new Error('Camera stopped during playback. Enable camera again.');
+        await light.set(on);
         if (on) hasFlashed = true;
-        if (hasFlashed && token === generation) status(on ? 'ON command applied. Check the rear flashlight.' : 'OFF command applied. Keep this page visible.');
+        if (hasFlashed && token === generation) status(on
+          ? (light.mode === 'screen' ? 'ON command applied to screen.' : 'ON command applied. Check the rear flashlight.')
+          : 'OFF command applied. Keep this page visible.');
       },
       onError: error => { if (token === generation) { stop(); status(error.message); } } });
     player.start(); status(testNow
       ? 'Test playback starts in one second. Keep this page visible; press Stop to release the camera.'
       : `Playback scheduled for ${schedule.startUtc}. Wait for that UTC time; keep this page visible. Press Stop to release the camera.`); render();
-    if (testNow && token === generation) {
+    if (token === generation) {
       const finishAt = performance.now() + Date.parse(schedule.endUtc) - Date.now() - offset;
       function finishTest() {
         if (token !== generation) return;
         const remaining = finishAt - performance.now();
         if (remaining > 0) { finishTimer = setTimeout(finishTest, Math.min(remaining, 60000)); return; }
-        stop(); status('Test complete; camera released.');
+        stop(); status(testNow ? 'Test complete; camera released.' : 'Show complete; light stopped and camera released.');
       }
       finishTimer = setTimeout(finishTest, Math.min(Math.max(0, finishAt - performance.now()), 60000));
     }
@@ -116,6 +129,7 @@ $('start').onclick = () => {
 $('stop').onclick = stop;
 for (const key of ['payload','show','section','row','col']) $(key).oninput = () => { stop(); selection = null; render(); };
 $('offset').oninput = stop;
+$('screenOnly').onchange = stop;
 $('testNow').onchange = render;
 $('consent').onchange = () => { if (!$('consent').checked) stop(); render(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });

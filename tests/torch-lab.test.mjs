@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createLight } from '../src/lib/light.js';
+import { createScreenFlash } from '../src/lib/screenFlash.js';
 import { createTorch } from '../src/lib/torch.js';
 import { createPlayback as realPlayback } from '../src/lib/playback.js';
 import {readFileSync} from 'node:fs';
@@ -9,17 +11,21 @@ const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.met
 function harness(real = false) {
  let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
- for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
+ for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
- const players=[],requests=[]; let body=fixture;
+ const players=[],requests=[],failures=[]; let body=fixture;
+ const node = () => ({style:{},children:[],textContent:'',append(...items){this.children.push(...items);for(const item of items)item.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(item=>item!==this);},setAttribute(){}});
+ const document={body:node(),hidden:false,getElementById:id=>elements.get(id),createElement:node,addEventListener(){},removeEventListener(){}};
  const context={performance:{now:()=>mono},setTimeout:(fn,delay=10)=>{timers.set(++timerId,{fn,due:mono+delay});return timerId;},clearTimeout:id=>timers.delete(id),Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000 + mono; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
- document:{hidden:false,getElementById:id=>elements.get(id),addEventListener(){},removeEventListener(){}},window:{addEventListener(){},removeEventListener(){}},
- fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise(resolve=>requests.push(resolve))}},
+ document,window:{addEventListener(){},removeEventListener(){}},
+ fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{requests.push(resolve);failures.push(reject);})}},
  createPlayback:options=>{const player=real ? realPlayback({...options,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window, now:()=>mono });
+ context.createScreenFlash = options => createScreenFlash({...options,document,window:context.window,now:()=>mono});
+ context.createLight = options => createLight({...options,now:()=>mono});
  vm.runInNewContext(source,context);
  const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){},removeEventListener(){}};};
- return {el:id=>elements.get(id),players,requests,device,setBody:value=>{body=value;}, async advance(target) { while(mono < target) { mono += 10; const batch=[...timers.entries()].filter(([,t])=>t.due<=mono); for(const [id,t] of batch) { timers.delete(id);t.fn(); } for(let i=0;i<12;i++) await Promise.resolve(); } }};
+ return {el:id=>elements.get(id),document,players,requests,failures,device,setBody:value=>{body=value;}, async advance(target) { while(mono < target) { mono += 10; const batch=[...timers.entries()].filter(([,t])=>t.due<=mono); for(const [id,t] of batch) { timers.delete(id);t.fn(); } for(let i=0;i<12;i++) await Promise.resolve(); } }};
 }
 test('warning gates camera; valid payload and initialized camera permit playback',async()=>{
  const h=harness(); await h.el('enable').onclick(); assert.equal(h.requests.length,0);
@@ -29,7 +35,7 @@ test('warning gates camera; valid payload and initialized camera permit playback
  h.el('stop').onclick();assert.equal(device.stopped,true);
 });
 test('stop while camera permission pending releases late capture',async()=>{
- const h=harness();h.el('consent').checked=true;const work=h.el('enable').onclick();h.el('stop').onclick();
+ const h=harness();await h.el('load').onclick();h.el('consent').checked=true;const work=h.el('enable').onclick();h.el('stop').onclick();
  const device=h.device();h.requests[0](device);await work;assert.equal(device.stopped,true);assert.deepEqual(device.commands,[]);
 });
 test('old playback failure cannot stop new camera session',async()=>{
@@ -114,4 +120,45 @@ test('test completion releases camera after the pulses, not after the first seco
  h.el('start').onclick(); await h.advance(1100); assert.equal(device.stopped,false);
  await h.advance(3500); assert.equal(device.commands.filter(Boolean).length,2); assert.equal(device.stopped,false);
  await h.advance(11000); assert.equal(device.stopped,true);assert.match(h.el('status').textContent,/Test complete/);
+});
+
+for (const reason of ['unsupported', 'denied', 'screenOnly']) test(`${reason} uses the actual screen fallback with brightness warning and both pulses`, async () => {
+ const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('testNow').checked=true;
+ h.el('screenOnly').checked=reason==='screenOnly';
+ const work=h.el('enable').onclick();let device;
+ if(reason==='denied')h.failures[0](Object.assign(new Error('Denied'),{name:'NotAllowedError'}));
+ if(reason==='unsupported'){device=h.device();device.getCapabilities=()=>({torch:false});h.requests[0](device);}
+ for(let i=0;i<30;i++)await Promise.resolve();
+ const overlay=h.document.body.children[0];assert.ok(overlay,'fallback prompt is visible');
+ const panel=overlay.children[0];assert.match(panel.children[0].textContent,/brightness to maximum/);
+ assert.equal(h.players.length,1,'only validation player exists before warning acknowledgment');
+ if(device)assert.equal(device.stopped,true,'unsupported camera released');
+ if(reason==='screenOnly')assert.equal(h.requests.length,0,'screen-only never asks for camera');
+ panel.children[1].onclick();await work;
+ await h.advance(2100);assert.equal(overlay.style.background,'white');
+ await h.advance(2300);assert.equal(overlay.style.background,'black');
+ await h.advance(3100);assert.equal(overlay.style.background,'white');
+ await h.advance(3300);assert.equal(overlay.style.background,'black');
+ await h.advance(11000);assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/Test complete/);
+});
+test('cancel fallback warning does not start playback or leave an overlay',async()=>{
+ const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('screenOnly').checked=true;
+ const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
+ h.document.body.children[0].children[2].onclick();await work;
+ assert.equal(h.players.length,1);assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);
+});
+
+test('invalid correction is rejected before screen prompt and Stop screen cancels the player immediately',async()=>{
+ const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('screenOnly').checked=true;
+ h.el('offset').value='';await h.el('enable').onclick();assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/finite clock/);
+ h.el('offset').value='0';h.el('testNow').checked=true;const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();
+ const overlay=h.document.body.children[0];overlay.children[0].children[1].onclick();await work;
+ await h.advance(2100);assert.equal(overlay.style.background,'white');overlay.children.at(-1).onclick();
+ assert.equal(h.document.body.children.length,0);assert.equal(h.el('start').disabled,true);assert.match(h.el('status').textContent,/Stopped/);
+ await h.advance(11000);assert.match(h.el('status').textContent,/Stopped/);
+});
+test('scheduled screen playback removes overlay when original show ends',async()=>{
+ const h=harness(true);await h.el('load').onclick();h.el('consent').checked=true;h.el('screenOnly').checked=true;
+ const work=h.el('enable').onclick();for(let i=0;i<30;i++)await Promise.resolve();h.document.body.children[0].children[0].children[1].onclick();await work;
+ await h.advance(11000);assert.equal(h.document.body.children.length,0);assert.match(h.el('status').textContent,/Show complete/);
 });
