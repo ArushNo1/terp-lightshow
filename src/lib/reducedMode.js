@@ -1,61 +1,53 @@
 /**
- * Reduced-flashing mode (#66, engine slice): map a toggle timeline to slow brightness keyframes.
+ * Reduced-flashing mode (#66, engine slice): keep strobes as strobes, but never faster than the cap.
  *
- * Input is the payload's alternating ON/OFF timeline (ms offsets from show start, same shape
- * `createPlayback` accepts) plus the show duration. Output is `[{ tMs, level }]`, level 0..1,
- * meant to be linearly interpolated between keyframes.
+ * Input and output are the payload's alternating ON/OFF toggle list (integer ms from show start,
+ * the same shape `createPlayback` accepts and `scripts/validate-payload.mjs` checks). Flashing is
+ * preserved and downsampled to the cap; it is never flattened to steady dark or steady lit.
  *
- * Window rule: the show is cut into fixed windows of `windowMs = max(minFadeMs, ceil(1000 /
- * maxChangesPerSec))`, counted from show start. A window is lit when the pattern is ON for more
- * than half of it. Window i's level is placed at `i * windowMs`, so every rise or fall is a linear
- * ramp lasting at least one whole window, and runs of lit windows hold steady at level 1.
+ * Rule: `minGapMs = ceil(1000 / maxFlashesPerSec)` (334 ms at 3/sec) is the minimum spacing between
+ * ON times. Consecutive pulses whose ONs are less than `minGapMs` apart form a burst. A pulse that is
+ * not in a burst passes through unchanged, so a slow input is returned exactly as given. A burst
+ * becomes a square wave starting at its first ON: one pulse every `minGapMs`, each
+ * `floor(minGapMs / 2)` ms ON, ending no later than the burst's final OFF (a burst shorter than one
+ * pulse yields a single pulse clipped to that OFF). The wave is also clipped so its last ON is at
+ * least `minGapMs` before the next group's first ON; passed-through pulses are never moved.
  *
- * Limit: consecutive keyframes are at least `windowMs` (>= 1000 ms) apart, so there is at most one
- * brightness change per second, below the 3 changes/sec safety cap. Options may only make this
- * stricter: `minFadeMs` below 1000 or `maxChangesPerSec` above 3 throws.
- *
- * The output starts at level 0 at t = 0, ends at level 0, keeps every keyframe at a multiple of
- * `windowMs` strictly before `durationMs` (no drift from the show clock), and is deterministic.
+ * Output is strictly increasing, even length (ends OFF), inside `[0, durationMs)`, has ON times at
+ * least `minGapMs` apart (so any 1 s window holds at most 3 ONs), and is deterministic. Options are
+ * one-way: `maxFlashesPerSec` above 3, at or below 0, or non-finite throws. The input is not mutated.
  */
-export const MIN_FADE_MS = 1000;
-export const MAX_CHANGES_PER_SEC = 3;
+export const MAX_FLASHES_PER_SEC = 3;
 
-export function reduceTimeline(timeline, { durationMs, minFadeMs = MIN_FADE_MS,
-  maxChangesPerSec = MAX_CHANGES_PER_SEC } = {}) {
+export function reduceTimeline(timeline, { durationMs, maxFlashesPerSec = MAX_FLASHES_PER_SEC } = {}) {
   if (!Number.isInteger(durationMs) || durationMs <= 0) throw new Error('durationMs must be a positive integer.');
-  if (!(minFadeMs >= MIN_FADE_MS) || !Number.isFinite(minFadeMs))
-    throw new Error(`minFadeMs must be at least ${MIN_FADE_MS}.`);
-  if (!(maxChangesPerSec > 0 && maxChangesPerSec <= MAX_CHANGES_PER_SEC))
-    throw new Error(`maxChangesPerSec must be in (0, ${MAX_CHANGES_PER_SEC}].`);
+  if (!Number.isFinite(maxFlashesPerSec) || maxFlashesPerSec <= 0 || maxFlashesPerSec > MAX_FLASHES_PER_SEC)
+    throw new Error(`maxFlashesPerSec must be finite and in (0, ${MAX_FLASHES_PER_SEC}].`);
   const times = [...timeline];
   if (times.length % 2 || times.some((t, i) => !Number.isInteger(t) || t < 0 || t >= durationMs ||
       (i > 0 && t <= times[i - 1])))
     throw new Error('Timeline must increase, end OFF, and fit the show duration.');
 
-  const windowMs = Math.max(Math.ceil(minFadeMs), Math.ceil(1000 / maxChangesPerSec));
-  const last = Math.floor((durationMs - 1) / windowMs); // last keyframe index, last * windowMs < durationMs
-  if (last < 1) return [{ tMs: 0, level: 0 }];
+  const minGapMs = Math.ceil(1000 / maxFlashesPerSec);
+  const onMs = Math.floor(minGapMs / 2);
 
-  // ON time per window, from the ON intervals [times[2j], times[2j + 1]).
-  const onMs = new Array(last + 1).fill(0);
+  // Group pulses [on, off] into runs whose consecutive ONs are under minGapMs apart.
+  const groups = [];
   for (let j = 0; j < times.length; j += 2) {
-    for (let w = Math.floor(times[j] / windowMs); w <= last && w * windowMs < times[j + 1]; w++) {
-      const from = Math.max(times[j], w * windowMs), to = Math.min(times[j + 1], (w + 1) * windowMs);
-      onMs[w] += to - from;
-    }
+    const pulse = [times[j], times[j + 1]];
+    const group = groups.at(-1);
+    if (group && pulse[0] - group.at(-1)[0] < minGapMs) group.push(pulse);
+    else groups.push([pulse]);
   }
-  const levels = onMs.map((on, w) => {
-    const size = Math.min((w + 1) * windowMs, durationMs) - w * windowMs;
-    return on * 2 > size ? 1 : 0;
-  });
-  levels[0] = 0; // start dark: the first lit window is reached by a full fade-in
-  levels[last] = 0; // end dark inside the show
 
-  // Keep both ends plus every point where the level changes on either side.
-  const keyframes = [];
-  for (let w = 0; w <= last; w++) {
-    if (w === 0 || w === last || levels[w] !== levels[w - 1] || levels[w] !== levels[w + 1])
-      keyframes.push({ tMs: w * windowMs, level: levels[w] });
+  const out = [];
+  for (const [g, group] of groups.entries()) {
+    if (group.length === 1) { out.push(...group[0]); continue; } // slow pulse: unchanged
+    const start = group[0][0], end = group.at(-1)[1];
+    // Last ON allowed so the next group's first ON stays minGapMs away; >= start by the grouping.
+    const lastOn = g + 1 < groups.length ? groups[g + 1][0][0] - minGapMs : Infinity;
+    out.push(start, Math.min(start + onMs, end)); // a burst always yields at least one pulse
+    for (let on = start + minGapMs; on <= lastOn && on + onMs <= end; on += minGapMs) out.push(on, on + onMs);
   }
-  return keyframes;
+  return out;
 }
