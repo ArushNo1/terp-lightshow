@@ -29,7 +29,7 @@ function harness(real = false, clockOptions = { useTimeOffset: false }) {
  context.createLight = options => createLight({...options,now:()=>mono});
  vm.runInNewContext(source,context);
  const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){},removeEventListener(){}};};
- return {el:id=>elements.get(id),document,players,requests,failures,device,setBody:value=>{body=value;}, async advance(target) { while(mono < target) { mono += 10; const batch=[...timers.entries()].filter(([,t])=>t.due<=mono); for(const [id,t] of batch) { timers.delete(id);t.fn(); } for(let i=0;i<12;i++) await Promise.resolve(); } }};
+ return {el:id=>elements.get(id),document,players,requests,failures,device,setUserAgent:value=>{context.navigator.userAgent=value;},setBody:value=>{body=value;}, async advance(target) { while(mono < target) { mono += 10; const batch=[...timers.entries()].filter(([,t])=>t.due<=mono); for(const [id,t] of batch) { timers.delete(id);t.fn(); } for(let i=0;i<12;i++) await Promise.resolve(); } }};
 }
 test('warning gates camera; valid payload and initialized camera permit playback',async()=>{
  const h=harness(); await h.el('enable').onclick(); assert.equal(h.requests.length,0);
@@ -139,6 +139,7 @@ for (const reason of ['unsupported', 'denied', 'screenOnly']) test(`${reason} us
  if(device)assert.equal(device.stopped,true,'unsupported camera released');
  if(reason==='screenOnly')assert.equal(h.requests.length,0,'screen-only never asks for camera');
  panel.children[1].onclick();await work;
+ assert.match(h.el('deviceInfo').textContent,/unavailable\/not measured/);
  await h.advance(2100);assert.equal(overlay.style.background,'white');
  await h.advance(2300);assert.equal(overlay.style.background,'black');
  await h.advance(3100);assert.equal(overlay.style.background,'white');
@@ -197,4 +198,11 @@ test('lab exposes Safari version and raw track torch capability for the device r
  const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
  assert.match(h.el('deviceInfo').textContent,/Safari 26\.5/);
  assert.match(h.el('deviceInfo').textContent,/track\.getCapabilities\(\)\.torch: true/);
+});
+
+test('non-Safari torch browsers are reported by their actual user agent',async()=>{
+ const h=harness();h.setUserAgent('Mozilla/5.0 Chrome/131.0.0.0 Mobile');await h.el('load').onclick();h.el('consent').checked=true;
+ const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
+ assert.match(h.el('deviceInfo').textContent,/Chrome\/131/);
+ assert.doesNotMatch(h.el('deviceInfo').textContent,/Safari version unavailable/);
 });
