@@ -9,9 +9,11 @@
   },
   "scripts": {
     "lint": "node scripts/lint.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "validate": "node scripts/validate-payload.mjs examples/sample-show.json"
   },
   "devDependencies": {
-    "ajv": "^8.20.0"
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
   }
 }

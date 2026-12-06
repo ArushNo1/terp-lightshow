@@ -30,7 +30,7 @@ public/               static site root; public/shows/ holds published payloads
 .github/workflows/    pages.yml builds the site and deploys main to GitHub Pages
 presentation/         per-person presentation log (see presentation/README.md)
 .github/              PR template, issue template, CODEOWNERS, CI workflow
-package.json          npm scripts CI runs (lint, test; validate once #9 lands)
+package.json          npm scripts CI runs (lint, test, validate)
 test/                 unit tests, run by `node --test`
 src/lib/torch.js      reusable browser torch controller (#22)
 data/                 data files (empty placeholder)
@@ -56,7 +56,7 @@ npm run lint        # every .js/.mjs/.cjs file parses, every .json file is valid
 npm test            # node --test: runs test/**/*.mjs and **/*.test.mjs
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same commands on every pull request and on pushes to `main`, plus `npm run validate` once that script exists (#9). Each step uses `npm run <script> --if-present`, so adding a script to `package.json` turns its check on in CI with no workflow edit. The job times out after 3 minutes.
+CI (`.github/workflows/ci.yml`) runs the same commands on every pull request and on pushes to `main`, including `npm run validate` for the sample show payload (#9). Each step uses `npm run <script> --if-present`, so adding a script to `package.json` turns its check on in CI with no workflow edit. The job times out after 3 minutes.
 
 ## Why this repo is run the way it is
 

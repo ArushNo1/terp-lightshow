@@ -1,0 +1,73 @@
+import { readFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+
+const schema = JSON.parse(readFileSync(new URL('../schema/show.schema.json', import.meta.url), 'utf8'));
+const ajv = new Ajv2020();
+addFormats(ajv);
+const validateStructure = ajv.compile(schema);
+
+function validatePayload(payload) {
+  if (!validateStructure(payload)) {
+    throw new Error(ajv.errorsText(validateStructure.errors, { dataVar: 'payload' }));
+  }
+
+  const duration = Date.parse(payload.endUtc) - Date.parse(payload.startUtc);
+  if (!Number.isFinite(duration) || duration <= 0) {
+    throw new Error('endUtc must be later than startUtc');
+  }
+
+  for (const [sectionCode, { rows, cols, cells }] of Object.entries(payload.sections)) {
+    for (const [cell, timeline] of Object.entries(cells)) {
+      const [row, col] = cell.split(',').map(Number);
+      const location = `section ${sectionCode}, cell ${cell}`;
+      if (row >= rows || col >= cols) {
+        throw new Error(`${location}: outside the section grid`);
+      }
+
+      for (const [index, time] of timeline.entries()) {
+        const at = `${location} at ${time} ms`;
+        if (index > 0 && time <= timeline[index - 1]) {
+          throw new Error(`${at}: toggle times must be strictly increasing`);
+        }
+        if (time >= duration) {
+          throw new Error(`${at}: toggle must occur before show end`);
+        }
+      }
+
+      if (timeline.length % 2 !== 0) {
+        throw new Error(`${location} at ${timeline.at(-1)} ms: timeline must end OFF`);
+      }
+
+      // Every other toggle is ON. Four ON transitions less than a second apart violate the cap.
+      for (let index = 6; index < timeline.length; index += 2) {
+        const time = timeline[index];
+        if (time - timeline[index - 6] < 1000) {
+          throw new Error(`${location} at ${time} ms: more than 3 flashes in one second`);
+        }
+      }
+      for (let index = 2; index < timeline.length; index += 2) {
+        const time = timeline[index];
+        if (time - timeline[index - 2] < 334) {
+          throw new Error(`${location} at ${time} ms: ON transitions must be at least 334 ms apart`);
+        }
+      }
+    }
+  }
+}
+
+const paths = process.argv.slice(2);
+if (paths.length === 0) {
+  console.error('Usage: node scripts/validate-payload.mjs <payload.json> [...]');
+  process.exitCode = 1;
+}
+
+for (const path of paths) {
+  try {
+    validatePayload(JSON.parse(readFileSync(path, 'utf8')));
+    console.log(`Valid payload: ${path}`);
+  } catch (error) {
+    console.error(`${path}: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

@@ -23,4 +23,13 @@ Answer these as they come up, in your own words. One or two concrete sentences e
 
 ## Raw
 
+Update (2026-12-04): Set up the repo in VS Code and ran npm test. Result: 1 test, 1 pass, 0 fail, about 35 ms.
+
 (empty, add entries here)
+
+Update (2026-12-05):
+- Type: split, metric
+- What: Added the Node payload validator for #9. It checks schema and seat timelines, including whether any four ON transitions fall inside a rolling second.
+- Why / alternatives weighed: Clock-second buckets miss bursts across a boundary. The validator compares each ON timestamp with the third preceding ON timestamp and also enforces the documented 334 ms spacing.
+- Human vs AI: Ishaan chose the issue order and confirmed how to preserve the setup note. The implementation and automated checks were delegated.
+- Evidence / how measured: `npm test` increased from 46 passing tests to 53. `npm run validate` accepted the sample payload. Human review and cross-model audit: pending.
