@@ -13,7 +13,7 @@ const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.met
 function harness(real = false, clockOptions = { useTimeOffset: false }) {
  let mono = 0, timerId = 0; const timers = new Map();
  const elements=new Map();
- for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
+ for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow','plan','screenOnly','deviceInfo']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
  const guard=createFlashGuard();
  const players=[],requests=[],failures=[]; let body=fixture;
@@ -21,7 +21,7 @@ function harness(real = false, clockOptions = { useTimeOffset: false }) {
  const document={body:node(),hidden:false,getElementById:id=>elements.get(id),createElement:node,addEventListener(){},removeEventListener(){}};
  const context={performance:{now:()=>mono},setTimeout:(fn,delay=10)=>{timers.set(++timerId,{fn,due:mono+delay});return timerId;},clearTimeout:id=>timers.delete(id),Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000 + mono; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
  document,window:{addEventListener(){},removeEventListener(){}},
- fetch:async()=>({ok:true,json:async()=>body}),navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{requests.push(resolve);failures.push(reject);})}},
+ fetch:async()=>({ok:true,json:async()=>body}),navigator:{userAgent:'Mozilla/5.0 Version/26.5 Safari/605.1',mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{requests.push(resolve);failures.push(reject);})}},
  createPlayback:options=>{const player=real ? realPlayback({...options,flashGuard:guard,clock:{wall:()=>context.Date.now(),now:()=>mono,schedule:context.setTimeout,cancel:context.clearTimeout}}) : {start(){},stop(){}};player.options=options;players.push(player);return player;}};
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window, now:()=>mono });
  context.createPlaybackClock = () => createPlaybackClock(clockOptions);
@@ -190,4 +190,11 @@ test('failed clock estimate still permits manual test playback',async()=>{
  const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
  h.el('start').onclick();await h.advance(3500);assert.deepEqual(device.commands,[false,true,false,true,false]);
  h.el('stop').onclick();
+});
+
+test('lab exposes Safari version and raw track torch capability for the device result',async()=>{
+ const h=harness();await h.el('load').onclick();h.el('consent').checked=true;
+ const work=h.el('enable').onclick(),device=h.device();h.requests[0](device);await work;
+ assert.match(h.el('deviceInfo').textContent,/Safari 26\.5/);
+ assert.match(h.el('deviceInfo').textContent,/track\.getCapabilities\(\)\.torch: true/);
 });

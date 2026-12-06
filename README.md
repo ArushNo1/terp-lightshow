@@ -14,7 +14,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 | Person | GitHub | Focus |
 |---|---|---|
 | Arush | [@ArushNo1](https://github.com/ArushNo1) | Coordination, ops (repo, CI, hosting, QR codes), venue outreach |
-| Rishi | [@rishi-vinod](https://github.com/rishi-vinod) | Hardware: torch control, iOS app, playback, device testing |
+| Rishi | [@rishi-vinod](https://github.com/rishi-vinod) | Hardware: browser torch control, playback, device testing |
 | Turo | [@TgTuro4](https://github.com/TgTuro4) | Frontend and fullstack: site, coordinator UI, deploy plumbing |
 | Ishaan | | Patterns and coordinator-side pattern tooling |
 

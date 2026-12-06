@@ -77,6 +77,14 @@ $('enable').onclick = async () => {
     await light.start({ screenOnly: $('screenOnly').checked });
     if (token !== generation) return;
     ready = true;
+    if (light.mode === 'torch') {
+      const ua = navigator.userAgent || '';
+      const safari = ua.match(/Version\/([\d.]+).*Safari\//)?.[1] || 'version unavailable';
+      const capability = torch.getCapabilities()?.torch;
+      $('deviceInfo').textContent = `Browser: Safari ${safari}; track.getCapabilities().torch: ${JSON.stringify(capability ?? null)}`;
+    } else {
+      $('deviceInfo').textContent = `Browser: ${navigator.userAgent || 'unknown'}; torch capability: unsupported; screen fallback selected.`;
+    }
     status(light.mode === 'screen' ? 'Screen fallback ready; camera released.' : 'Camera ready; video is not recorded.'); render();
     // The screen overlay covers the form; its acknowledgment starts the loaded show.
     if (light.mode === 'screen') {

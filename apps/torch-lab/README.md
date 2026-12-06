@@ -12,7 +12,7 @@ The default **Run loaded timeline now** checkbox is a manual-test mode: pressing
 2. Open `/apps/torch-lab/` on the phone in Safari, acknowledge the warning, and choose **Load show**. Leave section 109, row 0, column 0 and **Run loaded timeline now** checked.
 3. Choose **Enable light / camera**, allow access, and wait for **Camera ready**. This alone does not turn on the flashlight.
 4. Choose **Start test now**. The fixture emits two 200 ms pulses about two and three seconds after your tap. Keep the phone unlocked, tab visible, and torch pointed away from people. Choose **Stop / release camera** afterward.
-5. Record device, OS/browser version, result, and a photo/video link in [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24). If it stays dark, record the exact status message. A successful camera setup is not evidence of physical torch output.
+5. After camera setup, copy the displayed Safari version and raw `track.getCapabilities().torch` value into [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24), along with device, OS, result and a photo/video link. If it stays dark, record the exact status message. A successful camera setup is not evidence of physical torch output.
 
 ## Scheduled clock correction
 
