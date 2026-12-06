@@ -4,7 +4,7 @@ const params = new URLSearchParams(location.search);
 for (const key of ['payload','show','section','row','col']) if (params.has(key)) $(key).value = params.get(key);
 let selection, stream, track, player, generation = 0, loading = false, ready = false;
 const status = text => { $('status').textContent = text; };
-function render() { $('start').disabled = !selection || !ready || !track || !$('consent').checked || !!player; }
+function render() { $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !track || !$('consent').checked || !!player; }
 function stop() {
   generation++; loading = false; ready = false; const previous = player; player = null; previous?.stop();
   stream?.getTracks().forEach(t => t.stop()); stream = track = null;
@@ -72,22 +72,32 @@ $('start').onclick = () => {
   if (!selection || !ready || !track || !$('consent').checked || document.hidden || loading) return;
   const offset = Number($('offset').value);
   if (!$('offset').value.trim() || !Number.isFinite(offset)) { status('Enter a finite clock correction.'); return; }
-  if (Date.now() + offset >= Date.parse(selection.endUtc)) {
-    stop();
-    status('This show has ended. Load a payload with a new UTC start and end time.');
-    return;
-  }
   const device = track, token = generation;
   try {
-    player = createPlayback({ ...selection, clockOffset: () => offset,
+    const testNow = $('testNow').checked;
+    let schedule = selection;
+    if (testNow) {
+      const start = Date.now() + offset + 1000;
+      const duration = Date.parse(selection.endUtc) - Date.parse(selection.startUtc);
+      schedule = { ...selection, startUtc: new Date(start).toISOString(), endUtc: new Date(start + duration).toISOString() };
+    }
+    if (!testNow && Date.now() + offset >= Date.parse(selection.endUtc)) {
+      stop();
+      status('This show has ended. Load a payload with a new UTC start and end time.');
+      return;
+    }
+    player = createPlayback({ ...schedule, clockOffset: () => offset,
       setTorch: on => device.applyConstraints({ advanced: [{ torch: on }] }),
       onError: error => { if (token === generation) { stop(); status(error.message); } } });
-    player.start(); status('Playback scheduled. Keep this page visible; press Stop to release the camera.'); render();
+    player.start(); status(testNow
+      ? 'Test playback starts in one second. Keep this page visible; press Stop to release the camera.'
+      : `Playback scheduled for ${schedule.startUtc}. Wait for that UTC time; keep this page visible. Press Stop to release the camera.`); render();
   } catch(error) { stop(); status(error.message); }
 };
 $('stop').onclick = stop;
 for (const key of ['payload','show','section','row','col']) $(key).oninput = () => { stop(); selection = null; render(); };
 $('offset').oninput = stop;
+$('testNow').onchange = render;
 $('consent').onchange = () => { if (!$('consent').checked) stop(); render(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide',stop);

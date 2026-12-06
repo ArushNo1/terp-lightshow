@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../apps/torch-lab/app.js',import.meta.url),'u
 const fixture=JSON.parse(readFileSync(new URL('../examples/tiny.json',import.meta.url)));
 function harness() {
  const elements=new Map();
- for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
+ for(const id of ['payload','show','section','row','col','offset','consent','start','status','camera','load','enable','stop','testNow']) elements.set(id,{value:'',checked:false,disabled:false,play:async()=>{}});
  for(const [id,value] of Object.entries({payload:'../../examples/tiny.json',show:'tiny',section:'109',row:'0',col:'0',offset:'0'})) elements.get(id).value=value;
  const players=[],requests=[]; let body=fixture;
  const context={Date: class extends Date { static now() { return Date.parse(fixture.startUtc) - 1000; } },URL,URLSearchParams,console,location:{href:'https://test/apps/torch-lab/',origin:'https://test',search:''},isSecureContext:true,
@@ -62,4 +62,30 @@ test('unknown section properties are rejected before playback', async () => {
  await h.el('load').onclick();
  assert.match(h.el('status').textContent, /Invalid section/);
  assert.equal(h.el('start').disabled, true);
+});
+
+test('test-now mode rebases expired sample dates and preserves the seat timeline', async () => {
+ const h = harness();
+ await h.el('load').onclick(); h.el('consent').checked = true; h.el('testNow').checked = true;
+ const setup = h.el('enable').onclick(); const device = h.device(); h.requests[0](device); await setup;
+ h.el('offset').value = '20000'; // Scheduled fixture would have expired.
+ h.el('start').onclick(); const options = h.players.at(-1).options;
+ const correctedNow = Date.parse(fixture.startUtc) - 1000 + 20000;
+ assert.equal(Date.parse(options.startUtc), correctedNow + 1000);
+ assert.equal(Date.parse(options.endUtc) - Date.parse(options.startUtc), Date.parse(fixture.endUtc) - Date.parse(fixture.startUtc));
+ assert.equal(JSON.stringify(options.timeline), JSON.stringify(fixture.sections['109'].cells['0,0']));
+ assert.equal(device.stopped, false);
+ assert.match(h.el('status').textContent, /Test playback starts/);
+ await options.setTorch(true); await options.setTorch(false);
+ assert.deepEqual(device.commands, [false, true, false]);
+});
+
+test('unrepresentable manual test dates report an error and release camera', async () => {
+ const h = harness(); await h.el('load').onclick();
+ h.el('consent').checked = true; h.el('testNow').checked = true;
+ const setup = h.el('enable').onclick(); const device = h.device(); h.requests[0](device); await setup;
+ h.el('offset').value = '1e20';
+ assert.doesNotThrow(() => h.el('start').onclick());
+ assert.equal(device.stopped, true);
+ assert.match(h.el('status').textContent, /Invalid time/);
 });

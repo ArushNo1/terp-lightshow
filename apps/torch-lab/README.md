@@ -4,32 +4,13 @@ The torch lab lets you test a seat timeline from the shared show payload in a ph
 
 ## Run the tiny fixture
 
-From the repository root, prepare a temporary copy with a show starting in five minutes. The copy retains the same seat and toggle timeline as [examples/tiny.json](../../examples/tiny.json).
+The default **Run loaded timeline now** checkbox is a manual-test mode: pressing Play uses the loaded seat's unchanged timeline and duration, with a new start one second after the tap. This avoids expiring sample dates. It does not edit the payload file or production show schedules. Uncheck it to use the original scheduled UTC times.
 
-```sh
-terp_preview_dir=$(mktemp -d)
-cp -R apps examples src "$terp_preview_dir/"
-python3 - "$terp_preview_dir/examples/tiny.json" <<'PY'
-from datetime import datetime, timedelta, timezone
-import json
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-show = json.loads(path.read_text())
-start = datetime.now(timezone.utc) + timedelta(minutes=5)
-show["startUtc"] = start.strftime("%Y-%m-%dT%H:%M:%SZ")
-show["endUtc"] = (start + timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
-path.write_text(json.dumps(show, indent=2) + "\n")
-print(f"Show starts at {show['startUtc']}")
-PY
-python3 -m http.server 8000 --bind 127.0.0.1 --directory "$terp_preview_dir"
-```
-
-1. On the same computer, open `http://localhost:8000/apps/torch-lab/`. For an iPhone, serve the preview directory over HTTPS using the team's preview hosting or a trusted development tunnel to the local server. Open `/apps/torch-lab/` under that HTTPS URL. An ordinary LAN HTTP address cannot grant browser camera access.
-2. Acknowledge the warning, select **Load show**, and leave the default seat at section 109, row 0, column 0. Verify the displayed start time. Choose **Enable camera**, grant access, and wait for **Camera ready**.
-3. Choose **Play scheduled show** before the listed start. Keep the phone unlocked and the tab visible, with the torch pointed away from people. Expect two 200 ms pulses starting about one and two seconds after the show start. Select **Stop / release camera** when finished.
-4. Log the device model, OS/browser version, UTC start, observed result, and a video or photo link in [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24). If the lab reports that torch is unavailable, record the exact error and device details. If the show expired, stop the server and repeat the setup to get a new start time.
+1. Serve the repository root, for example with `python3 -m http.server 8000 --bind 127.0.0.1`. For a phone, use a repository-root HTTPS preview or trusted development tunnel; ordinary LAN HTTP cannot grant camera access.
+2. Open `/apps/torch-lab/` on the phone in Safari, acknowledge the warning, and choose **Load show**. Leave section 109, row 0, column 0 and **Run loaded timeline now** checked.
+3. Choose **Enable camera**, allow access, and wait for **Camera ready**. This alone does not turn on the flashlight.
+4. Choose **Start test now**. The fixture emits two 200 ms pulses about two and three seconds after your tap. Keep the phone unlocked, tab visible, and torch pointed away from people. Choose **Stop / release camera** afterward.
+5. Record device, OS/browser version, result, and a photo/video link in [issue #24](https://github.com/ArushNo1/terp-lightshow/issues/24). If it stays dark, record the exact status message. A successful camera setup is not evidence of physical torch output.
 
 ## Verification
 

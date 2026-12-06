@@ -89,3 +89,10 @@ Update (2026-12-03):
 - Type: audit
 - What: Rechecked #6, #20 and #24 against the issue descriptions. Added clock correction and late-join flash-spacing checks, aligned browser payload validation with the schema, and documented the real-iPhone test.
 - Evidence / how measured: Cross-model audit of #6 verified the 48 cell timelines. `node --test tests/*.mjs` passed 14 tests. Headless Chrome exercised the URL handoff and both pulses with simulated camera hardware. Human review and real-iPhone evidence remain pending.
+
+Update (2026-12-06):
+- Type: pitfall | audit
+- What: Added explicit test-now playback to the browser torch lab, rebasing the loaded seat timeline on each Start tap instead of relying on fixed fixture dates. Scheduled mode remains available when unchecked.
+- Why / alternatives weighed: A static sample can be too early or expired when the phone test runs; refreshing UTC times manually is fragile. The test keeps the seat timeline and duration unchanged and starts one second after the tap.
+- Human vs AI: Rishi reported camera setup succeeding but no torch output. Fix drafted with coding assistance; independent audit found date-range error cleanup and a stale button label, which were corrected.
+- Evidence / how measured: Baseline node --test tests/*.mjs passed 14 tests; after change 16 passed, including expired-fixture rebasing and invalid-date cleanup. The temporary preview serves the new mode. Physical iPhone retest pending.

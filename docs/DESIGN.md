@@ -71,3 +71,5 @@ v2 has v1 as a child and adds extras: ads/sponsor screens, a disruptive-flash bu
 - **Rishi**: hardware and everything hardware-adjacent: browser torch control, playback, device testing.
 - **Turo**: frontend and fullstack; site, coordinator UI, deploy plumbing (with Arush).
 - **Ishaan**: patterns and the coordinator-side pattern tooling (with help from the team).
+
+The manual torch lab includes an explicit test-now mode that rebases only the loaded timeline for device checks; normal scheduled shows retain their payload UTC times.
