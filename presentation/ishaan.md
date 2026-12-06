@@ -24,3 +24,10 @@ Answer these as they come up, in your own words. One or two concrete sentences e
 ## Raw
 
 (empty, add entries here)
+
+Update (2026-12-05):
+- Type: decision, metric
+- What: Added the ripple generator for #10. It turns each section's local seat coordinates into shared-grid coordinates and produces one timed pulse per reached seat.
+- Why / alternatives weighed: Section offsets let the same wave cross section edges. Timing the sections independently would restart the wave at each boundary.
+- Human vs AI: Ishaan reviewed how the validator fits the pattern workflow. The ripple implementation and checks were delegated.
+- Evidence / how measured: `npm test` increased from 46 passing tests to 50 on the ripple branch. The #9 CLI accepted the generated two-section payload. Human review and cross-model audit: pending.
