@@ -48,15 +48,30 @@ The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder 
 
 ## Checks
 
-Needs Node 20 or newer. There are no npm dependencies yet.
+Needs Node 20.19+ or Node 22.12+ (as required by Vite).
 
 ```
 npm ci              # install (uses package-lock.json)
+npm run dev         # start the React shell at the URL printed by Vite
+npm run build       # build the frontend into dist/
 npm run lint        # every .js/.mjs/.cjs file parses, every .json file is valid
 npm test            # node --test: runs test/**/*.mjs and **/*.test.mjs
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same commands on every pull request and on pushes to `main`, including `npm run validate` for the sample show payload (#9). Each step uses `npm run <script> --if-present`, so adding a script to `package.json` turns its check on in CI with no workflow edit. The job times out after 3 minutes.
+
+The React fan shell is a visual preview of the four mockup pages: welcome, stadium, seat selection, and show. It does not connect to a backend, validate seats, download a show, or activate a light yet. Those integrations belong to the related fan-flow issues.
+
+To try the frontend mockup from its branch:
+
+```
+git fetch origin
+git switch --track origin/FRONT-END-mock
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Press Ctrl+C to stop the development server.
 
 ## Why this repo is run the way it is
 

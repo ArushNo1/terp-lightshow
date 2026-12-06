@@ -24,3 +24,10 @@ Answer these as they come up, in your own words. One or two concrete sentences e
 ## Raw
 
 (empty, add entries here)
+
+Update (2026-12-06):
+- Type: decision, split, debt
+- What: Chose React for the fan-facing shell and guided the design toward the four-page hand-drawn mockup: welcome, stadium, seat selection, and show. The shell uses placeholder controls while show and backend integration remain separate work.
+- Why / alternatives weighed: A local Vite preview lets the team review the flow before connecting real venue data or show playback. Relative build paths preserve the existing static hosting and preview setup.
+- Human vs AI: Turo supplied the sketches and corrected the visual direction; the agent implemented the preview and build integration. Human review and cross-model audit are pending.
+- Evidence / how measured: Issue #16; `npm run dev`, `npm run build`.

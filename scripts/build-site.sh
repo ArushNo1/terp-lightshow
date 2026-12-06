@@ -1,6 +1,6 @@
 #!/bin/sh
 # Assemble the static site into _site/ (see docs/hosting.md).
-#   public/  -> site root (fan site, show payloads under shows/)
+#   Vite build of the React app and public/ -> site root (payloads under shows/)
 #   docs/    -> /docs/ (design doc, tracker, hosting notes; archive left out)
 #   examples/*.html + src/lib/*.js -> manual checks and their browser modules
 #   apps/torch-lab + examples/tiny.json -> phone torch/fallback checks
@@ -12,7 +12,8 @@ OUT=_site
 
 rm -rf "$OUT"
 mkdir -p "$OUT/docs"
-cp -R public/. "$OUT/"
+npm run build
+cp -R dist/. "$OUT/"
 cp -R docs/. "$OUT/docs/"
 # Preserve relative ES-module imports in both root and PR preview paths.
 mkdir -p "$OUT/examples" "$OUT/src/lib"
