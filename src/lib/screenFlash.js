@@ -2,7 +2,7 @@ import { TorchError } from './torch.js';
 
 /** White/black screen driver. start() waits for the user's warning acknowledgment. */
 export function createScreenFlash({ document = globalThis.document, window = globalThis.window,
-  wakeLock = globalThis.navigator?.wakeLock, now = () => performance.now() } = {}) {
+  wakeLock = globalThis.navigator?.wakeLock, onStop = () => {}, now = () => performance.now() } = {}) {
   let session;
   let lastOn = -Infinity;
   const isSupported = () => Boolean(document?.body);
@@ -15,6 +15,7 @@ export function createScreenFlash({ document = globalThis.document, window = glo
     document.removeEventListener('visibilitychange', current.onHidden);
     window?.removeEventListener('pagehide', current.onHidden);
     current.reject?.(new TorchError('ABORTED', 'Screen setup was cancelled.'));
+    onStop();
     return Promise.resolve(current.lock?.release()).catch(() => {});
   }
   function start() {

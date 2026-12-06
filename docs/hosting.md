@@ -59,7 +59,7 @@ Allow a minute after the run finishes for Pages to refresh. Previews live under 
 
 DESIGN.md wants payloads downloaded once and cached; payloads are immutable once published.
 
-- **GitHub Pages:** serves `.json` as `Content-Type: application/json; charset=utf-8` by file extension. It does not allow custom headers: `Cache-Control` is `max-age=600` on every file, with `ETag`/`Last-Modified`, so a re-request after 10 minutes is a cheap 304. The fan site must therefore cache the payload itself after download (Cache API or IndexedDB) rather than rely on HTTP caching. GitHub Pages also sends `Access-Control-Allow-Origin: *`, so the iOS app can fetch the same file.
+- **GitHub Pages:** serves `.json` as `Content-Type: application/json; charset=utf-8` by file extension. It does not allow custom headers: `Cache-Control` is `max-age=600` on every file, with `ETag`/`Last-Modified`, so a re-request after 10 minutes is a cheap 304. The fan site must therefore cache the payload itself after download (Cache API or IndexedDB) rather than rely on HTTP caching. GitHub Pages also sends `Access-Control-Allow-Origin: *`, so browser clients can fetch the same file.
 - **Cloudflare Pages / Netlify:** read [public/_headers](../public/_headers), which sets `application/json`, `Cache-Control: public, max-age=31536000, immutable` and CORS on `/shows/*`. Because of `immutable`, a changed show must be published under a new file name. GitHub Pages ignores this file.
 
 The HTTP `Date` header that playback can use for the clock offset (#15, #21) is sent by both hosts.

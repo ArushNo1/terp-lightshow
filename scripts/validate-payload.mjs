@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
@@ -7,7 +8,7 @@ const ajv = new Ajv2020();
 addFormats(ajv);
 const validateStructure = ajv.compile(schema);
 
-function validatePayload(payload) {
+export function validatePayload(payload) {
   if (!validateStructure(payload)) {
     throw new Error(ajv.errorsText(validateStructure.errors, { dataVar: 'payload' }));
   }
@@ -56,18 +57,20 @@ function validatePayload(payload) {
   }
 }
 
-const paths = process.argv.slice(2);
-if (paths.length === 0) {
-  console.error('Usage: node scripts/validate-payload.mjs <payload.json> [...]');
-  process.exitCode = 1;
-}
-
-for (const path of paths) {
-  try {
-    validatePayload(JSON.parse(readFileSync(path, 'utf8')));
-    console.log(`Valid payload: ${path}`);
-  } catch (error) {
-    console.error(`${path}: ${error.message}`);
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const paths = process.argv.slice(2);
+  if (paths.length === 0) {
+    console.error('Usage: node scripts/validate-payload.mjs <payload.json> [...]');
     process.exitCode = 1;
+  }
+
+  for (const path of paths) {
+    try {
+      validatePayload(JSON.parse(readFileSync(path, 'utf8')));
+      console.log(`Valid payload: ${path}`);
+    } catch (error) {
+      console.error(`${path}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
 }

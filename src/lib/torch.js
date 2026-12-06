@@ -47,6 +47,11 @@ export function createTorch({
     current.stream?.getTracks().forEach(track => track.stop());
   }
 
+  function getCapabilities() {
+    if (!session?.ready || session.track.readyState !== 'live') return null;
+    try { return session.track.getCapabilities?.() ?? null; } catch { return null; }
+  }
+
   function isSupported() {
     return Boolean(session?.ready && session.track.readyState === 'live');
   }
@@ -132,7 +137,7 @@ export function createTorch({
     return Promise.resolve();
   }
 
-  return { isSupported, start, set, stop };
+  return { isSupported, getCapabilities, start, set, stop };
 }
 
 export const torch = createTorch();

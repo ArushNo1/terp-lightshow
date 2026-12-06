@@ -28,6 +28,7 @@ export async function getClockOffsetMs(
     const sentAt = now();
     const res = await fetchImpl(url, { method: 'HEAD', cache: 'no-store' });
     const receivedAt = now();
+    if (res?.ok === false) return 0;
     const serverMs = Date.parse(res?.headers?.get?.('date') ?? '');
     if (!Number.isFinite(serverMs) || !Number.isFinite(sentAt) || !Number.isFinite(receivedAt)) {
       return 0;

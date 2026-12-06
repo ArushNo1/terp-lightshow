@@ -40,3 +40,22 @@ Update (2026-12-05):
 - Why / alternatives weighed: Section offsets let the same wave cross section edges. Timing the sections independently would restart the wave at each boundary.
 - Human vs AI: Ishaan reviewed how the validator fits the pattern workflow. The ripple implementation and checks were delegated.
 - Evidence / how measured: `npm test` increased from 46 passing tests to 50 on the ripple branch. The #9 CLI accepted the generated two-section payload. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Implemented #11 for Arush. The generator schedules one pulse per seat, with every seat in the same row sharing its ON and OFF times.
+- Why / alternatives weighed: Each section starts at the same time and counts rows in its own grid. This supports sections of different heights and both sweep directions.
+- Human vs AI: Ishaan confirmed proceeding under Arush's ownership. Implementation and automated checks were delegated.
+- Evidence / how measured: `npm test` increased from 85 passing tests to 89, including a generated payload checked by the validator. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Added the column sweep for #12. Each column shares one ON/OFF pair and the sweep runs in either direction.
+- Why / alternatives weighed: Row and column sweeps use the same timing rules and payload format, so both now use the same timing code.
+- Evidence / how measured: `npm test` increased from 92 passing tests to 96. The suite checks both directions and runs the generated column payload through the validator. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Added the compiler for #13. It reads a show plan and venue grid, runs the three generators, and validates the combined timelines before writing the static payload.
+- Why / alternatives weighed: Overlapping or touching pulses merge using OR, so a seat stays on while any active step requests it. Invalid builds preserve an existing published file.
+- Evidence / how measured: `npm test` increased from 96 passing tests to 100. The generated example measured 42,074 bytes with `wc -c public/shows/example.json` and passed the validator. Human review and cross-model audit: pending.
