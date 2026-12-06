@@ -132,3 +132,9 @@ Update (2026-12-06):
 - Type: audit
 - What: Independent review found HTTP error responses could still provide a misleading Date header. The estimator now treats unsuccessful HTTP responses as zero offset; integration regression covers 404, 405 and 500.
 - Evidence / how measured: Final npm test passed 85 tests, 0 failures; npm run lint, npm run validate, sh scripts/build-site.sh and git diff --check passed. Independent audit completed with findings resolved; final human review pending.
+
+Update (2026-12-06):
+- Type: documentation | device test
+- What: Cleaned active README and hosting wording to match the browser-only product. Added torch capability and Safari version diagnostics to the lab so the real-device result can report the values directly.
+- Human vs AI: Rishi asked to finish issue #24; he had previously confirmed two physical pulses on iPhone 14 running iOS 26.5.2 Safari. This follow-up requires one quick retest to capture the diagnostic values and the requested photo/video.
+- Evidence / how measured: Added live-controller and lab diagnostics tests; npm test passed 87 tests. Physical diagnostic retest and media evidence remain pending.

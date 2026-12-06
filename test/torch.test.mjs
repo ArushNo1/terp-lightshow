@@ -161,3 +161,13 @@ test('initial OFF readback mismatch releases capture', async () => {
   await assert.rejects(torch.start(), hasCode('DEVICE_ERROR'));
   assert.equal(torch.isSupported(), false); assert.equal(device.track.readyState, 'ended');
 });
+
+test('reports raw torch capability while a live session is active and clears it on stop', async () => {
+  const device = camera(true);
+  const { torch } = setup(async () => device);
+  assert.equal(torch.getCapabilities(), null);
+  await torch.start();
+  assert.equal(torch.getCapabilities().torch, true);
+  await torch.stop();
+  assert.equal(torch.getCapabilities(), null);
+});
