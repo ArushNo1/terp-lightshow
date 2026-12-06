@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playback safety check</title>
+<h1>Playback safety check</h1>
+<p>This test uses flashing lights in the box below. Read the warning before continuing.</p>
+<button id="start">Start check</button> <button id="stop">Stop</button>
+<p id="status" role="status">Not started.</p>
+<div id="lamp" style="width:160px;height:160px;background:black;border:1px solid gray" aria-label="Test light"></div>
+<script type="module">
+import { safetySession } from '../src/lib/safety.js';
+import { createPlayback } from '../src/lib/playback.js';
+let player, generation = 0;
+const status = document.getElementById('status');
+const lamp = document.getElementById('lamp');
+function stop() { generation++; player?.stop(); player = null; }
+document.getElementById('start').onclick = async () => {
+  stop(); const token = generation;
+  try {
+    await safetySession.request();
+    if (token !== generation) return;
+    const start = Date.now() + 500;
+    player = createPlayback({ startUtc: new Date(start).toISOString(), endUtc: new Date(start + 3000).toISOString(),
+      timeline: Array.from({length: 60}, (_, i) => i * 50),
+      setTorch: on => { lamp.style.background = on ? 'white' : 'black'; },
+      onError: error => { status.textContent = error.message; } });
+    player.start();
+    status.textContent = 'Playing a clamped 10-flashes-per-second input for 3 seconds. Start again to check that the warning appears only once. Reload to reset consent.';
+  } catch (error) { if (token === generation) status.textContent = error.message; }
+};
+document.getElementById('stop').onclick = stop;
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+window.addEventListener('pagehide', stop);
+</script>
+</html>
