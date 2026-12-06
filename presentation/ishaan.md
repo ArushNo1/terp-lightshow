@@ -33,3 +33,10 @@ Update (2026-12-05):
 - Why / alternatives weighed: Clock-second buckets miss bursts across a boundary. The validator compares each ON timestamp with the third preceding ON timestamp and also enforces the documented 334 ms spacing.
 - Human vs AI: Ishaan chose the issue order and confirmed how to preserve the setup note. The implementation and automated checks were delegated.
 - Evidence / how measured: `npm test` increased from 46 passing tests to 53. `npm run validate` accepted the sample payload. Human review and cross-model audit: pending.
+
+Update (2026-12-05):
+- Type: decision, metric
+- What: Added the ripple generator for #10. It turns each section's local seat coordinates into shared-grid coordinates and produces one timed pulse per reached seat.
+- Why / alternatives weighed: Section offsets let the same wave cross section edges. Timing the sections independently would restart the wave at each boundary.
+- Human vs AI: Ishaan reviewed how the validator fits the pattern workflow. The ripple implementation and checks were delegated.
+- Evidence / how measured: `npm test` increased from 46 passing tests to 50 on the ripple branch. The #9 CLI accepted the generated two-section payload. Human review and cross-model audit: pending.
