@@ -10,8 +10,16 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 1. **Download once, play local.** The whole show is one small JSON payload, downloaded when the fan joins. During the show there is zero network traffic: playback is driven by the phone's own clock against the payload's UTC start time. Stadium wifi and cell congestion are irrelevant at showtime.
 2. **Pre-scheduled shows.** The coordinator schedules shows ahead of time (start/end). Nothing is triggered live, which keeps event-night load near zero.
-3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and show payloads are static: payloads are generated at publish time and served as static files, with no showtime backend. A coordinator-side FastAPI backend stores and loads patterns shared across coordinators; it is never in the show-time path, so a FastAPI outage cannot affect a published show. Tradeoff: one small service to run in exchange for a shared pattern library instead of passing files around. The site is hosted on GitHub Pages (branch-based, so every PR also gets a preview URL), with a planned move to Cloudflare Pages for its larger CDN; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
+3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and show payloads are static: payloads are generated at publish time and served as static files, with no showtime backend. A coordinator-side FastAPI backend stores and loads patterns shared across coordinators; it is never in the show-time path, so a FastAPI outage cannot affect a published show. Tradeoff: one small service to run in exchange for a shared pattern library instead of passing files around. **Deferred to v2 (#91):** v1 coordinators use the file-based flow (plan files, `scripts/build-show.mjs`, #27 to #29) and pass plan files around. The site is hosted on GitHub Pages (branch-based, so every PR also gets a preview URL), with a planned move to Cloudflare Pages for its larger CDN; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
+
+## Release stages
+
+- **v0, one phone blinks (#78):** one static host, one hardcoded payload, one phone. Open the URL, accept the photosensitivity warning, tap Join, and the phone plays the sample show (#79). Reuses the finished playback, torch, screen-flash and safety code. No seat tap, compiler, coordinator UI or audio.
+- **v1, the full classroom:** the whole pipeline running in a Physics building room (#81): seat tap, compiler, publish, coordinator UI, an authored show (#86) and the snake pattern (#85). Phones are torch or screen-flash only.
+- **v2:** extras (#5) including the Maryland flag and color screen mode (#67), plus the FastAPI pattern store (#91).
+
+Each stage is the parent of the one before it in the issue tree (v1 is the parent of v0, v2 of v1), matching the existing #5 and #1 convention.
 
 ## Fan flow (user side)
 
@@ -33,6 +41,10 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 One immutable JSON file per show uses `version`, `showId`, `startUtc`, `endUtc`, and `sections`. Each section has `rows`, `cols`, and a `cells` map keyed by zero-based `"row,col"`. Each cell contains strictly increasing toggle milliseconds from show start, initially OFF, alternating ON/OFF and ending OFF. Missing cells stay OFF.
 
 The contract is documented in [payload-schema.md](payload-schema.md), with structural schema in `schema/show.schema.json` and a two-section fixture in `examples/sample-show.json`. Semantic validation must enforce ordering, even toggle count, valid coordinates, duration, and the 3 flashes/sec cap beyond the structural schema.
+
+**Planned change (#80):** the toggle arrays above become explicit per-seatcode event lists, `[{ "time": ms, "action": "on" | "off" }, ...]`, keyed by a seatcode built in one shared module (#82). Tradeoff: explicit actions make the file larger than bare timestamps, so #80 measures size before and after against the 500 KB target. Until #80 merges, the format above is authoritative.
+
+**Phones without usable seat data (#83):** a missing seat tap, a wrong tap or a section with no data currently leaves the phone dark. The payload will carry a per-section fallback timeline and a global default, still subject to the 3 flashes/sec cap, so these fans take part in the show. Sweeps and ripples tolerate such gaps; bitmap patterns (#67) do not.
 
 ## Seat model
 
@@ -61,9 +73,17 @@ The browser engine in `src/lib/playback.js` anchors corrected UTC to a monotonic
 
 The issue tree doubles as the progress tracker. There is no separate tree file: each issue's body starts with `Owner:`, `Parent:` and `Depends on:` lines, and the tracker page ([index.html](index.html), #32; React version #45) reads the issues from the GitHub API and parses those lines. State comes from the issue itself, so the tracker fills in as issues close with no second source of truth to lag.
 
+## Audio
+
+Audio is not part of v0 or the phones. Phones stay silent. For a show with music, the venue PA plays the track and the coordinator starts it at `startUtc`; the show is authored against the track using a beat map (#87, v1 stretch). Rejected: playing audio on each phone, which needs autoplay unlocks and adds per-device drift and loudness problems.
+
+## Demo room
+
+The v1 demo runs in a Physics building classroom (#81), added to `data/venue.json` with real row and column counts and a `layout`. It is separate from the real UMD game venue (#64). The room is small, so every phone counts: the show is designed to survive unlocated and late phones (#83, #86).
+
 ## v2 (after the demo lands)
 
-v2 has v1 as a child and adds extras: ads/sponsor screens, a disruptive-flash button, chat, and chants. Not scheduled; owners TBD until there are design notes.
+v2 has v1 as a child and adds extras: ads/sponsor screens, a disruptive-flash button, chat, chants, the Maryland flag and color screen mode (#67), and the FastAPI pattern store (#91). Not scheduled; owners TBD until there are design notes.
 
 ## Team
 
