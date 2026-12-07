@@ -50,3 +50,7 @@ next-env.d.ts
 
 # per-contributor agent identity (see AGENTS.md)
 .agent-user
+
+# Local coordinator API environment and Python bytecode
+.venv/
+__pycache__/
