@@ -18,7 +18,8 @@
     "build:coordinator": "vite build --config apps/coordinator/vite.config.mjs",
     "build:mockup": "vite build --config apps/mockup/vite.config.mjs",
     "preview:coordinator": "vite preview --config apps/coordinator/vite.config.mjs --host 127.0.0.1 --port 5173",
-    "build:site": "sh scripts/build-site.sh"
+    "build:site": "sh scripts/build-site.sh",
+    "make:qr": "node scripts/make-qr.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
