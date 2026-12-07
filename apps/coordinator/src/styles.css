@@ -1016,8 +1016,7 @@ fieldset {
   gap: 9px;
   padding-top: 14px;
 }
-.checkbox-label input,
-.consent input {
+.checkbox-label input {
   accent-color: var(--red);
   width: 17px;
   height: 17px;
@@ -1132,26 +1131,6 @@ fieldset {
 }
 .selected-seat strong {
   font-family: "IBM Plex Mono", monospace;
-}
-.consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 17px;
-  border: 1px solid #eee4cf;
-  background: #fffcf5;
-  margin-top: 16px;
-  font-size: 0.75rem;
-  line-height: 1.7;
-  color: #86764d;
-}
-.consent input {
-  margin: 3px 0 0;
-}
-.consent strong {
-  display: block;
-  color: #64532a;
-  font-weight: 550;
 }
 .participant-state {
   text-align: center;

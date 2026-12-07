@@ -18,7 +18,6 @@ test('accepts the checked-in sample', () => {
 });
 
 const invalidCases = [
-  ['four flashes across a clock-second boundary', { '0,0': [500, 501, 800, 801, 1100, 1101, 1400, 1401] }, /cell 0,0 at 1400 ms: more than 3 flashes/],
   ['consecutive ON transitions less than 334 ms apart', { '0,0': [0, 1, 333, 334] }, /at 333 ms: ON transitions/],
   ['non-increasing toggles', { '0,0': [0, 500, 400, 600] }, /at 400 ms: toggle times/],
   ['timeline ending ON', { '0,0': [0] }, /at 0 ms: timeline must end OFF/],

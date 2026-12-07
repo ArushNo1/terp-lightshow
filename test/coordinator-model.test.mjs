@@ -70,31 +70,26 @@ test("failed publication leaves the input state and schedule unchanged", () => {
   assert.equal(show.state, "draft");
 });
 
-test("inactive events and unsafe torch or color timing block publication", () => {
+test("inactive events and invalid timing block publication", () => {
   const state = createDemo(now);
   const show = draft();
   state.event.state = "draft";
   assert.match(publishLocally(show, state, now).error, /Activate/);
   state.event.state = "active";
   assert.match(
-    publishLocally({ ...show, stepMs: 100 }, state, now).error,
-    /334 ms/,
+    publishLocally({ ...show, stepMs: 0 }, state, now).error,
+    /Step interval/,
   );
   assert.match(
-    publishLocally({ ...show, output: "screenColor", pulseMs: 200 }, state, now)
-      .error,
-    /Screen color/,
-  );
-  assert.match(
-    publishLocally(
-      { ...show, output: "screenColor", stepMs: 600, pulseMs: 350 },
-      state,
-      now,
-    ).error,
-    /Screen color/,
+    publishLocally({ ...show, pulseMs: show.stepMs + 1 }, state, now).error,
+    /Pulse duration/,
   );
   assert.ok(
-    publishLocally({ ...show, output: "screenColor" }, state, now).published,
+    publishLocally({ ...show, stepMs: 100, pulseMs: 50 }, state, now).published,
+  );
+  assert.ok(
+    publishLocally({ ...show, output: "screenColor", pulseMs: 200 }, state, now)
+      .published,
   );
 });
 

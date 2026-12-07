@@ -63,7 +63,7 @@
                 "minimum": 0
               },
               "uniqueItems": true,
-              "description": "Strictly increasing toggle milliseconds; even length, initially and finally OFF. Runtime validation enforces ordering, parity, duration, and flash rate."
+              "description": "Strictly increasing toggle milliseconds; even length, initially and finally OFF. Runtime validation enforces ordering, parity, duration, and a 334 ms minimum between ON transitions."
             }
           }
         }

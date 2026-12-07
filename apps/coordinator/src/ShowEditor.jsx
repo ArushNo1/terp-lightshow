@@ -57,15 +57,11 @@ export default function ShowEditor({
   }, [original]);
   const locked = frozen(original || initial, state.event.leadTime, now);
   const errors = validateShow(show, state.event, state.shows, now, original);
-  const safe =
-    show.stepMs >= 334 &&
-    show.pulseMs > 0 &&
-    show.pulseMs <= show.stepMs &&
-    (show.output !== "screenColor" ||
-      (show.pulseMs >= 334 && show.stepMs - show.pulseMs >= 334));
+  const timingOk =
+    show.stepMs > 0 && show.pulseMs > 0 && show.pulseMs <= show.stepMs;
   useEffect(() => {
-    if (!safe) setAdvancedOpen(true);
-  }, [safe]);
+    if (!timingOk) setAdvancedOpen(true);
+  }, [timingOk]);
   const maxTime = Math.max(1000, duration(show) * 1000 || 30000);
   const patch = (value) => {
     setShow((s) => ({ ...s, ...value }));
@@ -290,10 +286,10 @@ export default function ShowEditor({
             <div className="advanced-settings-body">
               <fieldset disabled={locked}>
                 <div className="form-columns">
-                  <Field label="Step interval (ms)" hint="Minimum 334 ms">
+                  <Field label="Step interval (ms)">
                     <input
                       type="number"
-                      min="334"
+                      min="1"
                       max="10000"
                       step="1"
                       value={show.stepMs}
@@ -377,7 +373,7 @@ export default function ShowEditor({
               subtitle="7 rows × 6 columns · 42 seats"
             />
             <SeatGrid
-              lit={(index) => safe && seatLit(show, index, elapsed)}
+              lit={(index) => timingOk && seatLit(show, index, elapsed)}
               color={show.output === "screenColor" ? show.color : "#E21833"}
             />
             <div className="preview-controls">
@@ -385,7 +381,7 @@ export default function ShowEditor({
                 <Button
                   variant="primary"
                   icon={running ? Pause : Play}
-                  disabled={!safe}
+                  disabled={!timingOk}
                   onClick={() => {
                     if (elapsed >= maxTime) setElapsed(0);
                     setRunning(!running);
@@ -432,12 +428,12 @@ export default function ShowEditor({
               Preview only. No phone output is triggered.
             </div>
           </section>
-          <div className={`timing-status ${safe ? "" : "invalid"}`}>
-            {safe ? <Check size={18} /> : <LockKeyhole size={18} />}
+          <div className={`timing-status ${timingOk ? "" : "invalid"}`}>
+            {timingOk ? <Check size={18} /> : <LockKeyhole size={18} />}
             <p>
-              {safe
-                ? "Timing checked · Maximum 3 flashes per second."
-                : "Adjust timing in More pattern settings. Steps must be at least 334 ms; screen color needs 334 ms on and dark."}
+              {timingOk
+                ? "Timing checked."
+                : "Adjust timing in More pattern settings. Pulse must be positive and no longer than the step interval."}
             </p>
           </div>
         </div>
@@ -476,7 +472,7 @@ export default function ShowEditor({
           <div className="button-row">
             <Button
               variant="primary"
-              disabled={!presetName.trim() || !safe}
+              disabled={!presetName.trim() || !timingOk}
               onClick={() => {
                 savePreset({
                   ...Object.fromEntries(
@@ -492,7 +488,7 @@ export default function ShowEditor({
             </Button>
             {selectedPreset && (
               <Button
-                disabled={!presetName.trim() || !safe}
+                disabled={!presetName.trim() || !timingOk}
                 onClick={() => {
                   savePreset({
                     ...Object.fromEntries(

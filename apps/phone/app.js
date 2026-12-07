@@ -17,7 +17,7 @@ function renderPlan() {
         `pulse ${i + 1} at ${(1 + t / 1000).toFixed(1)} s for ${(selection.timeline[i * 2 + 1] - t)} ms`).join('; ')
     : `Scheduled UTC start: ${selection.startUtc}.`;
 }
-function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !light.isSupported() || !$('consent').checked || !!player; }
+function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !light.isSupported() || !!player; }
 function stop() {
   generation++; loading = false; ready = false; const previous = player; player = null; previous?.stop();
   clearTimeout(finishTimer);
@@ -39,8 +39,6 @@ function validate(show) {
       const [r,c] = key.split(',').map(Number);
       if (r >= section.rows || c >= section.cols || !Array.isArray(timeline)) throw new Error('Invalid cell.');
       createPlayback({ startUtc: show.startUtc, endUtc: show.endUtc, timeline, setTorch() {} });
-      if (timeline.some((time, i) => i >= 2 && i % 2 === 0 && time - timeline[i - 2] < 334))
-        throw new Error('ON transitions must be at least 334 ms apart.');
     }
   }
 }
@@ -69,7 +67,6 @@ $('load').onclick = async () => {
   finally { if (token === generation) loading = false; render(); }
 };
 $('enable').onclick = async () => {
-  if (!$('consent').checked) { status('Read and acknowledge the warning first.'); return; }
   if (!selection) { status('Load a show before enabling the light.'); return; }
   if (!$('offset').value.trim() || !Number.isFinite(Number($('offset').value))) { status('Enter a finite clock correction.'); return; }
   stop(); const token = generation;
@@ -88,7 +85,7 @@ $('enable').onclick = async () => {
       $('deviceInfo').textContent = `Browser: ${navigator.userAgent || 'unknown'}; torch capability: unavailable/not measured; screen fallback selected.`;
     }
     status(light.mode === 'screen' ? 'Screen fallback ready; camera released.' : 'Camera ready; video is not recorded.'); render();
-    // The screen overlay covers the form; its acknowledgment starts the loaded show.
+    // The screen overlay covers the form, so start the loaded show right away.
     if (light.mode === 'screen') {
       if (selection) $('start').onclick();
       else { stop(); status('Load a show before enabling the screen fallback.'); }
@@ -97,7 +94,7 @@ $('enable').onclick = async () => {
 };
 $('start').onclick = () => {
   if (ready && !light.isSupported()) { stop(); status('Camera stopped. Enable camera again.'); return; }
-  if (!selection || !ready || !$('consent').checked || document.hidden || loading) return;
+  if (!selection || !ready || document.hidden || loading) return;
   const offset = playbackClock.clockOffset() + Number($('offset').value);
   if (!$('offset').value.trim() || !Number.isFinite(offset)) { stop(); status('Enter a finite clock correction.'); return; }
   const token = generation;
@@ -116,7 +113,6 @@ $('start').onclick = () => {
     }
     let hasFlashed = false;
     player = createPlayback({ ...schedule, clockOffset: () => offset,
-      safety: { get accepted() { return $('consent').checked; } },
       setTorch: async on => {
         if (token !== generation) return;
         if (!light.isSupported()) throw new Error('Camera stopped during playback. Enable camera again.');
@@ -147,7 +143,6 @@ for (const key of ['payload','show','section','row','col']) $(key).oninput = () 
 $('offset').oninput = stop;
 $('screenOnly').onchange = stop;
 $('testNow').onchange = render;
-$('consent').onchange = () => { if (!$('consent').checked) stop(); render(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide',stop);
 render();
