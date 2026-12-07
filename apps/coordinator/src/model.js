@@ -1,3 +1,5 @@
+import { parseSeatcode } from "../../../lib/runtime/payloadV2.js";
+
 export const ROWS = 7;
 export const COLS = 6;
 export const STORAGE_KEY = "terp-coordinator-mockup-v1";
@@ -159,6 +161,16 @@ export function createInitialState(now = Date.now()) {
   };
 }
 
+// Preview cells keyed "row,col" with toggle times, from a v2 payload's seat events.
+function cellsFromSeats(seats = {}, sectionId) {
+  const cells = {};
+  for (const [code, events] of Object.entries(seats)) {
+    const { section, row, col } = parseSeatcode(code);
+    if (section === sectionId) cells[`${row},${col}`] = events.map((event) => event.time);
+  }
+  return cells;
+}
+
 export function createGameState(game) {
   const state = createInitialState();
   const [section] = game.venue.sections;
@@ -181,7 +193,7 @@ export function createGameState(game) {
       start: show.startUtc.replace(/Z$/, ""),
       end: show.endUtc.replace(/Z$/, ""),
       state: "published",
-      cells: show.sections[section.id]?.cells ?? {},
+      cells: cellsFromSeats(show.seats, section.id),
     })),
     currentShowId: game.shows[0]?.showId ?? null,
   };
