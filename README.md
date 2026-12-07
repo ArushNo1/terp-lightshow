@@ -34,30 +34,32 @@ Open `http://127.0.0.1:5173/`. The React coordinator includes current-show seat 
 ## Repository layout
 
 ```
+apps/coordinator/     coordinator web app (React + Vite: `npm run dev`)
+apps/torch-lab/       phone torch/fallback device test page
+backend/              FastAPI coordinator API, never in the show-time path (docs/coordinator-api.md)
+src/lib/              shared phone runtime: clock, playback, safety, torch, screen flash, seat
+src/patterns/         pattern generators (ripple, snake, sweeps)
+src/sim/              laptop show simulator, published at /sim/
+public/               static site root; public/shows/ holds published payloads
+schema/               show and payload JSON schemas
+data/                 venue data and its schema
+shows/                authored show plans
+examples/             payload fixtures and manual device-check pages (*.html)
+scripts/              build, publish, lint and validation scripts
+test/                 unit tests, run by `npm test`
 docs/DESIGN.md        design and source of truth
 docs/index.html       progress tracker (reads issues live from GitHub)
-docs/images/          whiteboards
 docs/archive/         superseded docs, history only
-docs/hosting.md       static hosting: deploys, previews, rollback
-public/               static site root; public/shows/ holds published payloads
-.github/workflows/    pages.yml builds the site and deploys main to GitHub Pages
+docs/images/          whiteboards
 presentation/         per-person presentation log (see presentation/README.md)
-.github/              PR template, issue template, CODEOWNERS, CI workflow
-package.json          npm scripts CI runs (lint, test, validate)
-test/                 unit tests, run by `node --test`
-src/lib/torch.js      reusable browser torch controller (#22)
-data/                 data files (empty placeholder)
-examples/             show fixtures and torch.html manual device check
-schema/               shared show payload JSON schema
-scripts/              helper and dev scripts (build-site.sh assembles the site; lint.mjs checks code and JSON)
-shows/                show JSON files (empty placeholder)
+.github/              PR/issue templates, CODEOWNERS, CI and Pages workflows
 AGENTS.md             instructions for coding agents
 CONTRIBUTING.md       human contribution flow
 LICENSE               MIT
 .agent-user           gitignored, one line: whose presentation log agents write to
 ```
 
-The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
+Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
 
 ## Checks
 

@@ -26,4 +26,4 @@ To check the fallback on a supported phone, select **Use screen only** before en
 
 ## Verification
 
-Run `node --check apps/torch-lab/app.js` and `node --test tests/*.mjs` from the repository root. Tests cover engine timing and mocked camera sessions. A Chrome smoke test exercised the warning, URL handoff, both pulses, and camera release using simulated hardware. Rishi confirmed real LED pulses on iPhone 14, iOS 26.5.2, Safari. Photo/video evidence and final human review remain pending.
+Run `node --check apps/torch-lab/app.js` and `npm test` from the repository root. Tests cover engine timing and mocked camera sessions. A Chrome smoke test exercised the warning, URL handoff, both pulses, and camera release using simulated hardware. Rishi confirmed real LED pulses on iPhone 14, iOS 26.5.2, Safari. Photo/video evidence and final human review remain pending.
