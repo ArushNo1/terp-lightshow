@@ -1,0 +1,96 @@
+export const ROWS = 7;
+export const COLS = 6;
+export const STORAGE_KEY = 'terp-coordinator-mockup-v1';
+export const patterns = [
+  { id: 'row', name: 'Row sweep', description: 'One row at a time, across the room.', directions: ['Front to back', 'Back to front'] },
+  { id: 'column', name: 'Column sweep', description: 'A sweep from one side to the other.', directions: ['Left to right', 'Right to left'] },
+  { id: 'ripple', name: 'Ripple', description: 'An expanding wave from a chosen seat.', directions: ['Outward', 'Inward'] },
+  { id: 'snake', name: 'Snake', description: 'A continuous path through every row.', directions: ['Forward', 'Reverse'] },
+];
+export const uid = () => crypto.randomUUID();
+export const utcInput = (ms) => new Date(ms).toISOString().slice(0, 19);
+export const parseUtc = (value) => Date.parse(`${value.replace(/Z$/, '')}Z`);
+export const shortTime = (value) => new Date(value).toLocaleTimeString('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const dateLabel = (value) => new Date(value).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+export const patternName = (id) => patterns.find((p) => p.id === id)?.name || 'Row sweep';
+export const duration = (show) => Math.max(0, (parseUtc(show.end) - parseUtc(show.start)) / 1000);
+export const frozen = (show, leadTime, now = Date.now()) => show.state === 'published' || parseUtc(show.start) - leadTime * 1000 < now;
+export const defaultSettings = { pattern: 'row', output: 'torch', direction: 'Front to back', stepMs: 800, pulseMs: 350, color: '#E21833', originRow: 3, originCol: 2, segment: 3 };
+
+export function createDraft(now = Date.now(), settings = defaultSettings) {
+  return { id: uid(), name: '', ...settings, start: utcInput(now + 10 * 60000), end: utcInput(now + 11 * 60000), state: 'draft' };
+}
+
+export function createDemo(now = Date.now()) {
+  const event = { id: uid(), name: 'Terps classroom light show', venue: 'UMD Toll Physics Building', rows: ROWS, cols: COLS, section: 'CLASSROOM', leadTime: 15, state: 'active', createdAt: now };
+  const make = (name, offset, settings, state = 'published') => ({ ...createDraft(now, { ...defaultSettings, ...settings }), name, start: utcInput(now + offset * 60000), end: utcInput(now + offset * 60000 + 30000), state, publishedAt: state === 'published' ? now : null });
+  return {
+    event,
+    shows: [make('Opening sweep', 30, {}), make('Maryland ripple', 45, { pattern: 'ripple', direction: 'Outward', output: 'screenColor' }), make('Closing snake', 60, { pattern: 'snake', direction: 'Forward' }, 'draft')],
+    coverage: Array.from({ length: 42 }, (_, i) => i).filter((i) => ![4, 9, 11, 17, 22, 26, 28, 33, 37, 40, 41].includes(i)),
+    activity: [{ id: uid(), at: now, title: 'Maryland ripple published', detail: '42 seat timelines · screen color' }, { id: uid(), at: now - 60000, title: 'Seat D3 checked in', detail: '31 distinct seats checked in' }, { id: uid(), at: now - 120000, title: 'Opening sweep published', detail: '42 seat timelines · flashlight' }, { id: uid(), at: now - 180000, title: 'Event activated', detail: 'Classroom joins opened' }],
+    presets: patterns.map((p) => ({ ...defaultSettings, id: uid(), name: p.name, pattern: p.id, direction: p.directions[0] })),
+  };
+}
+
+export function loadState() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (value?.event?.id && ['active', 'draft'].includes(value.event.state) && [15, 120].includes(value.event.leadTime) && ['shows', 'coverage', 'activity', 'presets'].every((key) => Array.isArray(value[key])) && value.shows.every((show) => Number.isFinite(parseUtc(show.start)) && Number.isFinite(parseUtc(show.end)))) return value;
+  } catch { /* Empty, unavailable, or old browser storage: start with the demo. */ }
+  return createDemo();
+}
+
+export function validateShow(show, event, shows, now = Date.now(), original) {
+  const errors = [];
+  const start = parseUtc(show.start);
+  const end = parseUtc(show.end);
+  if (!show.name.trim()) errors.push('Enter a show name.');
+  if (!Number.isFinite(start) || !Number.isFinite(end)) errors.push('Enter valid UTC start and end times.');
+  else {
+    if (end <= start) errors.push('End time must be after start time.');
+    if (now > start - event.leadTime * 1000) errors.push(`Publish cutoff passed. Choose a start at least ${event.leadTime} seconds from now.`);
+    if (original && frozen(original, event.leadTime, now)) errors.push('The original draft is locked. Create a new show with a new time.');
+    if (shows.some((s) => s.id !== show.id && s.state === 'published' && start < parseUtc(s.end) && end > parseUtc(s.start))) errors.push('This time overlaps a published show. Choose another time.');
+  }
+  if (show.state === 'published') errors.push('Published shows cannot be edited. Duplicate this show to make changes.');
+  if (!patterns.some((p) => p.id === show.pattern)) errors.push('Choose a pattern.');
+  if (!['torch', 'screenColor'].includes(show.output)) errors.push('Choose one output type.');
+  if (!Number.isFinite(show.stepMs) || show.stepMs < 334) errors.push('Step interval must be at least 334 ms to respect the flash limit.');
+  if (!Number.isFinite(show.pulseMs) || show.pulseMs < 1 || show.pulseMs > show.stepMs) errors.push('Pulse duration must be positive and no longer than the step interval.');
+  if (show.output === 'screenColor' && (show.pulseMs < 334 || show.stepMs - show.pulseMs < 334)) errors.push('Screen color needs at least 334 ms on and 334 ms dark between visible changes.');
+  if (show.output === 'screenColor' && !/^#[\da-f]{6}$/i.test(show.color)) errors.push('Choose a valid screen color.');
+  return errors;
+}
+
+// A small visual model only. This does not compile or deliver a phone payload.
+export function seatLit(show, index, elapsed) {
+  const row = Math.floor(index / COLS);
+  const col = index % COLS;
+  let position;
+  let length;
+  if (show.pattern === 'row') { length = ROWS; position = show.direction === 'Back to front' ? ROWS - 1 - row : row; }
+  else if (show.pattern === 'column') { length = COLS; position = show.direction === 'Right to left' ? COLS - 1 - col : col; }
+  else if (show.pattern === 'ripple') {
+    length = 9;
+    position = Math.round(Math.hypot(row - show.originRow, col - show.originCol));
+    if (show.direction === 'Inward') position = length - 1 - position;
+  } else {
+    length = ROWS * COLS;
+    position = row * COLS + (row % 2 ? COLS - 1 - col : col);
+    if (show.direction === 'Reverse') position = length - 1 - position;
+  }
+  const step = Math.max(334, show.stepMs || 600);
+  const phase = elapsed % ((length + 1) * step);
+  const time = phase - position * step;
+  return time >= 0 && time < Math.min(show.pulseMs, step) * (show.pattern === 'snake' ? show.segment : 1);
+}
+
+export function publishLocally(show, state, now = Date.now(), fail = false) {
+  if (state.event.state !== 'active') return { error: 'Activate the event before publishing.' };
+  const errors = validateShow(show, state.event, state.shows, now);
+  if (errors.length) return { error: errors.join(' ') };
+  if (fail) return { error: 'Demo publication failed. The show is still a draft; nothing was added to the published schedule. Try again before the cutoff.' };
+  const published = { ...show, state: 'published', publishedAt: now, publicationId: uid() };
+  return { published };
+}

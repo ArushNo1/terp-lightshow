@@ -1,0 +1,26 @@
+# Coordinator front-end mockup
+
+This React mockup follows `event-coordinator-workflow.pdf` and its linked [coordinator API proposal](https://github.com/ArushNo1/terp-lightshow/blob/docs/coordinator-api-plan/docs/coordinator-api.md) and [product direction](https://github.com/ArushNo1/terp-lightshow/blob/docs/coordinator-api-plan/docs/DESIGN.md). The proposal is a UI reference, not authorization to implement its backend or change the production payload contract.
+
+## Scope
+
+Four screens cover event setup, show editing and preview, UTC scheduling and publication, and the event dashboard. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
+
+All event data is local to the browser. Seeded participation and activity are demo data. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
+
+## Workflow rules
+
+- The proposed classroom is 7 rows by 6 columns, with one event QR and one output per show.
+- Events must be activated before publication or joining.
+- Classroom cutoff: 15 seconds before start. Standard cutoff: 120 seconds. The exact cutoff is allowed; the next millisecond is locked.
+- Published shows are immutable. Drafts lock after their original cutoff; moving their start cannot unlock them. Duplicate to create a new draft.
+- Published windows cannot overlap. Adjacent windows are allowed.
+- Invalid UTC bounds and unsafe timing block publication. The visual model conservatively requires 334 ms steps, plus 334 ms on and dark for screen color. Production safety still belongs in the compiler and phone guard.
+- Failed local publication leaves the show unpublished. The review dialog includes a failure simulation to exercise this case.
+- Distinct seat check-ins estimate participation and never claim current connectivity or readiness.
+
+## Verification
+
+`node --test test/coordinator-model.test.mjs` exercises cutoff boundaries, original-draft locking, immutable publications, overlap rejection, failure atomicity, activation, timing checks, and preset snapshots.
+
+Human review and cross-model audit: pending.

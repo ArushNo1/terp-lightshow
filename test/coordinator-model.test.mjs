@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDemo, createDraft, validateShow, publishLocally, utcInput, frozen, seatLit, defaultSettings } from '../apps/coordinator/src/model.js';
+
+const now = Date.parse('2026-12-09T17:00:00Z');
+const draft = () => ({ ...createDraft(now), name: 'Test show' });
+
+test('coordinator publish allows the exact cutoff, rejects one millisecond after it', () => {
+  for (const leadTime of [15, 120]) {
+    const state = createDemo(now);
+    state.event.leadTime = leadTime;
+    const show = { ...draft(), start: utcInput(now + leadTime * 1000), end: utcInput(now + 180000) };
+    assert.equal(publishLocally(show, state, now).published.state, 'published');
+    assert.match(publishLocally(show, state, now + 1).error, /cutoff/);
+  }
+});
+
+test('published shows cannot change; moving a locked draft start cannot unlock it', () => {
+  const state = createDemo(now);
+  const original = { ...draft(), start: utcInput(now + 10000) };
+  assert.equal(frozen(original, 15, now), true);
+  assert.match(validateShow(draft(), state.event, [], now, original).join(' '), /original draft is locked/);
+  assert.match(validateShow(state.shows[0], state.event, state.shows, now).join(' '), /Published shows cannot be edited/);
+});
+
+test('published time overlaps are rejected while adjacent shows are allowed', () => {
+  const state = createDemo(now);
+  const existing = state.shows[0];
+  const overlap = { ...draft(), start: existing.start, end: existing.end };
+  assert.match(publishLocally(overlap, state, now).error, /overlaps/);
+  const adjacent = { ...draft(), start: existing.end, end: utcInput(Date.parse(`${existing.end}Z`) + 30000) };
+  assert.ok(publishLocally(adjacent, state, now).published);
+});
+
+test('failed publication leaves the input state and schedule unchanged', () => {
+  const state = createDemo(now);
+  const before = structuredClone(state);
+  const show = draft();
+  assert.match(publishLocally(show, state, now, true).error, /still a draft/);
+  assert.deepEqual(state, before);
+  assert.equal(show.state, 'draft');
+});
+
+test('inactive events and unsafe torch or color timing block publication', () => {
+  const state = createDemo(now);
+  const show = draft();
+  state.event.state = 'draft';
+  assert.match(publishLocally(show, state, now).error, /Activate/);
+  state.event.state = 'active';
+  assert.match(publishLocally({ ...show, stepMs: 100 }, state, now).error, /334 ms/);
+  assert.match(publishLocally({ ...show, output: 'screenColor', pulseMs: 200 }, state, now).error, /Screen color/);
+  assert.match(publishLocally({ ...show, output: 'screenColor', stepMs: 600, pulseMs: 350 }, state, now).error, /Screen color/);
+  assert.ok(publishLocally({ ...show, output: 'screenColor' }, state, now).published);
+});
+
+test('invalid bounds and empty names block publication', () => {
+  const state = createDemo(now);
+  assert.match(publishLocally({ ...draft(), name: ' ' }, state, now).error, /show name/);
+  assert.match(publishLocally({ ...draft(), end: 'invalid' }, state, now).error, /valid UTC/);
+  const show = draft();
+  assert.match(publishLocally({ ...show, end: show.start }, state, now).error, /after start/);
+});
+
+test('published settings are snapshots, independent of subsequent preset edits', () => {
+  const state = createDemo(now);
+  const preset = state.presets[0];
+  const show = { ...draft(), ...Object.fromEntries(Object.keys(defaultSettings).map((key) => [key, preset[key]])) };
+  const published = publishLocally(show, state, now).published;
+  preset.stepMs = 5000;
+  show.stepMs = 9000;
+  assert.equal(published.stepMs, 800);
+});
+
+test('preview sweeps light seats in the configured direction', () => {
+  const show = draft();
+  assert.equal(seatLit(show, 0, 100), true);
+  assert.equal(seatLit(show, 6, 100), false);
+  assert.equal(seatLit(show, 6, 900), true);
+  assert.equal(seatLit({ ...show, direction: 'Back to front' }, 36, 100), true);
+  assert.equal(seatLit({ ...show, pattern: 'column', direction: 'Right to left' }, 5, 100), true);
+});
