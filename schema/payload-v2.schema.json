@@ -50,6 +50,10 @@
           "cols": {
             "type": "integer",
             "minimum": 1
+          },
+          "fallback": {
+            "$ref": "#/$defs/timeline",
+            "description": "Optional. Played by a phone that has this section but no usable seat (#83)."
           }
         }
       }
@@ -60,26 +64,35 @@
         "pattern": "^.+-(0|[1-9][0-9]*)-(0|[1-9][0-9]*)$"
       },
       "additionalProperties": {
-        "type": "array",
-        "description": "Events in strictly increasing time, alternating on/off starting with on and ending off. Runtime validation enforces ordering, alternation, duration, grid bounds and a 334 ms minimum between ON transitions.",
-        "items": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "time",
-            "action"
-          ],
-          "properties": {
-            "time": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "action": {
-              "enum": [
-                "on",
-                "off"
-              ]
-            }
+        "$ref": "#/$defs/timeline"
+      }
+    },
+    "fallback": {
+      "$ref": "#/$defs/timeline",
+      "description": "Optional global default. Played by a phone with no section, or a section not in this show (#83)."
+    }
+  },
+  "$defs": {
+    "timeline": {
+      "type": "array",
+      "description": "Events in strictly increasing time, alternating on/off starting with on and ending off. Runtime validation enforces ordering, alternation, duration, grid bounds and a 334 ms minimum between ON transitions.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time",
+          "action"
+        ],
+        "properties": {
+          "time": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "action": {
+            "enum": [
+              "on",
+              "off"
+            ]
           }
         }
       }

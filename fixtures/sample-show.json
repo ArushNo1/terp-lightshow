@@ -4,7 +4,7 @@
   "startUtc": "2026-12-09T23:30:00Z",
   "endUtc": "2026-12-09T23:30:10Z",
   "sections": {
-    "109": {"rows":4,"cols":6},
+    "109": {"rows":4,"cols":6,"fallback":[{"time":1500,"action":"on"},{"time":1700,"action":"off"}]},
     "110": {"rows":4,"cols":6}
   },
   "seats": {
@@ -56,5 +56,6 @@
     "110-3-3": [{"time":2500,"action":"on"},{"time":2700,"action":"off"}],
     "110-3-4": [{"time":2500,"action":"on"},{"time":2700,"action":"off"}],
     "110-3-5": [{"time":2500,"action":"on"},{"time":2700,"action":"off"}]
-  }
+  },
+  "fallback": [{"time":1500,"action":"on"},{"time":1700,"action":"off"}]
 }

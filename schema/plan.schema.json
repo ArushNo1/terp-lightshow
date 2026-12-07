@@ -29,7 +29,7 @@
       "items": { "$ref": "#/$defs/step" }
     },
     "fallback": {
-      "description": "Placeholder for #83; its shape and behavior are defined there.",
+      "description": "Reserved. The compiler ignores it and builds payload fallbacks for every show (#83, docs/DESIGN.md Show payload).",
       "type": "object"
     }
   },
