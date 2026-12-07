@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { ripple } from '../lib/patterns/ripple.js';
+import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 
 const script = fileURLToPath(new URL('../lib/compiler/validate-fixtures.mjs', import.meta.url));
 const examples = fileURLToPath(new URL('../fixtures/', import.meta.url));
@@ -43,9 +44,10 @@ test('ripple-small.json matches ripple() with its generating parameters', () => 
     sections: { A: { rows: 2, cols: 3 }, B: { rows: 2, cols: 3 } },
     layout: { A: { row: 0, col: 0 }, B: { row: 0, col: 3 } },
   };
-  const sections = ripple({
+  const seats = ripple({
     venue, originSection: 'A', originRow: 0, originCol: 0,
     speed: 0.002, ringWidth: 1, startMs: 1000, durationMs: 4000,
   });
-  assert.deepEqual(fixture.sections, sections);
+  // The checked-in fixture is still v1 until the fixture migration (#80, 4/5 and 5/5).
+  assert.deepEqual(v1ToV2(fixture).seats, seats);
 });
