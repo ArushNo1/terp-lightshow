@@ -8,10 +8,85 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Core design decisions
 
-1. **Download once, play local.** Today the player consumes one whole-show JSON file. The planned coordinator publisher generates one immutable timeline per seat before fan download. Each phone plays against the published UTC start and end times.
-2. **Pre-scheduled shows.** Activating a game opens the session. Publishing commits a fixed schedule. The cutoff for adding or editing a show is two minutes before start, shortened to 15 seconds for the classroom.
-3. **Hybrid classroom demo.** Vercel deploys the repo as two services: `site` (the static build of `scripts/build-site.sh`) and `api` (FastAPI in `backend/`, public at `/api/*`). Today the API only lists demo venues (`GET /api/venues`). The proposed service adds the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available.
-4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
+1. **Download once, play local** ([D1](#d1-download-once-play-local)). Today the player consumes one whole-show JSON file. The planned coordinator publisher generates one immutable timeline per seat before fan download. Each phone plays against the published UTC start and end times.
+2. **Pre-scheduled shows** ([D2](#d2-pre-scheduled-shows)). Activating a game opens the session. Publishing commits a fixed schedule. The cutoff for adding or editing a show is two minutes before start, shortened to 15 seconds for the classroom.
+3. **Hybrid classroom demo** ([D3](#d3-static-site-on-vercel-plus-a-fastapi-api-service-outside-the-show-time-path), [D10](#d10-file-based-compiler-plan-to-immutable-payload)). Vercel deploys the repo as two services: `site` (the static build of `scripts/build-site.sh`) and `api` (FastAPI in `backend/`, public at `/api/*`). Today the API only lists demo venues (`GET /api/venues`). The proposed service adds the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available.
+4. **One QR for everyone** ([D4](#d4-one-qr-for-everyone), [D5](#d5-seat-tap-grid-with-fallback)). A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
+5. **Also recorded:** payload v2 events ([D6](#d6-payload-v2-explicit-per-seatcode-events)), torch with screen fallback ([D7](#d7-torch-with-screen-flash-fallback)), the 3 flashes per second validator cap ([D8](#d8-3-flashes-per-second-enforced-only-by-the-validator)) and the optional clock offset ([D9](#d9-optional-date-header-clock-offset)).
+
+## Decisions
+
+One entry per core decision. Evidence is a file, test, command or merged PR in this repo, or the open issue that will produce the measurement. No number appears here without the command or file that produces it.
+
+### D1. Download once, play local
+
+- **Choice:** each phone downloads the show once and schedules every toggle against its own clock, offset from `startUtc` (`lib/runtime/playback.js`).
+- **Alternatives:** a realtime push channel (WebSocket or server-sent events) driving each flash; polling a server for the current frame.
+- **Evidence:** the engine needs no network after load: `node --test test/playback.test.mjs`. The static-hosting path is merged in #51 and #119. Offline behavior on real phones is measured in #33.
+- **Weakness:** a phone that never loads the payload, or whose clock is far off, is dark or out of step. Clock drift is the only sync source (D9).
+
+### D2. Pre-scheduled shows
+
+- **Choice:** a show is committed to a fixed schedule before fans download it; the edit cutoff is two minutes before start (15 seconds in the classroom).
+- **Alternatives:** a live "go" button that triggers all phones; an operator editing patterns during the show.
+- **Evidence:** the plan-to-payload flow is `npm run publish:show` (#94, #103); scheduling tests are in `test/coordinator-schedule.test.mjs`. The API contract is planned in #97.
+- **Weakness:** no last-second changes; a late reschedule needs fans to refetch. The cutoff values are decisions, not measurements; show-day behavior is checked in #90.
+
+### D3. Static site on Vercel plus a FastAPI `api` service outside the show-time path
+
+- **Choice:** Vercel hosts two services, `site` (static, from `scripts/build-site.sh`) and `api` (`backend/`), per `vercel.json` (#119). Show payloads are static files, so the API is not needed during a show.
+- **Alternatives:** one backend serving payloads; GitHub Pages plus a separate API host (Pages dropped in #123); Cloudflare (closed as not pursued, #58).
+- **Evidence:** `npm run build:site` produces the static output; the API today is `GET /api/venues` (#104). Coordinator storage is undecided in #128 because Vercel functions have no persistent disk.
+- **Weakness:** the coordinator API has no storage yet (#128, #91). Load on `/api/*` is unmeasured (#90).
+
+### D4. One QR for everyone
+
+- **Choice:** one QR code for the whole venue; the fan enters a section and taps a seat on the site.
+- **Alternatives:** a QR per section or per seat; typing exact seat numbers from the ticket.
+- **Evidence:** the coordinator mockup's event QR page (`apps/coordinator/`, #98) and the section codes in `shows/venue.json` (#59). Usability with real fans is not measured; see #90.
+- **Weakness:** relies on fans entering the right section code and tapping roughly the right seat; a wrong tap lights the wrong part of the pattern (D5, #83).
+
+### D5. Seat-tap grid with fallback
+
+- **Choice:** a section is a rectangle on a rows x cols grid; the fan's tap maps to a cell (`lib/runtime/seat.js`, `shows/venue.json`, #7, #59). Phones with no usable seat get a per-section or global fallback timeline (#83).
+- **Alternatives:** GPS or Bluetooth positioning; typed seat numbers; no position (a whole section as one blob).
+- **Evidence:** mapping edge cases are tested: `node --test test/seat.test.mjs`. The fallback is not built yet: #83.
+- **Weakness:** a tap is an estimate, so ripples are approximate. Until #83 lands, a phone without seat data stays dark. Bitmap patterns (#67) cannot tolerate wrong cells.
+
+### D6. Payload v2: explicit per-seatcode events
+
+- **Choice:** `[{ "time": ms, "action": "on" | "off" }, ...]` keyed by seatcode (`schema/payload-v2.schema.json`, `lib/runtime/payloadV2.js`; #99, #100). v1 stays valid until the compiler emits v2.
+- **Alternatives:** keep v1 bare toggle timestamps (smaller, ON/OFF implied by position); a binary or frame-based format.
+- **Evidence:** both versions are accepted: `node --test test/payload-v2.test.mjs`. Size against the 500 KB target is measured in #80.
+- **Weakness:** explicit actions make files larger than v1. No size number exists yet; none should be cited until #80 reports it.
+
+### D7. Torch with screen-flash fallback
+
+- **Choice:** drive the LED through the browser camera torch capability where exposed (`lib/runtime/torch.js`, #22); otherwise flash the screen white and black with a brightness prompt and Wake Lock (`lib/runtime/screenFlash.js`, #23). `lib/runtime/light.js` picks one.
+- **Alternatives:** a native app (install friction); screen only (dimmer); an audio cue.
+- **Evidence:** `node --test test/torch.test.mjs test/screenFlash.test.mjs`; the iPhone prototype was integrated in #54. The iPhone and Android support matrix is measured in #33.
+- **Weakness:** browser torch support varies by OS and browser, and screen flash is dimmer. Which phones get the torch is unknown until #33 reports.
+
+### D8. 3 flashes per second, enforced only by the validator
+
+- **Choice:** the payload validator rejects ON transitions under 334 ms apart (`MIN_ON_GAP_MS` in `lib/compiler/validate-payload.mjs`), so a phone turns on at most 3 times per second (1000 / 334). It runs in the compiler and in `npm run validate`. There are no runtime clamps, consent gates or warnings (#118, #122, #127).
+- **Alternatives:** also clamp at runtime in playback; a consent modal; coordinator-side minimums. Earlier versions had these (#62) and they were removed so the rule lives in one place.
+- **Evidence:** `node --test test/validate-payload.test.mjs test/snake.test.mjs`; CI runs `npm run validate` on every PR (#36, #49).
+- **Weakness:** a payload that bypasses the validator is not checked on the phone. The 3 per second figure is a project choice, not derived from a measurement here.
+
+### D9. Optional Date-header clock offset
+
+- **Choice:** at load, read the HTTP `Date` header from the static host once and apply the offset to playback (`lib/runtime/clock.js`, `lib/runtime/playbackClock.js`; #15, #21, #70, #75). `USE_TIME_OFFSET` in `lib/runtime/config.js` controls it; failure or timeout means offset zero.
+- **Alternatives:** trust the phone clock only; NTP-style repeated round trips; a dedicated server-timestamp endpoint.
+- **Evidence:** `node --test test/clock.test.mjs test/playbackClock.test.mjs`. Real-phone clock error is not measured yet; see #33 and #90.
+- **Weakness:** the `Date` header has one-second resolution and one sample includes network latency. Accuracy on real phones is unmeasured.
+
+### D10. File-based compiler: plan to immutable payload
+
+- **Choice:** a show plan (`shows/plans/`) compiles through the pattern generators into one validated payload (`shows/payloads/`) under a stable show ID (`lib/compiler/build-show.mjs`; #94, #103). Overlapping pulses merge per seat and the result is validated before writing.
+- **Alternatives:** compute patterns on the phone at show time; hand-author payload JSON; compile on the server per request.
+- **Evidence:** `node --test test/build-show.test.mjs test/ripple.test.mjs test/rowByRow.test.mjs test/colByCol.test.mjs test/snake.test.mjs`. Payload size for a full show is measured in #80.
+- **Weakness:** the compiler emits only v1 and the snake is not wired in (#80, #85). The React coordinator does not publish through this path yet (#128).
 
 ## Release stages
 
