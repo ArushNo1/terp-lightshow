@@ -18,9 +18,9 @@ function workspace(context) {
   copyFileSync(new URL('../data/venue.json', import.meta.url), join(cwd, 'data', 'venue.json'));
   return {
     output: join(cwd, 'public', 'shows', 'example.json'),
-    run(plan) {
-      writeFileSync(join(cwd, 'shows', 'example.plan.json'), JSON.stringify(plan));
-      return spawnSync(process.execPath, [script, 'shows/example.plan.json'], { cwd, encoding: 'utf8' });
+    run(plan, args = ['shows/example.plan.json'], id = 'example') {
+      writeFileSync(join(cwd, 'shows', `${id}.plan.json`), JSON.stringify(plan));
+      return spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
     },
   };
 }
@@ -68,4 +68,34 @@ test('rejects unsafe merged timelines and preserves the previous payload', conte
   assert.equal(result.status, 1);
   assert.match(result.stderr, /section A, cell 0,0 at 100 ms: ON transitions must be at least 334 ms apart/);
   assert.equal(readFileSync(output, 'utf8'), previous);
+});
+
+test('publishing is idempotent and a new ID leaves the earlier payload intact', context => {
+  const { output, run } = workspace(context);
+  const plan = readJson(example);
+  const original = run(plan, ['--publish', 'example']);
+  assert.equal(original.status, 0, original.stderr);
+  const bytes = readFileSync(output, 'utf8');
+
+  const retry = run(plan, ['--publish', 'example']);
+  assert.equal(retry.status, 0, retry.stderr);
+  assert.match(retry.stdout, /Already published locally/);
+
+  const updated = { ...plan, steps: [sweep(0, 100)] };
+  const conflict = run(updated, ['--publish', 'example']);
+  assert.equal(conflict.status, 1);
+  assert.match(conflict.stderr, /already exists with different content/);
+
+  const next = run({ ...updated, showId: 'next' }, ['--publish', 'next'], 'next');
+  assert.equal(next.status, 0, next.stderr);
+  assert.equal(readJson(join(output, '..', 'next.json')).showId, 'next');
+  assert.equal(readFileSync(output, 'utf8'), bytes);
+});
+
+test('publishing rejects a plan whose ID differs from its filename', context => {
+  const { output, run } = workspace(context);
+  const result = run({ ...readJson(example), showId: 'different' }, ['--publish', 'example']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /showId in shows\/example\.plan\.json must match example/);
+  assert.equal(existsSync(output), false);
 });

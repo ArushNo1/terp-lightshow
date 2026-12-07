@@ -71,3 +71,10 @@ Update (2026-12-06):
 - What: Extended the #27 scheduling form for #28 with editable row sweep, column sweep, and ripple steps, plus a live preview of the JSON that downloads.
 - Why / alternatives weighed: Reused the compiler example for pattern defaults and the demo ripple layout. List order controls the exported JSON, while each step's offset controls when it runs.
 - Evidence / how measured: `npm test` increased from 144 to 146 passing tests. A Chrome walkthrough added, edited, moved, and removed steps, then compiled the downloaded plan. Human review and cross-model audit: pending.
+
+Update (2026-12-07):
+- Type: decision, metric
+- What: Added the static show publishing command for #14. It compiles and validates a plan, then prepares the payload for the existing Pages deployment.
+- Why / alternatives weighed: An atomic write protects existing show IDs, so phones can cache published files and a revised show can use a fresh URL.
+- Human vs AI: Ishaan confirmed proceeding under Arush and Turo's ownership. Implementation and verification were delegated.
+- Evidence / how measured: `npm test` increased from 146 passing tests to 148. The sample payload measured 42,074 bytes with `wc -c public/shows/example.json`. Human review and cross-model audit: pending.
