@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayback } from '../lib/runtime/playback.js';
+import { createPlayback, checkEvents } from '../lib/runtime/playback.js';
 function setup(initial = 0, torch, options = {}) {
   let now = initial, wall = initial, id = 0;
   const jobs = new Map(), events = [];
@@ -103,4 +103,15 @@ test('malformed v2 timelines and unknown payload versions are rejected', () => {
   ];
   for (const events of bad) assert.throws(() => createPlayback({ ...base, events }), /Timeline/);
   assert.throws(() => createPlayback({ payload: { ...v2Show, version: 3 }, seat: 'A-0-1', setTorch: () => {} }), /version/);
+});
+
+test('checkEvents accepts explicit alternating events and rejects malformed ones', () => {
+  const ok = [{ time: 0, action: 'on' }, { time: 100, action: 'off' }];
+  assert.deepEqual(checkEvents(ok, 1000), ok);
+  assert.deepEqual(checkEvents([], 1000), []);
+  assert.throws(() => checkEvents([{ time: 0, action: 'off' }, { time: 100, action: 'on' }], 1000));
+  assert.throws(() => checkEvents([{ time: 0, action: 'on' }], 1000));
+  assert.throws(() => checkEvents([{ time: 0, action: 'on' }, { time: 1000, action: 'off' }], 1000));
+  assert.throws(() => checkEvents([{ time: -1, action: 'on' }, { time: 10, action: 'off' }], 1000));
+  assert.throws(() => checkEvents('0,100', 1000));
 });
