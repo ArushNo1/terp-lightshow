@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { validatePayload } from '../scripts/validate-payload.mjs';
 
 const script = fileURLToPath(new URL('../scripts/build-show.mjs', import.meta.url));
 const example = new URL('../shows/example.plan.json', import.meta.url);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const times = events => events.map(({ time }) => time);
 
 function workspace(context) {
   const cwd = mkdtempSync(join(tmpdir(), 'terp-build-show-'));
@@ -36,19 +38,37 @@ test('compiles the example using all three patterns', context => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Built public\/shows\/example.json/);
   const payload = readJson(output);
+  assert.equal(payload.version, 2);
   assert.equal(payload.showId, plan.showId);
-  assert.deepEqual(payload.sections.A.cells['0,0'].slice(0, 4), [0, 100, 2000, 2100]);
-  assert.deepEqual(payload.sections.A.cells['5,10'].slice(-2), [4000, 4080]);
+  validatePayload(payload);
+  assert.deepEqual(times(payload.seats['A-0-0']).slice(0, 4), [0, 100, 2000, 2100]);
+  assert.deepEqual(times(payload.seats['A-5-10']).slice(-2), [4000, 4080]);
 });
 
-test('merges overlapping and touching pulses regardless of step order', context => {
+test('merges two overlapping patterns into one valid v2 timeline regardless of step order', context => {
   const { output, run } = workspace(context);
   const result = run({
     ...readJson(example),
     steps: [sweep(700, 100), sweep(150, 60), sweep(210, 30), sweep(100, 100)],
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(readJson(output).sections.A.cells['0,0'], [100, 240, 700, 800]);
+  const payload = readJson(output);
+  validatePayload(payload);
+  assert.deepEqual(payload.seats['A-0-0'], [
+    { time: 100, action: 'on' }, { time: 240, action: 'off' },
+    { time: 700, action: 'on' }, { time: 800, action: 'off' },
+  ]);
+});
+
+test('normalizes pulses that would flash faster than the safety cap into one held pulse', context => {
+  const { output, run } = workspace(context);
+  const plan = readJson(example);
+  // ONs 100 ms apart, then a third pulse 334 ms after the first: only the first two merge.
+  const result = run({ ...plan, steps: [sweep(0, 20), sweep(100, 20), sweep(334, 20)] });
+  assert.equal(result.status, 0, result.stderr);
+  const payload = readJson(output);
+  validatePayload(payload);
+  assert.deepEqual(times(payload.seats['A-0-0']), [0, 120, 334, 354]);
 });
 
 test('reports invalid steps without creating a payload', context => {
@@ -59,14 +79,15 @@ test('reports invalid steps without creating a payload', context => {
   assert.equal(existsSync(output), false);
 });
 
-test('rejects unsafe merged timelines and preserves the previous payload', context => {
+test('rejects a payload that fails validation and preserves the previous payload', context => {
   const { output, run } = workspace(context);
   const plan = readJson(example);
   assert.equal(run(plan).status, 0);
   const previous = readFileSync(output, 'utf8');
-  const result = run({ ...plan, steps: [sweep(0, 20), sweep(100, 20)] });
+  // The example show lasts 10 seconds, so a step at 10000 ms falls outside it.
+  const result = run({ ...plan, steps: [sweep(10000, 20)] });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /section A, cell 0,0 at 100 ms: ON transitions must be at least 334 ms apart/);
+  assert.match(result.stderr, /seat A-0-0 at 10000 ms: event must occur before show end/);
   assert.equal(readFileSync(output, 'utf8'), previous);
 });
 

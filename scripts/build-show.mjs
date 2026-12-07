@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { colByCol } from '../src/patterns/colByCol.js';
 import { ripple } from '../src/patterns/ripple.js';
 import { rowByRow } from '../src/patterns/rowByRow.js';
+import { eventsFromToggles } from '../src/lib/payloadV2.js';
 import { validatePayload } from './validate-payload.mjs';
 
 const patterns = { ripple, rowByRow, colByCol };
@@ -10,17 +11,36 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const isShowId = value => typeof value === 'string' && value.length > 0 && !/[^a-zA-Z0-9_-]/.test(value);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+// ON transitions closer than this would exceed the 3 flashes/sec cap (docs/safety.md).
+const MIN_ON_GAP_MS = 334;
+
+/** Pair a seat's alternating v2 events into `[on, off]` pulses. */
+function pulsesFrom(events) {
+  const pulses = [];
+  for (let index = 0; index < events.length; index += 2) {
+    pulses.push([events[index].time, events[index + 1].time]);
+  }
+  return pulses;
+}
+
+/**
+ * OR-merge one seat's pulses into normalized v2 events: alternating, starting ON, ending OFF.
+ * A pulse that overlaps or touches the previous one, or starts under MIN_ON_GAP_MS after its ON,
+ * extends it instead of flashing again. ONs are then at least 334 ms apart, so any four span
+ * more than 1000 ms and no second holds more than 3 flashes.
+ */
 function mergePulses(pulses) {
   pulses.sort(([first], [second]) => first - second);
-  const timeline = [];
+  const merged = [];
   for (const [on, off] of pulses) {
-    if (timeline.length && on <= timeline.at(-1)) {
-      timeline[timeline.length - 1] = Math.max(timeline.at(-1), off);
+    const last = merged.at(-1);
+    if (last && (on <= last[1] || on - last[0] < MIN_ON_GAP_MS)) {
+      last[1] = Math.max(last[1], off);
     } else {
-      timeline.push(on, off);
+      merged.push([on, off]);
     }
   }
-  return timeline;
+  return eventsFromToggles(merged.flat());
 }
 
 function buildPayload(plan, venue) {
@@ -34,8 +54,9 @@ function buildPayload(plan, venue) {
   }
 
   const sections = Object.fromEntries(Object.entries(venue.sections).map(([code, { rows, cols }]) =>
-    [code, { rows, cols, cells: {} }],
+    [code, { rows, cols }],
   ));
+  const pulsesBySeat = {};
 
   for (const [index, step] of steps.entries()) {
     try {
@@ -46,22 +67,17 @@ function buildPayload(plan, venue) {
       if (!Number.isSafeInteger(step.offsetMs) || step.offsetMs < 0) {
         throw new Error('offsetMs must be a nonnegative integer');
       }
-      const generated = patterns[step.pattern]({ ...step.params, venue: { ...venue, layout }, startMs: step.offsetMs });
-      for (const [code, { cells }] of Object.entries(generated)) {
-        for (const [cell, pulse] of Object.entries(cells)) {
-          (sections[code].cells[cell] ??= []).push(pulse);
-        }
+      const { seats } = patterns[step.pattern]({ ...step.params, venue: { ...venue, layout }, startMs: step.offsetMs });
+      for (const [code, events] of Object.entries(seats)) {
+        (pulsesBySeat[code] ??= []).push(...pulsesFrom(events));
       }
     } catch (error) {
       throw new Error(`step ${index + 1}: ${error.message}`, { cause: error });
     }
   }
 
-  for (const { cells } of Object.values(sections)) {
-    for (const [cell, pulses] of Object.entries(cells)) cells[cell] = mergePulses(pulses);
-  }
-
-  const payload = { version: 1, showId, startUtc, endUtc, sections };
+  const seats = Object.fromEntries(Object.entries(pulsesBySeat).map(([code, pulses]) => [code, mergePulses(pulses)]));
+  const payload = { version: 2, showId, startUtc, endUtc, sections, seats };
   validatePayload(payload);
   return payload;
 }

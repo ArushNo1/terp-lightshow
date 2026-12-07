@@ -1,3 +1,5 @@
+import { eventsFromToggles, seatcode } from '../lib/payloadV2.js';
+
 // Snake pattern: a lit segment walks one seat per step along a path through the
 // shared grid used by ripple.js, so it crosses section boundaries.
 export const MIN_ON_GAP_MS = 334;
@@ -47,12 +49,13 @@ export function snake({ venue, startMs, durationMs, length, stepMs, path = 'serp
     throw new RangeError('length, stepMs and loops must be positive integers');
   }
 
-  const seats = snakePath(venue, path);
-  const periodMs = seats.length * stepMs;
+  const order = snakePath(venue, path);
+  const periodMs = order.length * stepMs;
   const onMs = length * stepMs;
-  const sections = Object.fromEntries(Object.entries(venue.sections).map(([code, { rows, cols }]) => [code, { rows, cols, cells: {} }]));
+  const sections = Object.fromEntries(Object.entries(venue.sections).map(([code, { rows, cols }]) => [code, { rows, cols }]));
+  const seats = {};
 
-  seats.forEach((seat, index) => {
+  order.forEach((seat, index) => {
     const timeline = [];
     for (let loop = 0; loop < loops; loop += 1) {
       const on = startMs + loop * periodMs + index * stepMs;
@@ -66,12 +69,13 @@ export function snake({ venue, startMs, durationMs, length, stepMs, path = 'serp
       if (timeline.length && on - timeline[timeline.length - 2] < MIN_ON_GAP_MS) {
         throw new RangeError(
           `snake revisits ${seat.section} ${seat.row},${seat.col} ${on - timeline[timeline.length - 2]} ms after its last ON; ` +
-          `each pass takes ${periodMs} ms (${seats.length} seats x ${stepMs} ms) and ON transitions must be at least ${MIN_ON_GAP_MS} ms apart`);
+          `each pass takes ${periodMs} ms (${order.length} seats x ${stepMs} ms) and ON transitions must be at least ${MIN_ON_GAP_MS} ms apart`);
       }
       timeline.push(on, off);
     }
-    if (timeline.length) sections[seat.section].cells[`${seat.row},${seat.col}`] = timeline;
+    if (timeline.length) seats[seatcode(seat.section, seat.row, seat.col)] = eventsFromToggles(timeline);
   });
 
-  return sections;
+  // v2 `{ sections, seats }` body, seats listed in path order.
+  return { sections, seats };
 }

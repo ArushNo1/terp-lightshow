@@ -1,3 +1,5 @@
+import { eventsFromToggles, seatcode } from '../lib/payloadV2.js';
+
 // Offsets place each section's top-left seat on a shared grid.
 export function ripple({ venue, originSection, originRow, originCol, speed, ringWidth, startMs, durationMs }) {
   if (![speed, ringWidth].every(value => Number.isFinite(value) && value > 0)) {
@@ -31,9 +33,10 @@ export function ripple({ venue, originSection, originRow, originCol, speed, ring
   const globalOriginRow = originOffset.row + originRow;
   const globalOriginCol = originOffset.col + originCol;
 
-  return Object.fromEntries(sections.map(([code, { rows, cols }]) => {
+  // v2 `{ sections, seats }` body; seats the ring never reaches get no events.
+  const seats = {};
+  for (const [code, { rows, cols }] of sections) {
     const offset = venue.layout[code];
-    const cells = {};
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
         const distance = Math.hypot(offset.row + row - globalOriginRow, offset.col + col - globalOriginCol);
@@ -41,9 +44,9 @@ export function ripple({ venue, originSection, originRow, originCol, speed, ring
         if (onDelay >= durationMs) continue;
 
         const offDelay = Math.min(durationMs, Math.max(onDelay + 1, Math.ceil((distance + ringWidth) / speed)));
-        cells[`${row},${col}`] = [startMs + onDelay, startMs + offDelay];
+        seats[seatcode(code, row, col)] = eventsFromToggles([startMs + onDelay, startMs + offDelay]);
       }
     }
-    return [code, { rows, cols, cells }];
-  }));
+  }
+  return { sections: Object.fromEntries(sections.map(([code, { rows, cols }]) => [code, { rows, cols }])), seats };
 }

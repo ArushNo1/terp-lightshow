@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { ripple } from '../src/patterns/ripple.js';
+import { toToggles } from './toggles.mjs';
 
 const script = fileURLToPath(new URL('../scripts/validate-fixtures.mjs', import.meta.url));
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));
@@ -43,9 +44,10 @@ test('ripple-small.json matches ripple() with the parameters in docs/fixtures.md
     sections: { A: { rows: 2, cols: 3 }, B: { rows: 2, cols: 3 } },
     layout: { A: { row: 0, col: 0 }, B: { row: 0, col: 3 } },
   };
-  const sections = ripple({
+  const output = ripple({
     venue, originSection: 'A', originRow: 0, originCol: 0,
     speed: 0.002, ringWidth: 1, startMs: 1000, durationMs: 4000,
   });
-  assert.deepEqual(fixture.sections, sections);
+  // The fixture is v1; ripple() now emits v2 seat events, so compare in the toggle form.
+  assert.deepEqual(fixture.sections, toToggles(output));
 });

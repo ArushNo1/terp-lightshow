@@ -25,6 +25,11 @@ export function parseSeatcode(code) {
   return { section: match[1], row: Number(match[2]), col: Number(match[3]) };
 }
 
+/** Turn alternating toggle times `[on, off, on, off, ...]` into explicit `{ time, action }` events. */
+export function eventsFromToggles(times) {
+  return times.map((time, index) => ({ time, action: index % 2 === 0 ? 'on' : 'off' }));
+}
+
 /**
  * Convert a valid v1 payload (cells with implied ON/OFF alternation) to v2 explicit
  * per-seat event lists. Empty v1 timelines are dropped: a missing seat stays OFF in both.
@@ -40,10 +45,7 @@ export function v1ToV2(payload) {
     for (const [cell, timeline] of Object.entries(cells)) {
       if (timeline.length === 0) continue;
       const [row, col] = cell.split(',').map(Number);
-      seats[seatcode(code, row, col)] = timeline.map((time, index) => ({
-        time,
-        action: index % 2 === 0 ? 'on' : 'off',
-      }));
+      seats[seatcode(code, row, col)] = eventsFromToggles(timeline);
     }
   }
   return {
