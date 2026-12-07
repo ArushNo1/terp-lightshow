@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Show simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Show simulator</h1>
+    <p class="note">Laptop preview of a show payload: one dot per seat, lit when that seat's phone would be on. Nothing is sent anywhere.</p>
+    <div class="controls">
+      <label>Payload <input id="file" type="file" accept=".json,application/json"></label>
+      <button id="play" type="button" disabled>Play</button>
+      <input id="scrub" type="range" min="0" max="0" step="10" value="0" disabled aria-label="Show time">
+      <output id="clock">0.00 / 0.00 s</output>
+    </div>
+    <p id="status" role="status"></p>
+    <canvas id="grid" width="900" height="300" aria-label="Seat grid"></canvas>
+  </main>
+  <script type="module" src="sim.js"></script>
+</body>
+</html>
