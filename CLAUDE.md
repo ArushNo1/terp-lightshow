@@ -18,4 +18,5 @@ Tests: `npm ci && npm run lint && npm test` (Node >= 22.12). CI runs the same pl
 
 Gotchas:
 - The fan-facing site and show payloads are static at showtime; FastAPI is only for coordinator-side pattern storage and loading. See DESIGN.md decision #3.
-- Safety cap: max 3 flashes/sec per phone, enforced by the validator (#9) and again on the phone (#26).
+- The only flash check: the validator rejects ON transitions under 334 ms apart. Do not add warnings, consent gates or runtime rate limits.
+- Do not create new markdown files. New rules or invariants go into `scripts/lint.mjs`, tests or CI, not prose.
