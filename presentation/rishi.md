@@ -177,3 +177,8 @@ Update (2026-12-06):
 - Type: audit | integration
 - What: Bound participant check-ins to the explicitly displayed show and reset the participant seat/consent state when the target changes. Ended publications cannot receive new joins. This prevents a selected coordinator draft from receiving a different published show's check-in.
 - Evidence / how measured: npm test passed 134 tests, including 18 coordinator model regressions; lint, payload/fixture validation, static build, and git diff --check passed. Browser verified empty/create flow, automatic return to current-show check-ins, reload persistence, preset cloning, no count carry-over, named publication check-in, new target requiring a fresh join, and mobile ordering (Seat check-ins then Presets). Independent audit completed with all findings resolved; human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: integration
+- What: Added a confirmation-based delete control for the current browser-local show and its check-ins. Other shows, event settings and presets are retained.
+- Evidence / how measured: npm test, coordinator build and git diff --check passed. Cross-model audit and human review pending.

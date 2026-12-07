@@ -56,6 +56,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [modal, setModal] = useState(null);
   const [review, setReview] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   const [failure, setFailure] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
@@ -466,6 +467,10 @@ export default function App() {
                 now={now}
                 navigate={navigate}
                 openShow={openShow}
+                deleteShow={(show) => {
+                  setDeleting(show);
+                  setModal("deleteShow");
+                }}
                 newShow={newShow}
               />
             )}{" "}
@@ -514,6 +519,38 @@ export default function App() {
         {modal === "participant" && (
           <Modal title="Participant flow" onClose={closeModal}>
             <ParticipantPreview state={state} now={now} checkIn={checkIn} />
+          </Modal>
+        )}
+        {modal === "deleteShow" && deleting && (
+          <Modal title="Delete this show?" onClose={closeModal}>
+            <p>Delete {deleting.name} and its check-ins from this browser?</p>
+            <div className="modal-actions">
+              <Button onClick={closeModal}>Cancel</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setState((s) => {
+                    const { [deleting.id]: removed, ...coverageByShow } =
+                      s.coverageByShow || {};
+                    return {
+                      ...s,
+                      shows: s.shows.filter((show) => show.id !== deleting.id),
+                      coverageByShow,
+                      currentShowId:
+                        s.currentShowId === deleting.id
+                          ? null
+                          : s.currentShowId,
+                    };
+                  });
+                  setEditing(createDraft());
+                  setDeleting(null);
+                  setModal(null);
+                  notify("Show deleted from this browser.");
+                }}
+              >
+                Delete show
+              </Button>
+            </div>
           </Modal>
         )}
         {modal === "reset" && (

@@ -1,7 +1,14 @@
 import { Button, Notice, SeatGrid } from "./components.jsx";
 import { getCurrentShow, getShowCoverage } from "./model.js";
 
-export default function Dashboard({ state, now, navigate, openShow, newShow }) {
+export default function Dashboard({
+  state,
+  now,
+  navigate,
+  openShow,
+  newShow,
+  deleteShow,
+}) {
   const show = getCurrentShow(state, now);
   const seats = getShowCoverage(state, show);
   return (
@@ -18,9 +25,12 @@ export default function Dashboard({ state, now, navigate, openShow, newShow }) {
                 Current show: <strong>{show.name}</strong>
               </p>
             </div>
-            <Button onClick={() => openShow(show)}>
-              {show.state === "published" ? "View show" : "Edit show"}
-            </Button>
+            <div className="button-row">
+              <Button onClick={() => deleteShow(show)}>Delete show</Button>
+              <Button onClick={() => openShow(show)}>
+                {show.state === "published" ? "View show" : "Edit show"}
+              </Button>
+            </div>
           </div>
           <div className="panel coverage-panel">
             <div className="current-coverage-count">
