@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule a light show</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./schedule.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Schedule a light show</h1>
+    <p>Enter the start and end in Eastern Time. The downloaded plan includes a downward row sweep at show start.</p>
+    <form id="schedule">
+      <label>Show name <input name="name" required maxlength="80"></label>
+      <label>Start <input type="datetime-local" name="start" required></label>
+      <label>End <input type="datetime-local" name="end" required></label>
+      <button type="submit">Download show plan</button>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>
