@@ -523,6 +523,23 @@ export default function App() {
         )}
         {modal === "deleteShow" && deleting && (
           <Modal title="Delete this show?" onClose={closeModal}>
+            <label className="field">
+              <span>Show to delete</span>
+              <select
+                value={deleting.id}
+                onChange={(e) =>
+                  setDeleting(
+                    state.shows.find((show) => show.id === e.target.value),
+                  )
+                }
+              >
+                {state.shows.map((show) => (
+                  <option key={show.id} value={show.id}>
+                    {show.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p>Delete {deleting.name} and its check-ins from this browser?</p>
             <div className="modal-actions">
               <Button onClick={closeModal}>Cancel</Button>
