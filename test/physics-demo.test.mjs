@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildPayload } from '../lib/compiler/build-show.mjs';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
+import { seatcodes } from '../lib/runtime/seatcode.js';
 import { PHYSICS_DEMO_SEGMENTS, robustness } from '../scripts/demo-robustness.mjs';
 
 const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -13,8 +14,7 @@ test('physics demo plan compiles to a valid payload covering exactly the 20 P se
   const payload = buildPayload(plan, venue);
   validatePayload(payload);
   assert.deepEqual(Object.keys(payload.sections), ['P']);
-  const expected = [];
-  for (let row = 0; row < 4; row += 1) for (let col = 0; col < 5; col += 1) expected.push(`P-${row}-${col}`);
+  const expected = seatcodes({ sections: { P: { rows: 4, cols: 5 } } });
   assert.deepEqual(Object.keys(payload.seats).sort(), expected.sort());
   for (const code of expected) assert.ok(payload.seats[code].length >= 2, `${code} has events`);
   assert.ok(Object.keys(payload.seats).every(code => code.startsWith('P-')));

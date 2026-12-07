@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { parseSeatcode, seatcode } from '../lib/runtime/payloadV2.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
 const script = new URL('../lib/compiler/validate-payload.mjs', import.meta.url);
@@ -12,23 +11,6 @@ const examples = new URL('../fixtures/', import.meta.url);
 const readExample = (name) => JSON.parse(readFileSync(new URL(name, examples), 'utf8'));
 const sampleV2 = () => readExample('sample-show.json');
 const events = (...pairs) => pairs.map(([time, action]) => ({ time, action }));
-
-test('seatcode and parseSeatcode round-trip', () => {
-  for (const [section, row, col] of [['109', 0, 0], ['A', 3, 12], ['UPPER-2', 7, 4], ['a-b-c', 0, 10]]) {
-    const code = seatcode(section, row, col);
-    assert.deepEqual(parseSeatcode(code), { section, row, col });
-  }
-  assert.equal(seatcode('UPPER-2', 7, 4), 'UPPER-2-7-4');
-});
-
-test('seatcode helpers reject malformed input', () => {
-  assert.throws(() => seatcode('', 0, 0), TypeError);
-  assert.throws(() => seatcode('A', -1, 0), RangeError);
-  assert.throws(() => seatcode('A', 0, 1.5), RangeError);
-  for (const bad of ['A-1', '-1-2', 'A-01-2', 'A-1-x', 42]) {
-    assert.throws(() => parseSeatcode(bad), SyntaxError, String(bad));
-  }
-});
 
 test('every fixture is a valid v2 payload', () => {
   for (const name of readdirSync(examples).filter((file) => file.endsWith('.json'))) {

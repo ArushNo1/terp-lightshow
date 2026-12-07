@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { snake, snakePath } from '../lib/patterns/snake.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
+import { seatcode } from '../lib/runtime/seatcode.js';
 
 const tiny = JSON.parse(readFileSync(new URL('../fixtures/tiny.json', import.meta.url), 'utf8'));
 const show = seats => ({ ...tiny, seats });
@@ -60,8 +61,8 @@ test('the snake crosses section boundaries on the shared grid', () => {
     sections: { A: { rows: 2, cols: 2 }, B: { rows: 2, cols: 2 } },
     layout: { A: { row: 0, col: 0 }, B: { row: 0, col: 2 } },
   };
-  const order = snakePath(twoSections).map(({ section, row, col }) => `${section}:${row},${col}`);
-  assert.deepEqual(order, ['A:0,0', 'A:0,1', 'B:0,0', 'B:0,1', 'B:1,1', 'B:1,0', 'A:1,1', 'A:1,0']);
+  const order = snakePath(twoSections).map(({ section, row, col }) => seatcode(section, row, col));
+  assert.deepEqual(order, ['A-0-0', 'A-0-1', 'B-0-0', 'B-0-1', 'B-1-1', 'B-1-0', 'A-1-1', 'A-1-0']);
   assert.throws(() => snakePath({ ...twoSections, layout: { ...twoSections.layout, B: { row: 0, col: 1 } } }), /overlaps/);
 });
 
