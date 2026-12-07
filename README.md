@@ -66,6 +66,11 @@ python3 -m http.server -d _site 8000
 # shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
 npm run publish:show -- <id>
 
+# QR code and printable one-page sheet: writes qr.svg, qr.png and qr-sheet.html
+# to out/qr/ (gitignored). Print qr-sheet.html from a browser or save it as PDF.
+# --show <id> is optional; there is no default URL, pass the deployed site.
+npm run make:qr -- https://<deployed-site-url>/ --show <id>
+
 # Checks (CI runs these on every PR)
 npm run lint && npm test && npm run build:site && npm run validate
 ```
