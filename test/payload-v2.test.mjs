@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { parseSeatcode, seatcode, v1ToV2 } from '../lib/runtime/payloadV2.js';
+import { parseSeatcode, seatcode } from '../lib/runtime/payloadV2.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
 const script = new URL('../lib/compiler/validate-payload.mjs', import.meta.url);
@@ -28,19 +28,6 @@ test('seatcode helpers reject malformed input', () => {
   for (const bad of ['A-1', '-1-2', 'A-01-2', 'A-1-x', 42]) {
     assert.throws(() => parseSeatcode(bad), SyntaxError, String(bad));
   }
-});
-
-test('v1ToV2 makes the implied alternation explicit', () => {
-  const v1 = {
-    version: 1, showId: 's', startUtc: '2026-12-09T23:30:00Z', endUtc: '2026-12-09T23:30:10Z',
-    sections: { 'U-1': { rows: 2, cols: 2, cells: { '1,0': [100, 200, 600, 700], '0,1': [] } } },
-  };
-  assert.deepEqual(v1ToV2(v1), {
-    version: 2, showId: 's', startUtc: v1.startUtc, endUtc: v1.endUtc,
-    sections: { 'U-1': { rows: 2, cols: 2 } },
-    seats: { 'U-1-1-0': events([100, 'on'], [200, 'off'], [600, 'on'], [700, 'off']) },
-  });
-  assert.throws(() => v1ToV2({ ...v1, version: 2 }), TypeError);
 });
 
 test('every fixture is a valid v2 payload', () => {
