@@ -144,3 +144,9 @@ Update (2026-12-07):
 - Why / alternatives weighed: The auto-suggested config used `framework: "vite"` for the frontend, which would build only the coordinator; the real site is assembled by `build-site.sh`, so that build moved into the `site` service with `framework: null`. Vercel passes the original path to a service, so FastAPI keeps its `/api/venues` route with no prefix stripping. The backend read `../shows/venue.json`, outside a `backend/` service root, so the build copies it in instead of duplicating the file in git. No service-to-service bindings: the coordinator calls the API from the browser through the public rewrite, and bindings only resolve in server-side functions.
 - Human vs AI: human chose to make the API public at `/api/*`, keep GitHub Pages as a backup and open the PR; agent wrote the config, backend change and docs. Cross-model audit: pending.
 - Evidence / how measured: `npm run lint` (280 files ok), `npm test` (166 pass, 0 fail), `python -m unittest backend.test_venues` (OK), and `/api/venues` returning 200 when `venue.json` is copied into `backend/`. `vercel dev` and a real Vercel deploy not run.
+
+Update (2026-12-07):
+- Type: pitfall
+- What: Correction to the Vercel services entry above: Vercel rejects `framework: null` in a service, so the `site` service now sets `framework: "vite"`. Its `buildCommand` (`npm run build:site`) and `outputDirectory` (`_site`) override the Vite preset defaults, so the full assembled site is still what gets deployed.
+- Human vs AI: human caught the invalid value; agent applied the fix.
+- Evidence / how measured: PR #119.

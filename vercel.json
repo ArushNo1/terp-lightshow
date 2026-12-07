@@ -3,7 +3,7 @@
   "services": {
     "site": {
       "root": ".",
-      "framework": null,
+      "framework": "vite",
       "buildCommand": "npm run build:site",
       "outputDirectory": "_site"
     },
