@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Show payload v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "showId",
+    "startUtc",
+    "endUtc",
+    "sections",
+    "seats"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startUtc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "endUtc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "sections": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rows",
+          "cols"
+        ],
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cols": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "seats": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^.+-(0|[1-9][0-9]*)-(0|[1-9][0-9]*)$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "description": "Events in strictly increasing time, alternating on/off starting with on and ending off. Runtime validation enforces ordering, alternation, duration, grid bounds and flash rate.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "time",
+            "action"
+          ],
+          "properties": {
+            "time": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "action": {
+              "enum": [
+                "on",
+                "off"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
