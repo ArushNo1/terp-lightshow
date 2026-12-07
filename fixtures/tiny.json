@@ -1,23 +1,20 @@
 {
-  "version": 1,
+  "version": 2,
   "showId": "tiny",
   "startUtc": "2026-12-09T23:30:00Z",
   "endUtc": "2026-12-09T23:30:10Z",
   "sections": {
-    "101": {
-      "rows": 3,
-      "cols": 3,
-      "cells": {
-        "0,0": [1000, 1300],
-        "0,1": [1000, 1300],
-        "0,2": [1000, 1300],
-        "1,0": [2000, 2300],
-        "1,1": [2000, 2300, 5000, 5500],
-        "1,2": [2000, 2300],
-        "2,0": [3000, 3300],
-        "2,1": [3000, 3300],
-        "2,2": [3000, 3300]
-      }
-    }
+    "101": {"rows":3,"cols":3}
+  },
+  "seats": {
+    "101-0-0": [{"time":1000,"action":"on"},{"time":1300,"action":"off"}],
+    "101-0-1": [{"time":1000,"action":"on"},{"time":1300,"action":"off"}],
+    "101-0-2": [{"time":1000,"action":"on"},{"time":1300,"action":"off"}],
+    "101-1-0": [{"time":2000,"action":"on"},{"time":2300,"action":"off"}],
+    "101-1-1": [{"time":2000,"action":"on"},{"time":2300,"action":"off"},{"time":5000,"action":"on"},{"time":5500,"action":"off"}],
+    "101-1-2": [{"time":2000,"action":"on"},{"time":2300,"action":"off"}],
+    "101-2-0": [{"time":3000,"action":"on"},{"time":3300,"action":"off"}],
+    "101-2-1": [{"time":3000,"action":"on"},{"time":3300,"action":"off"}],
+    "101-2-2": [{"time":3000,"action":"on"},{"time":3300,"action":"off"}]
   }
 }

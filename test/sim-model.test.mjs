@@ -14,7 +14,7 @@ test('layout places every seat of every section side by side on one grid', () =>
   assert.deepEqual(layout.sections.map(s => [s.code, s.x, s.y]), [['A', 0, 0], ['B', 3, 0]]);
   const b = layout.seats.find(seat => seat.id === 'B:1,2');
   assert.deepEqual([b.x, b.y], [5, 1]);
-  assert.deepEqual(b.timeline, [3550, 4050]);
+  assert.deepEqual(b.timeline, [{ time: 3550, action: 'on' }, { time: 4050, action: 'off' }]);
 });
 
 test('ripple seats turn on in increasing distance from the origin over time', () => {
@@ -72,8 +72,9 @@ test('a paused clock does not advance', () => {
 });
 
 test('seats with no cell entry stay off and playback stops at the end', () => {
-  const sparse = { ...ripple, sections: { A: { rows: 1, cols: 2, cells: { '0,0': [100, 200] } } } };
-  assert.deepEqual(layoutSeats(sparse).seats.map(seat => [seat.id, seat.timeline]), [['A:0,0', [100, 200]], ['A:0,1', []]]);
+  const sparse = { ...ripple, sections: { A: { rows: 1, cols: 2 } },
+    seats: { 'A-0-0': [{ time: 100, action: 'on' }, { time: 200, action: 'off' }] } };
+  assert.deepEqual(layoutSeats(sparse).seats.map(seat => [seat.id, seat.timeline]), [['A:0,0', [{ time: 100, action: 'on' }, { time: 200, action: 'off' }]], ['A:0,1', []]]);
   assert.deepEqual(seatsOnAt(sparse, 150), ['A:0,0']);
   const sim = createSimulator(load('edge-cases.json'));
   assert.equal(sim.layout.seats.length, 3);

@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 import { colByCol } from '../lib/patterns/colByCol.js';
 
 const on = (time) => ({ time, action: 'on' });
@@ -40,7 +39,7 @@ test('the validator accepts overlapping columns because each seat pulses only on
   assert.ok(seats['A-0-1'][0].time < seats['A-0-0'][1].time);
   for (const events of Object.values(seats)) assert.equal(events.length, 2);
   const path = join(directory, 'column-sweep.json');
-  writeFileSync(path, JSON.stringify({ ...v1ToV2(sample), sections: options.venue.sections, seats }));
+  writeFileSync(path, JSON.stringify({ ...sample, sections: options.venue.sections, seats }));
   const validator = fileURLToPath(new URL('../lib/compiler/validate-payload.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [validator, path], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);

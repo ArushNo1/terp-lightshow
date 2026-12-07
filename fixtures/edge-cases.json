@@ -1,17 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "showId": "edge-cases",
   "startUtc": "2026-12-09T23:30:00Z",
   "endUtc": "2026-12-09T23:30:10Z",
   "sections": {
-    "E": {
-      "rows": 1,
-      "cols": 3,
-      "cells": {
-        "0,0": [],
-        "0,1": [5000, 5200],
-        "0,2": [1000, 1100, 1334, 1434, 1668, 1768, 2002, 2102, 2336, 2436, 2670, 2770]
-      }
-    }
+    "E": {"rows":1,"cols":3}
+  },
+  "seats": {
+    "E-0-1": [{"time":5000,"action":"on"},{"time":5200,"action":"off"}],
+    "E-0-2": [{"time":1000,"action":"on"},{"time":1100,"action":"off"},{"time":1334,"action":"on"},{"time":1434,"action":"off"},{"time":1668,"action":"on"},{"time":1768,"action":"off"},{"time":2002,"action":"on"},{"time":2102,"action":"off"},{"time":2336,"action":"on"},{"time":2436,"action":"off"},{"time":2670,"action":"on"},{"time":2770,"action":"off"}]
   }
 }

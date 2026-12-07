@@ -10,7 +10,7 @@ import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 const script = new URL('../lib/compiler/validate-payload.mjs', import.meta.url);
 const examples = new URL('../fixtures/', import.meta.url);
 const readExample = (name) => JSON.parse(readFileSync(new URL(name, examples), 'utf8'));
-const sampleV2 = () => v1ToV2(readExample('sample-show.json'));
+const sampleV2 = () => readExample('sample-show.json');
 const events = (...pairs) => pairs.map(([time, action]) => ({ time, action }));
 
 test('seatcode and parseSeatcode round-trip', () => {
@@ -43,15 +43,15 @@ test('v1ToV2 makes the implied alternation explicit', () => {
   assert.throws(() => v1ToV2({ ...v1, version: 2 }), TypeError);
 });
 
-test('every v1 example passes as v1 and converted to v2', () => {
+test('every fixture is a valid v2 payload', () => {
   for (const name of readdirSync(examples).filter((file) => file.endsWith('.json'))) {
-    const v1 = readExample(name);
-    assert.doesNotThrow(() => validatePayload(v1), name);
-    assert.doesNotThrow(() => validatePayload(v1ToV2(v1)), `${name} as v2`);
+    const fixture = readExample(name);
+    assert.equal(fixture.version, 2, name);
+    assert.doesNotThrow(() => validatePayload(fixture), name);
   }
 });
 
-test('CLI accepts v1ToV2(sample-show.json)', (context) => {
+test('CLI accepts sample-show.json', (context) => {
   const directory = mkdtempSync(join(tmpdir(), 'terp-payload-v2-'));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'sample-v2.json');

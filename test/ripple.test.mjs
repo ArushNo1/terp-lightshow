@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 import { ripple } from '../lib/patterns/ripple.js';
 
@@ -37,7 +36,7 @@ test('output validates as a v2 payload and each reached seat flashes only once',
   const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-show.json', import.meta.url), 'utf8'));
   // The generator supplies seats only; show timestamps come from the sample.
   const seats = ripple(options);
-  validatePayload({ ...v1ToV2(sample), sections: venue.sections, seats });
+  validatePayload({ ...sample, sections: venue.sections, seats });
 
   for (const events of Object.values(seats)) {
     assert.equal(events.length, 2);

@@ -1,6 +1,7 @@
 // Pure simulator model: no DOM. Lays out every seat on a shared grid and drives one
 // createPlayback instance per seat from a fake clock, so play, pause and scrub are deterministic.
 import { createPlayback } from '../../lib/runtime/playback.js';
+import { getTimeline } from '../../lib/runtime/timeline.js';
 
 export const STEP_MS = 10; // Matches the engine's real tick interval.
 
@@ -13,13 +14,12 @@ export function layoutSeats(payload) {
   const sections = [], seats = [];
   let x = 0, height = 0;
   for (const [code, section] of Object.entries(payload.sections)) {
-    const { rows, cols, cells = {} } = section;
+    const { rows, cols } = section;
     sections.push({ code, x, y: 0, rows, cols });
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const key = `${row},${col}`;
-        seats.push({ id: `${code}:${key}`, section: code, row, col, x: x + col, y: row,
-          timeline: cells[key] ?? [] });
+        seats.push({ id: `${code}:${row},${col}`, section: code, row, col, x: x + col, y: row,
+          timeline: getTimeline(payload, { section: code, row, col }) });
       }
     }
     x += cols;
@@ -63,7 +63,7 @@ export function createSimulator(payload) {
     clock.set(target);
     players = layout.seats.map(seat => {
       const player = createPlayback({
-        startUtc: payload.startUtc, endUtc: payload.endUtc, timeline: seat.timeline,
+        startUtc: payload.startUtc, endUtc: payload.endUtc, events: seat.timeline,
         clock,
         setTorch: value => { if (value) on.add(seat.id); else on.delete(seat.id); }
       });

@@ -1,5 +1,7 @@
 import { createPlaybackClock } from '../../lib/runtime/playbackClock.js';
 import { createPlayback } from '../../lib/runtime/playback.js';
+import { getTimeline } from '../../lib/runtime/timeline.js';
+import { parseSeatcode } from '../../lib/runtime/payloadV2.js';
 import { createTorch } from '../../lib/runtime/torch.js';
 import { createLight } from '../../lib/runtime/light.js';
 import { createScreenFlash } from '../../lib/runtime/screenFlash.js';
@@ -13,8 +15,8 @@ let selection, player, generation = 0, loading = false, ready = false, finishTim
 const status = text => { $('status').textContent = text; };
 function renderPlan() {
   $('plan').textContent = !selection ? 'Load show to see the pulse timing.' : $('testNow').checked
-    ? 'After Start: ' + selection.timeline.filter((_, i) => i % 2 === 0).map((t, i) =>
-        `pulse ${i + 1} at ${(1 + t / 1000).toFixed(1)} s for ${(selection.timeline[i * 2 + 1] - t)} ms`).join('; ')
+    ? 'After Start: ' + selection.events.filter((_, i) => i % 2 === 0).map(({ time }, i) =>
+        `pulse ${i + 1} at ${(1 + time / 1000).toFixed(1)} s for ${(selection.events[i * 2 + 1].time - time)} ms`).join('; ')
     : `Scheduled UTC start: ${selection.startUtc}.`;
 }
 function render() { renderPlan(); $('start').textContent = $('testNow').checked ? 'Start test now' : 'Play scheduled show'; $('start').disabled = !selection || !ready || !light.isSupported() || !!player; }
@@ -24,22 +26,23 @@ function stop() {
   void light.stop(); status('Stopped; camera released.'); render();
 }
 function validate(show) {
-  if (!show || typeof show !== 'object' || Object.keys(show).length !== 5) throw new Error('Invalid show payload.');
+  if (!show || typeof show !== 'object' || Object.keys(show).length !== 6) throw new Error('Invalid show payload.');
   const start = Date.parse(show.startUtc), end = Date.parse(show.endUtc);
-  if (show.version !== 1 || typeof show.showId !== 'string' || !show.showId ||
+  if (show.version !== 2 || typeof show.showId !== 'string' || !show.showId ||
       !Number.isFinite(start) || !Number.isFinite(end) || end <= start ||
       typeof show.startUtc !== 'string' || typeof show.endUtc !== 'string' || !show.startUtc.endsWith('Z') || !show.endUtc.endsWith('Z') || !show.sections || typeof show.sections !== 'object' || !Object.keys(show.sections).length || Array.isArray(show.sections))
     throw new Error('Invalid show metadata.');
   for (const [code, section] of Object.entries(show.sections)) {
-    if (!code || !section || typeof section !== 'object' || Object.keys(section).length !== 3 ||
-        !Number.isInteger(section.rows) || section.rows < 1 || !Number.isInteger(section.cols) || section.cols < 1 ||
-        !section.cells || typeof section.cells !== 'object' || Array.isArray(section.cells)) throw new Error('Invalid section.');
-    for (const [key, timeline] of Object.entries(section.cells)) {
-      if (!/^(0|[1-9]\d*),(0|[1-9]\d*)$/.test(key)) throw new Error('Invalid seat key.');
-      const [r,c] = key.split(',').map(Number);
-      if (r >= section.rows || c >= section.cols || !Array.isArray(timeline)) throw new Error('Invalid cell.');
-      createPlayback({ startUtc: show.startUtc, endUtc: show.endUtc, timeline, setTorch() {} });
-    }
+    if (!code || !section || typeof section !== 'object' || Object.keys(section).length !== 2 ||
+        !Number.isInteger(section.rows) || section.rows < 1 || !Number.isInteger(section.cols) || section.cols < 1) throw new Error('Invalid section.');
+  }
+  if (!show.seats || typeof show.seats !== 'object' || Array.isArray(show.seats)) throw new Error('Invalid seats.');
+  for (const [key, events] of Object.entries(show.seats)) {
+    let seat;
+    try { seat = parseSeatcode(key); } catch { throw new Error('Invalid seat key.'); }
+    const section = Object.hasOwn(show.sections, seat.section) ? show.sections[seat.section] : undefined;
+    if (!section || seat.row >= section.rows || seat.col >= section.cols || !Array.isArray(events)) throw new Error('Invalid cell.');
+    createPlayback({ startUtc: show.startUtc, endUtc: show.endUtc, events, setTorch() {} });
   }
 }
 $('load').onclick = async () => {
@@ -59,9 +62,9 @@ $('load').onclick = async () => {
         !Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0 || row >= section.rows || col >= section.cols)
       throw new Error('Show ID or seat selection is invalid.');
     if (token !== generation) return;
-    selection = { startUtc: show.startUtc, endUtc: show.endUtc, timeline: section.cells[`${row},${col}`] || [] };
+    selection = { startUtc: show.startUtc, endUtc: show.endUtc, events: getTimeline(show, { section: sectionCode, row, col }) };
     status($('testNow').checked
-      ? `Loaded ${show.showId}: ${selection.timeline.length / 2} pulses, ${Date.parse(selection.endUtc) - Date.parse(selection.startUtc)} ms duration. Start test begins in 1 second; sample dates are ignored.`
+      ? `Loaded ${show.showId}: ${selection.events.length / 2} pulses, ${Date.parse(selection.endUtc) - Date.parse(selection.startUtc)} ms duration. Start test begins in 1 second; sample dates are ignored.`
       : `Loaded ${show.showId}; starts ${show.startUtc}.`);
   } catch (error) { if (token === generation) status(error.message); }
   finally { if (token === generation) loading = false; render(); }

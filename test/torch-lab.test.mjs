@@ -6,6 +6,8 @@ import { createLight } from '../lib/runtime/light.js';
 import { createScreenFlash } from '../lib/runtime/screenFlash.js';
 import { createTorch } from '../lib/runtime/torch.js';
 import { createPlayback as realPlayback } from '../lib/runtime/playback.js';
+import { getTimeline } from '../lib/runtime/timeline.js';
+import { parseSeatcode } from '../lib/runtime/payloadV2.js';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../apps/phone/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../fixtures/tiny.json',import.meta.url)));
@@ -24,6 +26,7 @@ function harness(real = false, clockOptions = { useTimeOffset: false }) {
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window });
  context.createPlaybackClock = () => createPlaybackClock(clockOptions);
  context.createScreenFlash = options => createScreenFlash({...options,document,window:context.window});
+ context.getTimeline = getTimeline; context.parseSeatcode = parseSeatcode;
  context.createLight = options => createLight(options);
  vm.runInNewContext(source,context);
  const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){},removeEventListener(){}};};
@@ -85,7 +88,7 @@ test('test-now mode rebases expired sample dates and preserves the seat timeline
  const correctedNow = Date.parse(fixture.startUtc) - 1000 + 20000;
  assert.equal(Date.parse(options.startUtc), correctedNow + 1000);
  assert.equal(Date.parse(options.endUtc) - Date.parse(options.startUtc), Date.parse(fixture.endUtc) - Date.parse(fixture.startUtc));
- assert.equal(JSON.stringify(options.timeline), JSON.stringify(fixture.sections['101'].cells['1,1']));
+ assert.equal(JSON.stringify(options.events), JSON.stringify(fixture.seats['101-1-1']));
  assert.equal(device.stopped, false);
  assert.match(h.el('status').textContent, /Test playback starts/);
  await options.setTorch(true); await options.setTorch(false);

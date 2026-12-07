@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 import { rowByRow } from '../lib/patterns/rowByRow.js';
 
 const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-show.json', import.meta.url), 'utf8'));
@@ -45,7 +44,7 @@ test('the generated payload passes validation even when different rows overlap',
   }
   for (const events of Object.values(seats)) assert.equal(events.length, 2);
   const path = join(directory, 'row-sweep.json');
-  writeFileSync(path, JSON.stringify({ ...v1ToV2(sample), seats }));
+  writeFileSync(path, JSON.stringify({ ...sample, seats }));
   const validator = fileURLToPath(new URL('../lib/compiler/validate-payload.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [validator, path], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);

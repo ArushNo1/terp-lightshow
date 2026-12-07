@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { ripple } from '../lib/patterns/ripple.js';
-import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 
 const script = fileURLToPath(new URL('../lib/compiler/validate-fixtures.mjs', import.meta.url));
 const examples = fileURLToPath(new URL('../fixtures/', import.meta.url));
@@ -28,12 +27,12 @@ test('exits nonzero and names the broken fixture', (context) => {
   context.after(() => rmSync(dir, { recursive: true, force: true }));
   copyFileSync(join(examples, 'tiny.json'), join(dir, 'tiny.json'));
   const broken = JSON.parse(readFileSync(join(examples, 'tiny.json'), 'utf8'));
-  broken.sections['101'].cells['0,0'] = [1000];
+  broken.seats['101-0-0'] = [{ time: 1000, action: 'on' }];
   writeFileSync(join(dir, 'broken.json'), JSON.stringify(broken));
 
   const result = run(dir);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /broken\.json: section 101, cell 0,0 at 1000 ms: timeline must end OFF/);
+  assert.match(result.stderr, /broken\.json: seat 101-0-0 at 1000 ms: last action must be off/);
   assert.match(result.stderr, /FAILED 1 of 2 fixtures/);
   assert.doesNotMatch(result.stderr, /tiny\.json/);
 });
@@ -48,6 +47,5 @@ test('ripple-small.json matches ripple() with its generating parameters', () => 
     venue, originSection: 'A', originRow: 0, originCol: 0,
     speed: 0.002, ringWidth: 1, startMs: 1000, durationMs: 4000,
   });
-  // The checked-in fixture is still v1 until the fixture migration (#80, 4/5 and 5/5).
-  assert.deepEqual(v1ToV2(fixture).seats, seats);
+  assert.deepEqual(fixture.seats, seats);
 });
