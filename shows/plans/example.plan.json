@@ -8,7 +8,8 @@
     "C": { "row": 10, "col": 58 },
     "D": { "row": 22, "col": 18 },
     "E": { "row": 22, "col": 38 },
-    "F": { "row": 10, "col": 0 }
+    "F": { "row": 10, "col": 0 },
+    "P": { "row": 0, "col": 0 }
   },
   "steps": [
     { "pattern": "rowByRow", "offsetMs": 0, "params": { "direction": "down", "stepMs": 50, "onMs": 100 } },
