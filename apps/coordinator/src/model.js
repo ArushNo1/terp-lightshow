@@ -302,10 +302,8 @@ export function validateShow(show, event, shows, now = Date.now(), original) {
     errors.push("Choose a pattern.");
   if (!["torch", "screenColor"].includes(show.output))
     errors.push("Choose one output type.");
-  if (!Number.isFinite(show.stepMs) || show.stepMs < 334)
-    errors.push(
-      "Step interval must be at least 334 ms to respect the flash limit.",
-    );
+  if (!Number.isFinite(show.stepMs) || show.stepMs < 1)
+    errors.push("Step interval must be a positive number of milliseconds.");
   if (
     !Number.isFinite(show.pulseMs) ||
     show.pulseMs < 1 ||
@@ -313,13 +311,6 @@ export function validateShow(show, event, shows, now = Date.now(), original) {
   )
     errors.push(
       "Pulse duration must be positive and no longer than the step interval.",
-    );
-  if (
-    show.output === "screenColor" &&
-    (show.pulseMs < 334 || show.stepMs - show.pulseMs < 334)
-  )
-    errors.push(
-      "Screen color needs at least 334 ms on and 334 ms dark between visible changes.",
     );
   if (show.output === "screenColor" && !/^#[\da-f]{6}$/i.test(show.color))
     errors.push("Choose a valid screen color.");
@@ -350,7 +341,7 @@ export function seatLit(show, index, elapsed) {
     position = row * COLS + (row % 2 ? COLS - 1 - col : col);
     if (show.direction === "Reverse") position = length - 1 - position;
   }
-  const step = Math.max(334, show.stepMs || 600);
+  const step = Math.max(1, show.stepMs || 600);
   const phase =
     elapsed % ((length + (show.pattern === "snake" ? show.segment : 1)) * step);
   const time = phase - position * step;

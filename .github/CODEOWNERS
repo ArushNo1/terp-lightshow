@@ -1,7 +1,7 @@
 # Review is requested only for critical paths. Everything else needs no code owner.
 # See docs/DESIGN.md "Team" for subsystem ownership.
 
-# Source of truth, payload contract and safety rules
+# Source of truth and payload contract
 /docs/DESIGN.md         @ArushNo1
 /schema/                @ArushNo1
 /lib/runtime/playback.js    @ArushNo1
