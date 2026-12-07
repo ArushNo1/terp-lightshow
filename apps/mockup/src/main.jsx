@@ -1,158 +1,135 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-const sections = [
-  { name: 'Section 1', points: '35,25 125,25 160,110 100,145 35,100' },
-  { name: 'Section 2', points: '140,25 260,25 260,100 165,100' },
-  { name: 'Section 3', points: '275,25 365,25 365,100 300,145 240,110' },
-  { name: 'Section 4', points: '35,115 100,155 100,225 35,225' },
-  { name: 'Section 5', points: '35,240 100,240 100,310 35,310' },
-  { name: 'Section 6', points: '35,325 100,325 125,385 35,405' },
-  { name: 'Section 7', points: '365,115 300,155 300,225 365,225' },
-  { name: 'Section 8', points: '365,240 300,240 300,310 365,310' },
-  { name: 'Section 9', points: '365,325 300,325 275,385 365,405' },
-  { name: 'Student section', points: '135,390 265,390 275,440 125,440' },
-];
+function seatLabel(row, col) {
+  return `Row ${row + 1}, seat ${col + 1}`;
+}
 
-function App() {
-  const [page, setPage] = useState('welcome');
-  const [section, setSection] = useState('');
-  const [seat, setSeat] = useState('');
-  const [spot, setSpot] = useState(null);
-  const hasSeat = Boolean(seat.trim() || spot);
-
-  function selectSection(name) {
-    if (name !== section) {
-      setSeat('');
-      setSpot(null);
-    }
-    setSection(name);
-    setPage('seat');
-  }
-
-  function selectSpot(event) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    setSpot({
-      x: (event.clientX - bounds.left) / bounds.width * 100,
-      y: (event.clientY - bounds.top) / bounds.height * 100,
-    });
-    setSeat('');
-  }
-
-  function submitSeat(event) {
-    event.preventDefault();
-    if (hasSeat) setPage('show');
-  }
-
+function SeatChart({ section, seat, onSelect }) {
   return (
-    <div className="app">
-      <header className="header">
-        <span>Terrapin Light Show</span>
-        <span className="logo" aria-label="Turtle">🐢</span>
-      </header>
-      {page === 'welcome' && (
-        <main className="welcome">
-          <div>
-            <h1>Hey Terrapin!</h1>
-            <p>Preview the fan experience for the Terrapin Light Show.</p>
-            <p>Enter your seat number or select your approximate location on the seating chart.</p>
-          </div>
-          <button className="large-button" onClick={() => setPage('stadium')}>
-            Select seat <span>→</span>
-          </button>
-        </main>
-      )}
-      {page === 'stadium' && (
-        <main className="map-page">
-          <h1>Choose your section</h1>
-          <p className="page-description">Tap the area where you’re sitting.</p>
-          <svg className="stadium-map" viewBox="0 0 400 460" aria-label="Choose a stadium section">
-            <rect x="5" y="5" width="390" height="450" fill="white" stroke="black" strokeWidth="2" />
-            <rect x="112" y="115" width="176" height="255" rx="22" fill="white" stroke="black" strokeWidth="2" />
-            {sections.map(({ name, points }) => (
-              <g
-                key={name}
-                role="button"
-                tabIndex={0}
-                aria-label={name}
-                onClick={() => selectSection(name)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    selectSection(name);
-                  }
-                }}
+    <div className="chart" role="group" aria-label="Seating chart">
+      <p className="screen">Front of room</p>
+      <div className="rows">
+        {Array.from({ length: section.rows }, (_, row) => (
+          <div className="row" key={row}>
+            <span className="row-label" aria-hidden="true">{row + 1}</span>
+            {Array.from({ length: section.cols }, (_, col) => (
+              <button
+                className="seat"
+                key={col}
+                aria-label={seatLabel(row, col)}
+                aria-pressed={seat?.row === row && seat?.col === col}
+                onClick={() => onSelect({ row, col })}
               >
-                <polygon className="section" points={points} />
-                {name === 'Student section' && (
-                  <text x="200" y="410" textAnchor="middle">
-                    <tspan x="200">Student</tspan><tspan x="200" dy="17">section</tspan>
-                  </text>
-                )}
-              </g>
+                {col + 1}
+              </button>
             ))}
-          </svg>
-          <button className="back-button" onClick={() => setPage('welcome')}>Back</button>
-        </main>
-      )}
-      {page === 'seat' && (
-        <main className="seat-page">
-          <p className="instruction">Use seat number or click on approximate location within section.</p>
-          <form className="seat-form" id="seat-form" onSubmit={submitSeat}>
-            <label htmlFor="seat">Seat number <small>* found on back of your seat.</small></label>
-            <div className="seat-form-row">
-              <input
-                id="seat"
-                value={seat}
-                onChange={(event) => {
-                  setSeat(event.target.value);
-                  setSpot(null);
-                }}
-              />
-              <button type="submit" disabled={!hasSeat}>Choose!</button>
-            </div>
-          </form>
-          <div className="divider" />
-          <div className="section-label">{section} <span>· Tap where you’re sitting</span></div>
-          <div
-            className="seat-map"
-            role="button"
-            tabIndex={0}
-            aria-label="Select an approximate location in the section; press Enter to select the center"
-            onClick={selectSpot}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setSpot({ x: 50, y: 50 });
-                setSeat('');
-              }
-            }}
-          >
-            <div className="seat-blocks">{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div>
-            <div className="seat-rows">{Array.from({ length: 5 }, (_, i) => <span key={i} />)}</div>
-            {spot && <span className="seat-marker" style={{ left: `${spot.x}%`, top: `${spot.y}%` }} />}
           </div>
-          <div className="seat-actions">
-            <button className="back-button" onClick={() => setPage('stadium')}>Back</button>
-            <button className="choose-button" type="submit" form="seat-form" disabled={!hasSeat}>Choose!</button>
-          </div>
-        </main>
-      )}
-      {page === 'show' && (
-        <main className="show-page">
-          <div className="notification">Notification banner</div>
-          <div className="show-panels"><div>Live Chat</div><div>Sponsors!</div></div>
-          <p className="show-heading">Activate current show.</p>
-          <button className="show-button" disabled>UMD Flag</button>
-          <p className="show-heading">USE TO DISTRACT!</p>
-          <button className="show-button" disabled>Flashlight Distraction</button>
-          <p className="preview-note">Show controls are not connected yet.</p>
-          <button className="back-button" onClick={() => setPage('seat')}>Back</button>
-        </main>
-      )}
+        ))}
+      </div>
     </div>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+function App({ game }) {
+  const [page, setPage] = useState('section');
+  const [section, setSection] = useState(null);
+  const [seat, setSeat] = useState(null);
+  const heading = useRef(null);
+
+  useEffect(() => {
+    heading.current.focus();
+  }, [page]);
+
+  function selectSection(nextSection) {
+    if (nextSection.id !== section?.id) setSeat(null);
+    setSection(nextSection);
+  }
+
+  return (
+    <>
+      <Header />
+      <main>
+        <p className="context">{game.name}</p>
+        {page === 'section' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>Choose your section</h1>
+            <p className="description">Select the section where you’re sitting.</p>
+            <div className="section-list" role="group" aria-label="Venue sections">
+              {game.venue.sections.map((option) => (
+                <button
+                  className="section"
+                  key={option.id}
+                  aria-pressed={section?.id === option.id}
+                  onClick={() => selectSection(option)}
+                >
+                  {option.name}
+                </button>
+              ))}
+            </div>
+            <div className="actions">
+              <button className="primary" disabled={!section} onClick={() => setPage('seat')}>
+                Continue
+              </button>
+            </div>
+          </>
+        )}
+        {page === 'seat' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>Choose your seat</h1>
+            <p className="description">{section.name}</p>
+            <SeatChart section={section} seat={seat} onSelect={setSeat} />
+            <p className="selection" aria-live="polite">
+              {seat ? seatLabel(seat.row, seat.col) : 'Tap a seat to select it.'}
+            </p>
+            <div className="actions">
+              <button onClick={() => setPage('section')}>Back</button>
+              <button className="primary" disabled={!seat} onClick={() => setPage('confirmed')}>
+                Choose
+              </button>
+            </div>
+          </>
+        )}
+        {page === 'confirmed' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>Seat confirmed</h1>
+            <p className="description">{section.name}</p>
+            <p className="confirmation">{seatLabel(seat.row, seat.col)}</p>
+            <button onClick={() => setPage('seat')}>Change seat</button>
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+function Header() {
+  return <header className="header">Terrapin Light Show</header>;
+}
+
+const root = createRoot(document.getElementById('root'));
+
+async function loadGame() {
+  root.render(<><Header /><main><p role="status">Loading game…</p></main></>);
+
+  try {
+    const response = await fetch('./game.json');
+    if (!response.ok) throw new Error('Game request failed');
+    const game = await response.json();
+    root.render(<App game={game} />);
+  } catch {
+    root.render(
+      <>
+        <Header />
+        <main>
+          <h1>Game unavailable</h1>
+          <p className="description">The game could not be loaded.</p>
+          <button onClick={loadGame}>Try again</button>
+        </main>
+      </>,
+    );
+  }
+}
+
+loadGame();

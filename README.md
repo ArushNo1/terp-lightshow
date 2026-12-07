@@ -59,7 +59,7 @@ python3 -m venv .venv
 # Whole static site at http://localhost:8000/
 npm run build:site
 python3 -m http.server -d _site 8000
-#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/  /apps/mockup/
+#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/  /app/mockup/
 
 # Publish a show: download a plan from /apps/plan-editor/, save it as
 # shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
@@ -75,7 +75,7 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 
 Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. There are no env vars.
 
-The fan mockup at `/apps/mockup/` previews section and seat selection with sample data and disabled show controls. It shares the Vercel origin with `/api/*`. Vercel redirects `/apps/mockup` to `/apps/mockup/` so relative asset URLs resolve in the app directory.
+The index’s Phone link opens `/app/mockup/`. The mockup loads the full classroom demo from `apps/mockup/public/game.json`, then lets the fan choose a section and confirm a seat. The fixture includes the game’s UTC times, venue sections, and scheduled shows. The previous `/apps/mockup/` URL also serves the mockup.
 
 ## How we work
 

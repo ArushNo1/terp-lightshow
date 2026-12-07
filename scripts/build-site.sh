@@ -15,11 +15,12 @@ npm run build:mockup
 OUT=_site
 
 rm -rf "$OUT"
-mkdir -p "$OUT"
+mkdir -p "$OUT/app"
 cp -R apps lib shows fixtures docs "$OUT/"
 rm -rf "$OUT/docs/archive" "$OUT/apps/coordinator" "$OUT/apps/mockup"
 cp -R build/coordinator build/mockup "$OUT/apps/"
-sed -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' -e 's#href="\.\./lib/#href="lib/#g' apps/index.html > "$OUT/index.html"
+cp -R build/mockup "$OUT/app/"
+sed -e 's#href="\.\./app/#href="app/#g' -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' -e 's#href="\.\./lib/#href="lib/#g' apps/index.html > "$OUT/index.html"
 
 node -e '
 const fs = require("fs");

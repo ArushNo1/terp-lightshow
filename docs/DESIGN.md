@@ -98,7 +98,7 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 ## Fan flow (user side)
 
-The static fan mockup at `/apps/mockup/` previews stadium section and seat selection with sample data. Its show controls are disabled. The Vercel site serves it on the same origin as `/api/*` for future integration.
+The static fan mockup at `/app/mockup/` loads a whole mock game in one request. A game contains a name, UTC start and end times, a venue with named section grids, and show payloads ordered by start time. The classroom fixture has one section. Selecting it opens a grid of individual seats, and choosing a seat confirms its row and column in the browser.
 
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
