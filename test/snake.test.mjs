@@ -30,7 +30,7 @@ function headPositions(sections, { startMs, stepMs }, steps) {
   return heads;
 }
 
-function assertFlashCap(sections) {
+function assertOnGap(sections) {
   for (const { cells } of Object.values(sections)) {
     for (const timeline of Object.values(cells)) {
       for (let index = 2; index < timeline.length; index += 2) {
@@ -68,20 +68,21 @@ test('the snake crosses section boundaries on the shared grid', () => {
   assert.throws(() => snakePath({ ...twoSections, layout: { ...twoSections.layout, B: { row: 0, col: 1 } } }), /overlaps/);
 });
 
-test('a looping snake keeps every seat within 3 flashes per second', () => {
+test('a looping snake keeps ON transitions at least 334 ms apart per seat', () => {
   const looping = { ...options, stepMs: 40, loops: 3 };
   const sections = snake(looping);
   assert.deepEqual(sections['101'].cells['0,0'], [1000, 1080, 1360, 1440, 1720, 1800]);
   assert.deepEqual(headPositions(sections, looping, 27).slice(9, 12), SERPENTINE_TINY.slice(0, 3));
-  assertFlashCap(sections);
+  assertOnGap(sections);
   validatePayload({ ...tiny, sections });
 });
 
-test('a loop that revisits a seat within 334 ms is rejected', () => {
+test('a loop that revisits a seat within 334 ms fails payload validation', () => {
   // 9 seats x 30 ms = 270 ms between passes.
-  assert.throws(() => snake({ ...options, stepMs: 30, loops: 2 }), /270 ms after its last ON.*334 ms/);
+  const sections = snake({ ...options, stepMs: 30, loops: 2 });
+  assert.throws(() => validatePayload({ ...tiny, sections }), /ON transitions must be at least 334 ms apart/);
   // One pass never revisits a seat, so a fast single pass is fine.
-  assertFlashCap(snake({ ...options, stepMs: 30 }));
+  assertOnGap(snake({ ...options, stepMs: 30 }));
 });
 
 test('a snake as long as the path merges passes into one steady pulse', () => {

@@ -10,7 +10,6 @@ export default function ParticipantPreview({
   standalone = false,
 }) {
   const [seat, setSeat] = useState(null);
-  const [consent, setConsent] = useState(false);
   const [joinedShowId, setJoinedShowId] = useState(null);
   const [stopped, setStopped] = useState(false);
   const upcoming = state.shows
@@ -24,7 +23,6 @@ export default function ParticipantPreview({
   useEffect(() => {
     setJoinedShowId(null);
     setSeat(null);
-    setConsent(false);
     setStopped(false);
   }, [targetId]);
   const label =
@@ -64,24 +62,11 @@ export default function ParticipantPreview({
           <div className="selected-seat">
             Your seat <strong>{label}</strong>
           </div>
-          <label className="consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            <span>
-              <strong>Photosensitivity warning</strong> This show uses flashing
-              lights, which may trigger seizures or cause discomfort. I
-              understand the risk and choose to participate.
-            </span>
-          </label>
           <Button
             variant="primary"
             disabled={
               !targetShow ||
               seat === null ||
-              !consent ||
               state.event.state !== "active"
             }
             onClick={() => {
@@ -173,7 +158,6 @@ export default function ParticipantPreview({
             onClick={() => {
               setJoinedShowId(null);
               setStopped(false);
-              setConsent(false);
               setSeat(null);
             }}
           >

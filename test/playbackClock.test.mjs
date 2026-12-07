@@ -2,13 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlaybackClock } from '../lib/runtime/playbackClock.js';
 import { createPlayback } from '../lib/runtime/playback.js';
-import { createFlashGuard } from '../lib/runtime/safety.js';
 
 function run(clockOffset) {
   let now = 0, id = 0;
   const jobs = new Map(), events = [];
   const player = createPlayback({ startUtc: new Date(5000).toISOString(), endUtc: new Date(7000).toISOString(),
-    timeline: [0, 200, 1000, 1200], clockOffset, safety: { accepted: true }, flashGuard: createFlashGuard(),
+    timeline: [0, 200, 1000, 1200], clockOffset,
     clock: { wall: () => 0, now: () => now, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) },
     setTorch: on => events.push([now, on]) });
   player.start();

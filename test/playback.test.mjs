@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFlashGuard } from '../lib/runtime/safety.js';
 import { createPlayback } from '../lib/runtime/playback.js';
 function setup(initial = 0, torch, options = {}) {
   let now = initial, wall = initial, id = 0;
   const jobs = new Map(), events = [];
   const clock = { now: () => now, wall: () => wall, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) };
   const player = createPlayback({ startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
-    timeline: [0, 100, 500, 600], safety: { accepted: true }, flashGuard: createFlashGuard(), ...options, clock, setTorch: torch || (on => events.push([now, on])) });
+    timeline: [0, 100, 500, 600], ...options, clock, setTorch: torch || (on => events.push([now, on])) });
   const advance = target => { while (now < target) { now = Math.min(now + 10, target); const batch = [...jobs.values()]; jobs.clear(); batch.forEach(fn => fn()); } };
   return { player, events, advance, jobs, jumpWall: value => { wall = value; } };
 }
@@ -37,7 +36,6 @@ test('malformed timeline rejected', () => {
 test('failed device commands do not recurse when error handler stops playback', () => {
   let player, calls=0, errors=0;
   player=createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),timeline:[],
-    safety: { accepted: true },
     setTorch(){calls++;throw new Error('device failed');},onError(){errors++;player.stop();}});
   player.start(); assert.equal(calls,2); assert.equal(errors,2);
 });
@@ -55,60 +53,13 @@ test('clock correction anchors absolute timing between scheduler ticks', () => {
   assert.equal(session.jobs.size, 0);
 });
 
-test('late start cannot compress two ON commands within the flash cap', () => {
-  const session = setup(1390, undefined, { timeline: [0, 400, 500, 800] });
-  session.player.start();
-  session.advance(1800);
-  assert.deepEqual(session.events, [[1390, true], [1400, false], [1730, true], [1800, false]]);
-  session.player.stop();
-});
-
-
-test('10 flashes per second are clamped to at most 3 in every rolling second', () => {
-  const timeline = Array.from({ length: 60 }, (_, i) => i * 50);
-  const s = setup(0, undefined, { timeline });
-  s.player.start(); s.advance(4100);
-  const ons = s.events.filter(([, on]) => on).map(([at]) => at);
-  assert.ok(ons.length > 0 && ons.length < 30);
-  for (const at of ons) assert.ok(ons.filter(t => t >= at && t < at + 1000).length <= 3);
-  for (let i = 1; i < ons.length; i++) assert.ok(ons[i] - ons[i - 1] >= 334);
-  assert.equal(s.events.at(-1)[1], false);
-});
-
-test('warning blocks output and scheduling until accepted', () => {
-  const safety = { accepted: false };
-  const s = setup(1000, undefined, { safety });
-  assert.throws(() => s.player.start(), /warning/);
-  assert.deepEqual(s.events, []); assert.equal(s.jobs.size, 0);
-  safety.accepted = true; s.player.start(); assert.deepEqual(s.events, [[1000, true]]);
-});
-
-test('shared guard preserves cooldown across playback instances', () => {
-  const flashGuard = createFlashGuard();
-  const first = setup(1000, undefined, { flashGuard });
-  first.player.start(); first.player.stop();
-  const second = setup(1000, undefined, { flashGuard });
-  second.player.start(); assert.deepEqual(second.events, []);
-  second.advance(1100); assert.deepEqual(second.events, [[1100, false]]);
-});
-
-test('a throwing then getter attempts final OFF and releases the guard', () => {
-  const flashGuard = createFlashGuard(), events = [];
+test('a throwing then getter attempts final OFF', () => {
+  const events = [];
   const s = setup(1000, on => {
     events.push(on);
     if (on) return { get then() { throw new Error('broken thenable'); } };
-  }, { flashGuard });
+  });
   s.player.start(); assert.deepEqual(events, [true, false]);
-  assert.equal(flashGuard.reserve(2000), true);
-});
-
-test('guard holds pending ON reservations and starts cooldown at completion', () => {
-  const guard = createFlashGuard();
-  assert.equal(guard.reserve(1000), true);
-  assert.equal(guard.reserve(3000), false);
-  guard.complete(3000);
-  assert.equal(guard.reserve(3333), false);
-  assert.equal(guard.reserve(3334), true);
 });
 
 const v1Show = { version: 1, showId: 'v2-port', startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
@@ -138,17 +89,6 @@ test('explicit events play like the equivalent v1 timeline', () => {
   const s = setup(0, undefined, { events: v2Show.seats['A-0-1'] });
   s.player.start(); s.advance(4000);
   assert.deepEqual(s.events, [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]]);
-});
-
-test('v2 flash clamp still spaces ON commands by 334 ms', () => {
-  const events = Array.from({ length: 60 }, (_, i) => ({ time: i * 50, action: i % 2 ? 'off' : 'on' }));
-  const s = setup(0, undefined, { events });
-  s.player.start(); s.advance(4100);
-  const ons = s.events.filter(([, on]) => on).map(([at]) => at);
-  assert.ok(ons.length > 0);
-  for (let i = 1; i < ons.length; i++) assert.ok(ons[i] - ons[i - 1] >= 334);
-  for (const at of ons) assert.ok(ons.filter(t => t >= at && t < at + 1000).length <= 3);
-  assert.equal(s.events.at(-1)[1], false);
 });
 
 test('malformed v2 timelines and unknown payload versions are rejected', () => {

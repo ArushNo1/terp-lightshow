@@ -13,55 +13,50 @@ function setup(wakeLock) {
   const document = new EventTarget();
   document.body = new Element(); document.hidden = false;
   document.createElement = () => new Element();
-  let time = 0;
-  const screen = createScreenFlash({ document, window: new EventTarget(), wakeLock, now: () => time });
-  const confirm = () => document.body.children[0].children[0].children[1].onclick();
-  return { document, screen, confirm, advance: () => { time += 334; } };
+  const screen = createScreenFlash({ document, window: new EventTarget(), wakeLock });
+  return { document, screen };
 }
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
-test('screen waits for brightness/warning acknowledgment then toggles white and black', async () => {
-  const { screen, document, confirm } = setup();
-  const started = screen.start();
-  assert.match(document.body.children[0].children[0].children[0].textContent, /brightness to maximum/);
+test('screen starts immediately with a brightness prompt and toggles white and black', async () => {
+  const { screen, document } = setup();
   await assert.rejects(screen.set(true), { code: 'NOT_STARTED' });
-  confirm(); await started;
+  await screen.start();
+  assert.match(document.body.children[0].children[0].textContent, /brightness to maximum/);
   await screen.set(true); assert.equal(document.body.children[0].style.background, 'white');
   await screen.set(false); assert.equal(document.body.children[0].style.background, 'black');
+  await screen.set(true); await screen.set(true);
+  await assert.rejects(screen.set('true'), { code: 'INVALID_STATE' });
   await screen.stop(); assert.equal(document.body.children.length, 0);
 });
 
-test('wake lock requested after acknowledgment, released on stop', async () => {
+test('wake lock requested on start, released on stop', async () => {
   const lock = new EventTarget(); let released = 0, requested = 0;
   lock.release = async () => { released++; };
-  const { screen, confirm } = setup({ request: async type => { assert.equal(type, 'screen'); requested++; return lock; } });
-  const started = screen.start(); assert.equal(requested, 0);
-  confirm(); await started; await flush(); assert.equal(requested, 1);
+  const { screen } = setup({ request: async type => { assert.equal(type, 'screen'); requested++; return lock; } });
+  await screen.start(); await flush(); assert.equal(requested, 1);
   await screen.stop(); assert.equal(released, 1);
 });
 
 test('denied wake lock degrades gracefully and a late lock is released after stop', async () => {
   const denied = setup({ request: async () => { throw new Error('denied'); } });
-  const starting = denied.screen.start(); denied.confirm(); await starting; await flush();
+  await denied.screen.start(); await flush();
   assert.match(denied.document.body.children[0].children[0].textContent, /manually/);
   await denied.screen.set(true); await denied.screen.stop();
   let resolveLock, released = 0;
   const late = setup({ request: () => new Promise(resolve => { resolveLock = resolve; }) });
-  const started = late.screen.start(); late.confirm(); await started; await late.screen.stop();
+  await late.screen.start(); await late.screen.stop();
   resolveLock({ release: async () => { released++; } }); await flush(); assert.equal(released, 1);
 });
 
-test('hidden pages stop, pending setup cancels, cooldown survives restart', async () => {
-  const { screen, document, confirm, advance } = setup();
-  const pending = screen.start(); const rejected = assert.rejects(pending, { code: 'ABORTED' });
-  await screen.stop(); await rejected;
-  let started = screen.start(); confirm(); await started; await screen.set(true);
+test('hidden pages stop the screen and it can start again', async () => {
+  const { screen, document } = setup();
+  await screen.start(); await screen.set(true);
   document.hidden = true; document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(document.body.children.length, 0);
-  document.hidden = false; started = screen.start(); confirm(); await started;
-  await assert.rejects(screen.set(true), { code: 'RATE_LIMIT' });
-  advance(); await screen.set(true); await screen.set(true);
-  await assert.rejects(screen.set('true'), { code: 'INVALID_STATE' });
+  await assert.rejects(screen.set(false), { code: 'NOT_STARTED' });
+  document.hidden = false; await screen.start(); await screen.set(true);
+  assert.equal(document.body.children[0].style.background, 'white');
   await screen.stop();
 });
 
@@ -91,14 +86,10 @@ test('stop during camera setup prevents late fallback startup', async () => {
   assert.ok(!screen.calls.includes('start'));
 });
 
-test('automatic selection can restart after screen self-stop and keeps cooldown across selection', async () => {
-  let time = 0;
+test('automatic selection can restart after screen self-stop', async () => {
   const torch = fakeDriver(false, { code: 'UNSUPPORTED' }), screen = fakeDriver();
-  const light = createLight({ torchDriver: torch, screenDriver: screen, now: () => time });
+  const light = createLight({ torchDriver: torch, screenDriver: screen });
   await light.start(); await light.set(true); await light.set(false);
-  await light.stop(); await light.start();
-  await assert.rejects(light.set(true), /334/);
-  time = 334; await light.set(true);
   screen.isActive = false;
   assert.equal(light.isSupported(), false);
   assert.equal(light.mode, null);
@@ -108,16 +99,16 @@ test('automatic selection can restart after screen self-stop and keeps cooldown 
   await light.stop();
 });
 
-test('self-stop resets ON state before switching to a different output', async () => {
+test('after screen self-stop, the next start can switch to the torch', async () => {
   const torch = fakeDriver(true), screen = fakeDriver();
-  const light = createLight({ torchDriver: torch, screenDriver: screen, now: () => 0 });
+  const light = createLight({ torchDriver: torch, screenDriver: screen });
   await light.start({ screenOnly: true }); await light.set(true);
   screen.isActive = false;
-  await light.start();
-  await assert.rejects(light.set(true), /334/);
+  await light.start(); assert.equal(light.mode, 'torch');
+  await light.set(true); assert.ok(torch.calls.includes(true));
 });
 
-test('pending screen acknowledgment is deduplicated', async () => {
+test('pending screen start is deduplicated', async () => {
   let finish, starts = 0;
   const screen = fakeDriver(); screen.isActive = false;
   screen.start = () => { starts++; return new Promise(resolve => { finish = resolve; }); };
