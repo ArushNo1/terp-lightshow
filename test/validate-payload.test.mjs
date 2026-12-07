@@ -29,7 +29,9 @@ for (const [description, cells, error] of invalidCases) {
   test(`rejects ${description}`, (context) => {
     const directory = mkdtempSync(join(tmpdir(), 'terp-payload-'));
     context.after(() => rmSync(directory, { recursive: true, force: true }));
-    const payload = JSON.parse(readFileSync(sample, 'utf8'));
+    // v1-shaped payload: cells with implied ON/OFF alternation.
+    const payload = { version: 1, showId: 'v1-invalid', startUtc: '2026-12-09T23:30:00Z', endUtc: '2026-12-09T23:30:10Z',
+      sections: { A: { rows: 4, cols: 6, cells: {} } } };
     const [sectionCode, section] = Object.entries(payload.sections)[0];
     section.cells = cells;
     const path = join(directory, 'invalid.json');

@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { snake, snakePath } from '../lib/patterns/snake.js';
-import { v1ToV2 } from '../lib/runtime/payloadV2.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
 const tiny = JSON.parse(readFileSync(new URL('../fixtures/tiny.json', import.meta.url), 'utf8'));
-const show = seats => ({ ...v1ToV2(tiny), seats });
+const show = seats => ({ ...tiny, seats });
 const pulse = (on, off) => [{ time: on, action: 'on' }, { time: off, action: 'off' }];
 const times = events => events.map(({ time }) => time);
 const venue = {
