@@ -20,18 +20,18 @@ test('physics demo room is section P, 4 rows by 5 columns, and the venue still v
   });
 });
 
-test('a ripple generated for section P alone passes the payload validator', () => {
+test('a ripple generated for section P alone is a flat seat map for its 20 seats', () => {
   // Single block, so P is its own shared-grid coordinate space at offset (0, 0).
   const room = { sections: { P: venue.sections.P }, layout: { P: { row: 0, col: 0 } } };
-  const sections = ripple({
+  const seats = ripple({
     venue: room, originSection: 'P', originRow: 0, originCol: 0,
     speed: 0.025, ringWidth: 2, startMs: 0, durationMs: 3000,
   });
 
-  assert.deepEqual(Object.keys(sections), ['P']);
-  assert.equal(sections.P.rows, 4);
-  assert.equal(sections.P.cols, 5);
-  assert.deepEqual(sections.P.cells['0,0'], [0, 80]);
-  assert.ok(sections.P.cells['3,4'][0] > sections.P.cells['0,1'][0]);
-  assert.doesNotThrow(() => validatePayload({ ...sample, sections }));
+  assert.equal(Object.keys(seats).length, 20);
+  assert.ok(Object.keys(seats).every(code => /^P-[0-3]-[0-4]$/.test(code)));
+  assert.deepEqual(seats['P-0-0'], [{ time: 0, action: 'on' }, { time: 80, action: 'off' }]);
+  assert.ok(seats['P-3-4'][0].time > seats['P-0-1'][0].time);
+  const sections = { P: { rows: 4, cols: 5 } };
+  assert.doesNotThrow(() => validatePayload({ ...sample, version: 2, sections, seats }));
 });
