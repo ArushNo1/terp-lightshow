@@ -1,6 +1,6 @@
 # Agent instructions
 
-Runbook for any coding agent (Claude Code reads this through `CLAUDE.md`). Humans: see [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Runbook for any coding agent (Claude Code reads this through `CLAUDE.md`). Humans: see [README.md](README.md).
 
 Goal of a session started with "look at issue X and solve it": solve the issue, leave code and docs consistent, avoid merge conflicts, and end with a pull request.
 
@@ -16,7 +16,6 @@ gh issue view <N>
 
 - Read its `Parent:` and every issue under `Depends on:`. If a dependency is still open, stop and tell the user unless they say to proceed.
 - Read [docs/DESIGN.md](docs/DESIGN.md), the source of truth. If the issue conflicts with it, the design wins: flag it and fix the issue text (the user runs the `gh issue edit`).
-- Do not build from `docs/archive/`; it is history.
 - Stack (settled): hybrid. The fan site and show payloads are static-first (download once, play local, static hosting, no showtime backend). FastAPI is used only on the coordinator side for multi-coordinator pattern storage and loading, never in the show-time path. See core decision #3 in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## 2. Branch from fresh main
@@ -32,14 +31,14 @@ Never commit to `main`. Check `git status` is clean first; if not, stop and ask.
 
 - Stay inside the issue's scope. Small, reviewable diff. No speculative abstractions.
 - Before a measurable change (latency, test count, payload size, LOC, error rate), capture a baseline with a cheap command, and measure again after.
-- Safety is non-negotiable: at most 3 flashes/sec per phone, enforced by the validator and clamped again on the phone; photosensitivity warning before a fan joins.
+- Do not create new markdown files. New rules or invariants go into `scripts/lint.mjs`, tests or CI, not prose. `npm run lint` fails on any `.md` outside its allowlist and on broken relative links.
 - No secrets. Document env var names, never values.
 
 ## Before commit checklist
 
 - [ ] **Review the change.** Inspect `git diff` and `git status`. Remove accidental files, dead code, debug output, secrets.
-- [ ] **Source of truth.** If behavior, architecture, payload contracts, safety rules or integration points changed, update [docs/DESIGN.md](docs/DESIGN.md). Edit only the relevant section, in a small diff, to avoid conflicts with parallel PRs. Document decisions and tradeoffs.
-- [ ] **Reproducible.** Update README or docs when setup, dependencies, config, commands, tests, deployment or user flows change. Exact commands and env var names; remove instructions the change made obsolete.
+- [ ] **Source of truth.** If behavior, architecture, payload contracts or integration points changed, update [docs/DESIGN.md](docs/DESIGN.md). Edit only the relevant section, in a small diff, to avoid conflicts with parallel PRs. Document decisions and tradeoffs.
+- [ ] **Reproducible.** Update README when setup, dependencies, config, commands, tests, deployment or user flows change. Exact commands and env var names; remove instructions the change made obsolete.
 - [ ] **Acceptance criteria.** Run the checks and verify every criterion in the issue. Record what passed, what failed, and what you could not run. Never claim an unperformed test or review passed.
 - [ ] **Presentation log.** Unless the change is tiny, append an entry to `presentation/<name>.md` for the user from `.agent-user`, never anyone else's file. Format and what counts: [presentation/README.md](presentation/README.md). Real numbers only, with how they were measured.
 - [ ] **Staged diff.** Stage only intended files, then `git diff --cached`; confirm code and docs agree.
@@ -48,7 +47,6 @@ Never commit to `main`. Check `git status` is clean first; if not, stop and ask.
 
 - Anyone else's `presentation/*.md`.
 - Earlier entries in your own presentation file (append only).
-- Files under `docs/archive/`.
 
 There is no `tree.json` or generated tree. The tracker ([docs/index.html](docs/index.html)) reads issue bodies live, so the only "tree" you maintain is correct `Owner:` / `Parent:` / `Depends on:` header lines (plain `Key: value` at the top of the issue body) when you create or edit issues.
 

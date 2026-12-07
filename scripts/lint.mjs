@@ -1,13 +1,19 @@
 #!/usr/bin/env node
-// Zero-dependency lint: every JS file must parse (node --check) and every
-// JSON file must be valid JSON. Exits nonzero and lists each failure.
-// Replace or extend with ESLint once app code lands.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, extname } from 'node:path';
+// Zero-dependency lint. Exits nonzero and lists each failure.
+// - Every JS file parses (node --check) and every JSON file is valid JSON.
+// - Markdown allowlist: no tracked .md files beyond MARKDOWN_ALLOWED. New rules
+//   belong in this script, tests or CI, not in new prose files.
+// - Every relative markdown link in tracked .md files points at an existing file.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
-const skipDirs = new Set(['.git', 'node_modules', 'coverage', 'build', 'dist', '.next', 'out']);
+const skipDirs = new Set(['.git', '.claude', 'node_modules', 'coverage', 'build', 'dist', '_site', '.venv']);
+const MARKDOWN_ALLOWED = [
+  /^README\.md$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^docs\/DESIGN\.md$/,
+  /^presentation\/[^/]+\.md$/, /^\.github\/pull_request_template\.md$/, /^\.github\/ISSUE_TEMPLATE\/[^/]+\.md$/,
+];
 const jsExts = new Set(['.js', '.mjs', '.cjs']);
 
 function* walk(dir) {
@@ -40,6 +46,23 @@ for (const file of walk(root)) {
     } catch (err) {
       failures.push(`${rel}: invalid JSON: ${err.message}`);
     }
+  }
+}
+
+const markdown = execFileSync('git', ['ls-files', '*.md'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+for (const rel of markdown) {
+  checked++;
+  if (!MARKDOWN_ALLOWED.some(pattern => pattern.test(rel))) {
+    failures.push(`${rel}: markdown file not in the allowlist (scripts/lint.mjs); put rules in lint, tests or CI instead`);
+    continue;
+  }
+  const file = join(root, rel);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  for (const [, target] of text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
+    if (/^([a-z]+:|#|\/)/i.test(target)) continue;
+    const path = decodeURIComponent(target.split('#')[0]);
+    if (!existsSync(join(dirname(file), path))) failures.push(`${rel}: broken link to ${target}`);
   }
 }
 

@@ -2,25 +2,9 @@
 
 Every phone in a stadium section becomes one pixel of a light show. An event coordinator schedules a show and picks patterns; fans scan one QR code, tell the site where they sit, and their phones flash in sync to draw ripples and sweeps across the stands. The whole show is one small JSON file downloaded up front, so nothing depends on stadium wifi at showtime.
 
-- **Live site:** https://arushno1.github.io/terp-lightshow/ (GitHub Pages, deployed from `main`; setup, previews and rollback in [docs/hosting.md](docs/hosting.md))
 - **Design (source of truth):** [docs/DESIGN.md](docs/DESIGN.md)
-- **Progress:** open [docs/index.html](docs/index.html) for the dependency-graph tracker (green done, purple ready, gray blocked), built live from the GitHub issues.
-- **Work items:** [GitHub issues](https://github.com/ArushNo1/terp-lightshow/issues). Each has an owner, a parent, dependencies and acceptance criteria.
-- **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Working with a coding agent:** [AGENTS.md](AGENTS.md) (Claude Code also reads it through `CLAUDE.md`)
-
-## Run the coordinator mockup
-
-Requires Node.js 22.12 or later. From the repository root:
-
-```sh
-npm ci
-npm run dev
-```
-
-Open `http://127.0.0.1:5173/`. The React coordinator includes current-show seat check-ins, preset buttons, show editing with UTC times, and event setup. Before a show is created, the overview displays a create-show prompt. A single header button opens the full-page event QR code. Sample data and changes stay in this browser. Backend publication, phone output, and live participation are not connected. Use **Reset demo** to start again with an empty classroom event and the default presets.
-
-`npm run build:coordinator` produces `build/coordinator/`. `sh scripts/build-site.sh` assembles the complete static site, including `/coordinator/`, and works under PR preview subdirectories. `npm run preview:coordinator` serves the production coordinator build locally. See [mockup scope and workflow rules](docs/coordinator-mockup.md).
+- **Progress:** [docs/index.html](docs/index.html), a dependency-graph tracker built live from the [GitHub issues](https://github.com/ArushNo1/terp-lightshow/issues).
+- **Working with a coding agent:** [AGENTS.md](AGENTS.md) (Claude Code reads it through `CLAUDE.md`).
 
 ## Team
 
@@ -55,53 +39,34 @@ presentation/         per-person presentation logs
 vercel.json           Vercel build: `npm run build:site` -> `_site/`
 ```
 
-Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
+## Run it
 
-## Checks
+Node 22.12 or newer. Run everything from the repository root after `npm ci`.
 
-Needs Node 22.12 or newer.
+```sh
+# Coordinator UI at http://127.0.0.1:5173/
+npm run dev
 
-```
-npm ci              # install (uses package-lock.json)
-npm run lint        # every .js/.mjs/.cjs file parses, every .json file is valid
-npm test            # node --test: runs test/**/*.mjs and **/*.test.mjs
-```
+# Coordinator API at http://127.0.0.1:8001/api/venues
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 
-CI (`.github/workflows/ci.yml`) runs the same commands on every pull request and on pushes to `main`, including `npm run validate` for the sample show payload (#9). Each step uses `npm run <script> --if-present`, so adding a script to `package.json` turns its check on in CI with no workflow edit. The job times out after 3 minutes.
+# Whole static site (phone, sim, plan editor, coordinator) at http://localhost:8000/
+npm run build:site
+python3 -m http.server -d _site 8000
+#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/
 
-## Why this repo is run the way it is
+# Publish a show: download a plan from /apps/plan-editor/, save it as
+# shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
+npm run publish:show -- <id>
 
-We are graded on three things:
-
-1. How we applied what we learned in the bootcamp.
-2. How we properly used AI.
-3. Whether we built an app that is cool and impressive. Cool does not mean technically complex.
-
-The story we want to tell: we understood the problem, made the decisions, and used AI as a tool we steered and audited. We are not vibecoders. The [presentation log](presentation/README.md) is the evidence.
-
-### Pipeline
-
-```
-(problem)
-  -> [understand problem] + (chat with AI)
-  -> (agent works)
-  -> [human in the loop + audit with a second agent]
+# Checks (CI runs these on every PR)
+npm run lint && npm test && npm run validate
 ```
 
-- **Understand problem (human).** We write down what we want and why before any agent touches code. Chatting with AI here is for sharpening the problem, not outsourcing it.
-- **Agent works.** Scoped issues with acceptance criteria. Pick the tool and model per task, within our spend limit. Do not use one model for everything.
-- **Human in the loop + second-agent audit.** A person reviews every result. A different model than the author reviews the code too. Humans own integration points (schema, timing, QR/section flow).
+The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trusted tunnel, not plain LAN HTTP.
 
-### Tech debt philosophy
+## How we work
 
-We prioritize a good project and a strong technical foundation over raw speed. We want engineers who can spot and stop debt, not just ship fast.
-
-- Small, reviewable changes. Review per subsystem batch, not never.
-- Tests and acceptance criteria before merging agent output.
-- Cross-model review on code the agent wrote.
-- Log debt we caught (duplicated logic, unclear naming, dead code, hidden coupling, speculative abstraction) and what we did about it.
-- Record when we said no to something fast and sloppy.
-
-## Safety note for the demo
-
-The 3 flashes/sec cap protects the person holding the phone. It is not a venue-safety sign-off. Public demos run on the laptop simulator. Physical flash stays off unless event staff have reviewed it.
+We are graded on applying what we learned, using AI well, and building something cool. Agents do scoped issues with acceptance criteria. A person reviews every PR, and a different model audits code an agent wrote. The [presentation logs](presentation/README.md) record what we decided and caught.

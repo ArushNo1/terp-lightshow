@@ -12,8 +12,8 @@ Closes #
 
 
 ## Docs and log
-- [ ] `docs/DESIGN.md` updated if behavior, contracts, safety rules or integration points changed (or: not needed)
-- [ ] README/docs updated for setup, commands or env var names that changed (or: not needed)
+- [ ] `docs/DESIGN.md` updated if behavior, contracts or integration points changed (or: not needed)
+- [ ] README updated for setup, commands or env var names that changed (or: not needed)
 - [ ] Entry appended to my `presentation/<name>.md` (or: tiny change, skipped)
 - [ ] Rebased on latest `main`; no unrelated files
 
