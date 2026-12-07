@@ -39,6 +39,7 @@ export default function ShowEditor({
   duplicate,
   savePreset,
 }) {
+  const { rows, cols } = state.event;
   const [show, setShow] = useState({ ...initial });
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -326,7 +327,7 @@ export default function ShowEditor({
                         value={show.originRow}
                         onChange={(e) => patch({ originRow: +e.target.value })}
                       >
-                        {Array.from({ length: 7 }, (_, i) => (
+                        {Array.from({ length: rows }, (_, i) => (
                           <option key={i} value={i}>
                             {String.fromCharCode(65 + i)}
                           </option>
@@ -338,7 +339,7 @@ export default function ShowEditor({
                         value={show.originCol}
                         onChange={(e) => patch({ originCol: +e.target.value })}
                       >
-                        {Array.from({ length: 6 }, (_, i) => (
+                        {Array.from({ length: cols }, (_, i) => (
                           <option key={i} value={i}>
                             {i + 1}
                           </option>
@@ -370,10 +371,12 @@ export default function ShowEditor({
           <section className="panel">
             <SectionHead
               title="Room preview"
-              subtitle="7 rows × 6 columns · 42 seats"
+              subtitle={`${rows} rows × ${cols} columns · ${rows * cols} seats`}
             />
             <SeatGrid
-              lit={(index) => timingOk && seatLit(show, index, elapsed)}
+              rows={rows}
+              cols={cols}
+              lit={(index) => timingOk && seatLit(show, index, elapsed, state.event)}
               color={show.output === "screenColor" ? show.color : "#E21833"}
             />
             <div className="preview-controls">

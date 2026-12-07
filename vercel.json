@@ -16,6 +16,11 @@
   },
   "redirects": [
     {
+      "source": "/app/mockup",
+      "destination": "/app/mockup/",
+      "permanent": false
+    },
+    {
       "source": "/apps/:app(coordinator|mockup|phone|plan-editor|sim)",
       "destination": "/apps/:app/",
       "permanent": false

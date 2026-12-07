@@ -98,7 +98,7 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 ## Fan flow (user side)
 
-The static fan mockup at `/apps/mockup/` previews stadium section and seat selection with sample data. Its show controls are disabled. The Vercel site serves it on the same origin as `/api/*` for future integration.
+The static fan mockup at `/app/mockup/` loads a whole mock game in one request to `/data/game.json`. The static build publishes the fixture from the repository’s `data/game.json`. A game contains a name, UTC start and end times, a venue with named section grids, and show payloads ordered by start time. The classroom fixture has one section. Selecting it opens a grid of individual seats, and choosing a seat confirms its row and column in the browser.
 
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
@@ -108,7 +108,7 @@ The static fan mockup at `/apps/mockup/` previews stadium section and seat selec
 
 ## Coordinator flow (event coord side)
 
-A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the proposed classroom workflow at `/apps/coordinator/`: an overview with current-show seat check-ins first and presets at the bottom (or a create-show prompt when empty), show editing with UTC times and local publication, and event setup. One header button opens a full-page event QR code; there is no separate schedule or activity feed. Its show-specific check-in counts are browser-local mock data and do not change the proposed API’s event-level coverage contract. It uses local demo state; it does not implement the proposed API, compile phone payloads, change the current payload contract, or deliver shows to participants. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
+A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the proposed classroom workflow at `/apps/coordinator/`: an overview with current-show seat check-ins first and presets at the bottom (or a create-show prompt when empty), show editing with UTC times and local publication, and event setup. One header button opens a full-page event QR code; there is no separate schedule or activity feed. Its show-specific check-in counts are browser-local mock data and do not change the proposed API’s event-level coverage contract. It seeds fresh sessions and demo resets from the shared mock game and stores subsequent edits and check-ins in the browser. The fixture is a read-only source for both apps. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
 
 - Owns the **pattern library** (`lib/patterns/`): ripples, row-by-row sweeps, column-by-column sweeps and the snake. The compiler registers `rowByRow`, `colByCol` and `ripple`; the snake generator is not wired into it yet. The ripple generator (`lib/patterns/ripple.js`) uses section offsets on a shared grid to produce one pulse per reached seat. The row and column sweeps light successive rows or columns in each section. The snake walks a lit segment along a serpentine path through the shared grid. The proposed coordinator service also persists venue layouts, game activity and publication records (decision #3).
 

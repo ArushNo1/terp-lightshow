@@ -5,7 +5,7 @@ export default function ResetDemoModal({ onClose, onConfirm }) {
     <Modal title="Reset the demo?" onClose={onClose}>
       <p>
         This replaces the event, shows, presets, and seat coverage in this
-        browser with an empty classroom event. Your current demo changes will be
+        browser with the shared classroom game. Your current demo changes will be
         lost.
       </p>
       <div className="modal-actions">

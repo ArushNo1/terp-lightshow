@@ -1,0 +1,51 @@
+{
+  "name": "Terrapin Light Show Demo",
+  "startUtc": "2026-12-09T23:25:00Z",
+  "endUtc": "2026-12-09T23:40:00Z",
+  "venue": {
+    "sections": [
+      {
+        "id": "toll-physics",
+        "name": "Toll Physics Web Dev Lecture Room",
+        "rows": 7,
+        "cols": 6
+      }
+    ]
+  },
+  "shows": [
+    {
+      "version": 1,
+      "showId": "classroom-welcome",
+      "startUtc": "2026-12-09T23:30:00Z",
+      "endUtc": "2026-12-09T23:30:10Z",
+      "sections": {
+        "toll-physics": {
+          "rows": 7,
+          "cols": 6,
+          "cells": {
+            "0,0": [1000, 1200],
+            "1,0": [1500, 1700],
+            "2,0": [2000, 2200]
+          }
+        }
+      }
+    },
+    {
+      "version": 1,
+      "showId": "classroom-finale",
+      "startUtc": "2026-12-09T23:35:00Z",
+      "endUtc": "2026-12-09T23:35:10Z",
+      "sections": {
+        "toll-physics": {
+          "rows": 7,
+          "cols": 6,
+          "cells": {
+            "2,0": [1000, 1200],
+            "1,0": [1500, 1700],
+            "0,0": [2000, 2200]
+          }
+        }
+      }
+    }
+  ]
+}

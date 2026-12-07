@@ -159,6 +159,34 @@ export function createInitialState(now = Date.now()) {
   };
 }
 
+export function createGameState(game) {
+  const state = createInitialState();
+  const [section] = game.venue.sections;
+  return {
+    ...state,
+    event: {
+      ...state.event,
+      name: game.name,
+      venue: section.name,
+      section: section.id,
+      rows: section.rows,
+      cols: section.cols,
+      startUtc: game.startUtc,
+      endUtc: game.endUtc,
+    },
+    shows: game.shows.map((show) => ({
+      ...defaultSettings,
+      id: show.showId,
+      name: show.showId.replaceAll("-", " "),
+      start: show.startUtc.replace(/Z$/, ""),
+      end: show.endUtc.replace(/Z$/, ""),
+      state: "published",
+      cells: show.sections[section.id]?.cells ?? {},
+    })),
+    currentShowId: game.shows[0]?.showId ?? null,
+  };
+}
+
 export function getCurrentShow(state, now = Date.now()) {
   const live = state.shows.find(
     (show) =>
@@ -192,7 +220,7 @@ export function recordSeatCheckIn(state, showId, index) {
     !state.shows.some((show) => show.id === showId) ||
     !Number.isInteger(index) ||
     index < 0 ||
-    index >= ROWS * COLS
+    index >= state.event.rows * state.event.cols
   )
     return state;
   const seats = state.coverageByShow?.[showId] || [];
@@ -206,6 +234,8 @@ export function recordSeatCheckIn(state, showId, index) {
 export function readStoredState(serialized) {
   try {
     const value = JSON.parse(serialized);
+    const rows = value?.event?.rows ?? ROWS;
+    const cols = value?.event?.cols ?? COLS;
     if (
       value?.event?.id &&
       typeof value.event.name === "string" &&
@@ -221,8 +251,12 @@ export function readStoredState(serialized) {
           Number.isFinite(parseUtc(show.start)) &&
           Number.isFinite(parseUtc(show.end)),
       ) &&
+      Number.isInteger(rows) &&
+      rows > 0 &&
+      Number.isInteger(cols) &&
+      cols > 0 &&
       value.coverage.every(
-        (seat) => Number.isInteger(seat) && seat >= 0 && seat < 42,
+        (seat) => Number.isInteger(seat) && seat >= 0 && seat < rows * cols,
       )
     ) {
       if (!value.coverageByShow) {
@@ -237,7 +271,7 @@ export function readStoredState(serialized) {
             Array.isArray(seats) &&
             seats.every(
               (seat) =>
-                Number.isInteger(seat) && seat >= 0 && seat < ROWS * COLS,
+                Number.isInteger(seat) && seat >= 0 && seat < rows * cols,
             ),
         )
       )
@@ -248,7 +282,7 @@ export function readStoredState(serialized) {
           [...new Set(seats)],
         ]),
       );
-      return value;
+      return { ...value, event: { ...value.event, rows, cols } };
     }
   } catch {
     /* Ignore malformed or old browser data. */
@@ -256,14 +290,14 @@ export function readStoredState(serialized) {
   return null;
 }
 
-export function loadState() {
+export function loadState(initialState = createInitialState()) {
   try {
     const value = readStoredState(localStorage.getItem(STORAGE_KEY));
     if (value) return value;
   } catch {
     /* Storage may be unavailable. */
   }
-  return createInitialState();
+  return initialState;
 }
 
 export function validateShow(show, event, shows, now = Date.now(), original) {
@@ -318,27 +352,31 @@ export function validateShow(show, event, shows, now = Date.now(), original) {
 }
 
 // A small visual model only. This does not compile or deliver a phone payload.
-export function seatLit(show, index, elapsed) {
+export function seatLit(show, index, elapsed, { rows = ROWS, cols = COLS } = {}) {
   if (elapsed < 0 || elapsed >= duration(show) * 1000) return false;
-  const row = Math.floor(index / COLS);
-  const col = index % COLS;
+  const row = Math.floor(index / cols);
+  const col = index % cols;
+  if (show.cells) {
+    const toggles = show.cells[`${row},${col}`] ?? [];
+    return toggles.filter((time) => time <= elapsed).length % 2 === 1;
+  }
   let position;
   let length;
   if (show.pattern === "row") {
-    length = ROWS;
-    position = show.direction === "Back to front" ? ROWS - 1 - row : row;
+    length = rows;
+    position = show.direction === "Back to front" ? rows - 1 - row : row;
   } else if (show.pattern === "column") {
-    length = COLS;
-    position = show.direction === "Right to left" ? COLS - 1 - col : col;
+    length = cols;
+    position = show.direction === "Right to left" ? cols - 1 - col : col;
   } else if (show.pattern === "ripple") {
-    length = 9;
+    length = Math.round(Math.hypot(rows - 1, cols - 1)) + 1;
     position = Math.round(
       Math.hypot(row - show.originRow, col - show.originCol),
     );
     if (show.direction === "Inward") position = length - 1 - position;
   } else {
-    length = ROWS * COLS;
-    position = row * COLS + (row % 2 ? COLS - 1 - col : col);
+    length = rows * cols;
+    position = row * cols + (row % 2 ? cols - 1 - col : col);
     if (show.direction === "Reverse") position = length - 1 - position;
   }
   const step = Math.max(1, show.stepMs || 600);

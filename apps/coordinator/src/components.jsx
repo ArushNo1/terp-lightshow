@@ -102,6 +102,8 @@ export function Modal({ title, children, onClose, wide = false }) {
 }
 
 export function SeatGrid({
+  rows = ROWS,
+  cols = COLS,
   occupied = [],
   lit,
   onSeat,
@@ -119,19 +121,20 @@ export function SeatGrid({
       <div
         className="seat-grid"
         role="group"
-        aria-label="Classroom seat map, 7 rows and 6 columns"
+        aria-label={`Classroom seat map, ${rows} rows and ${cols} columns`}
+        style={{ "--seat-columns": cols }}
       >
         <span />
-        {Array.from({ length: COLS }, (_, c) => (
+        {Array.from({ length: cols }, (_, c) => (
           <span className="grid-label" key={`c${c}`}>
             {c + 1}
           </span>
         ))}
-        {Array.from({ length: ROWS }, (_, r) => (
+        {Array.from({ length: rows }, (_, r) => (
           <div className="seat-row" key={r}>
             <span className="grid-label">{String.fromCharCode(65 + r)}</span>
-            {Array.from({ length: COLS }, (_, c) => {
-              const index = r * COLS + c;
+            {Array.from({ length: cols }, (_, c) => {
+              const index = r * cols + c;
               const active = lit ? lit(index) : occupied.includes(index);
               const label = `${String.fromCharCode(65 + r)}${c + 1}`;
               const content = (
