@@ -156,3 +156,13 @@ Update (2026-12-06):
 - What: Simplified the coordinator at Rishi's request. Removed the separate schedule page, recent activity feed, repeated QR panels, and summary tiles. The event overview now contains a short list of shows and seat check-ins. One header button opens a full-page QR code and Back returns to the previous page.
 - Why / alternatives weighed: Keep the tasks visible without asking coordinators to interpret redundant sections. Show start/end times and publish rules remain with each show. Backend behavior is unchanged.
 - Evidence / how measured: npm run build:coordinator and git diff --check passed for this simplification checkpoint. Browser checks and independent follow-up audit pending.
+
+Update (2026-12-06):
+- Type: decision | audit
+- What: Reduced the show editor to a pattern dropdown, output choice, direction/color, UTC bounds, and preview. Detailed timing/origin/segment settings live under More pattern settings; saved patterns remain available. Removed redundant safety cards, summary copy, and obsolete CSS for deleted sections.
+- Why / alternatives weighed: Keep the common choices visible and detailed controls available on demand. QR presentation hides the workspace without unmounting forms, preserving unsaved edits; Back/Escape and browser Back/Forward return correctly.
+- Evidence / how measured: npm test passed 128 tests; sample validation, static build and git diff --check passed. Browser checks confirmed show/event draft preservation across QR, advanced timing entry without auto-collapse, publication returning to the overview, and mobile QR/editor without horizontal overflow. Follow-up independent audit pending; human review pending.
+
+Update (2026-12-06):
+- Type: audit
+- What: Completed the independent follow-up audit of the simplified coordinator. All findings resolved: QR form preservation and focus, browser Back/Forward routing, stable advanced settings, and obsolete styles. Model regressions remain 12/12 passing; the full suite remains 128/128 passing. Human review pending in PR #98.

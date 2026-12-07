@@ -4,7 +4,7 @@ This React mockup follows `event-coordinator-workflow.pdf` and its linked [coord
 
 ## Scope
 
-Three pages cover the event overview, show editor, and event setup. The overview contains a short show list and seat check-ins; there is no separate schedule page or recent activity feed. Start/end times and publication remain within the show editor. A single header button opens a full-page event QR code, without repeated QR panels or copy/download controls. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
+Three pages cover the event overview, show editor, and event setup. The overview contains a short show list and seat check-ins; there is no separate schedule page or recent activity feed. The editor keeps a pattern dropdown, output, direction/color, UTC start/end, and preview visible. Detailed timing, ripple origin, and snake segment controls are under More pattern settings; saved presets remain available. A single header button opens a full-page event QR code, without repeated QR panels or copy/download controls. Back, Escape, and browser navigation return to the workspace; unsaved editor and event setup inputs remain intact. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
 
 All event data is local to the browser. Seeded participation is demo data. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
 
@@ -23,7 +23,7 @@ All event data is local to the browser. Seeded participation is demo data. Publi
 
 `node --test test/coordinator-model.test.mjs` exercises cutoff boundaries, original-draft locking, immutable publications, overlap rejection, failure atomicity, activation, timing checks, and preset snapshots.
 
-The initial independent cross-model audit completed with findings fixed: saved-draft snapshots, cross-tab synchronization and immutable publication, event-bound reviews, snake segment timing, dark preview completion, and mobile keyboard navigation. Human review and the simplification follow-up audit remain pending.
+The initial independent cross-model audit completed with findings fixed: saved-draft snapshots, cross-tab synchronization and immutable publication, event-bound reviews, snake segment timing, dark preview completion, and mobile keyboard navigation. The simplification follow-up audit is complete: unsaved forms survive QR presentation, hidden workspace controls are inert, QR exit restores focus, empty-hash navigation returns to the event, and advanced controls stay open while typing. Human review remains pending.
 
 ## Run locally
 

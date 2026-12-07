@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Button } from "./components.jsx";
 
 export default function QrPage({ event, onBack }) {
   const [image, setImage] = useState("");
