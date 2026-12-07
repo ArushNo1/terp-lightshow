@@ -1,0 +1,21 @@
+/* Shared design tokens. Source of truth for the coordinator look; imported by
+   apps/coordinator/src/styles.css and (through components.css) by the static pages. */
+:root {
+  --red: #e21833;
+  --red-dark: #ba1028;
+  --ink: #202124;
+  --muted: #6b6c72;
+  --line: #e5e5e7;
+  --line-strong: #dedee2;
+  --light: #f7f7f8;
+  --white: #fff;
+  --danger: #a91a2d;
+  --danger-line: #efb8c0;
+  --danger-bg: #fff7f8;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-brand: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --radius: 0;
+  --border: 1px solid var(--line);
+  --control-height: 39px;
+}

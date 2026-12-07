@@ -4,15 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terp Light Show</title>
+  <link rel="stylesheet" href="../lib/ui/components.css">
+  <style>
+    .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 20px; }
+    .card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; border: var(--border); padding: 20px; }
+    .card h2 { margin: 0; }
+    .card p { margin: 0 0 8px; flex: 1; font-size: 0.85rem; }
+    .dev-tools { margin-top: 32px; font-size: 0.85rem; }
+    .dev-tools ul { margin: 8px 0 0; padding-left: 18px; }
+    .dev-tools li { margin-bottom: 6px; color: var(--muted); }
+    .dev-tools a { color: var(--ink); font-weight: 500; }
+  </style>
 </head>
 <body>
-  <h1>Terp Light Show</h1>
-  <ul>
-    <li><a href="./phone/">Phone</a>: load a payload, pick a seat, flash the torch or screen</li>
-    <li><a href="./coordinator/">Coordinator</a>: event setup, show editor, QR</li>
-    <li><a href="./plan-editor/">Plan editor</a>: build a show plan for <code>npm run publish:show</code></li>
-    <li><a href="./sim/?payload=../../fixtures/ripple-small.json">Simulator</a>: preview a payload as a seat grid</li>
-  </ul>
-  <p><a href="../docs/index.html">Progress tracker</a></p>
+  <header class="site-header"><span class="brand">Terp Light Show</span></header>
+  <main>
+    <h1>Terp Light Show</h1>
+    <div class="cards">
+      <section class="card">
+        <h2>Coordinator</h2>
+        <p>Event setup, show editor, QR</p>
+        <a class="button primary" href="./coordinator/">Open coordinator</a>
+      </section>
+      <section class="card">
+        <h2>Phone</h2>
+        <p>Load a payload, pick a seat, flash the torch or screen</p>
+        <a class="button primary" href="./phone/">Open phone app</a>
+      </section>
+    </div>
+    <div class="dev-tools">
+      <h2>Dev tools</h2>
+      <ul>
+        <li><a href="./plan-editor/">Plan editor</a>: build a show plan for <code>npm run publish:show</code></li>
+        <li><a href="./sim/?payload=../../fixtures/ripple-small.json">Simulator</a>: preview a payload as a seat grid</li>
+        <li><a href="../docs/index.html">Progress tracker</a></li>
+      </ul>
+    </div>
+  </main>
 </body>
 </html>
