@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://terp-lightshow.local/schema/plan.schema.json",
+  "title": "Show plan",
+  "description": "Compiler input read by lib/compiler/build-show.mjs. Field names are the compiler's own (pattern, offsetMs).",
+  "type": "object",
+  "required": ["showId", "startUtc", "endUtc", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "showId": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "startUtc": { "type": "string", "format": "date-time" },
+    "endUtc": { "type": "string", "format": "date-time" },
+    "layout": {
+      "description": "Sections taking part in the show, each at its top-left offset on the shared grid. Sections missing here are excluded. Omit to use every venue section.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["row", "col"],
+        "additionalProperties": false,
+        "properties": {
+          "row": { "type": "integer" },
+          "col": { "type": "integer" }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "fallback": {
+      "description": "Placeholder for #83; its shape and behavior are defined there.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "positiveInt": { "type": "integer", "minimum": 1 },
+    "step": {
+      "type": "object",
+      "required": ["pattern", "offsetMs", "params"],
+      "properties": {
+        "pattern": { "enum": ["ripple", "rowByRow", "colByCol", "snake"] },
+        "offsetMs": { "type": "integer", "minimum": 0 },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "pattern": { "const": "ripple" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["originSection", "originRow", "originCol", "speed", "ringWidth", "durationMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "originSection": { "type": "string", "minLength": 1 },
+                  "originRow": { "type": "integer", "minimum": 0 },
+                  "originCol": { "type": "integer", "minimum": 0 },
+                  "speed": { "type": "number", "exclusiveMinimum": 0 },
+                  "ringWidth": { "type": "number", "exclusiveMinimum": 0 },
+                  "durationMs": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "rowByRow" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["direction", "stepMs", "onMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "direction": { "enum": ["down", "up"] },
+                  "stepMs": { "$ref": "#/$defs/positiveInt" },
+                  "onMs": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "colByCol" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["direction", "stepMs", "onMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "direction": { "enum": ["right", "left"] },
+                  "stepMs": { "$ref": "#/$defs/positiveInt" },
+                  "onMs": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "snake" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["durationMs", "length", "stepMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "durationMs": { "$ref": "#/$defs/positiveInt" },
+                  "length": { "$ref": "#/$defs/positiveInt" },
+                  "stepMs": { "$ref": "#/$defs/positiveInt" },
+                  "path": { "enum": ["serpentine", "row-major"] },
+                  "loops": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

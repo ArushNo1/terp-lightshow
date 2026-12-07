@@ -128,6 +128,26 @@ The structural schema is `schema/show.schema.json` and a two-section fixture in 
 
 **Phones without usable seat data (#83):** a missing seat tap, a wrong tap or a section with no data currently leaves the phone dark. The payload will carry a per-section fallback timeline and a global default, so these fans take part in the show. Sweeps and ripples tolerate such gaps; bitmap patterns (#67) do not.
 
+## Show plan
+
+The compiler input (#84), validated by `schema/plan.schema.json` before compiling; `shows/plans/example.plan.json` is the reference. The compiler's field names win over the issue's wording: `pattern` (not `type`) and `offsetMs` (not `startMs`).
+
+- `showId`: letters, digits, hyphens, underscores. `startUtc`, `endUtc`: RFC 3339 date-times; the show lasts `endUtc - startUtc`.
+- `layout` (optional): section code to `{ row, col }`, the section's top-left on the shared grid used by ripple and snake. It also declares the participating sections: venue sections missing from `layout` are excluded from the show (no events, absent from the payload's `sections`), and naming a section the venue lacks is an error. Without `layout`, every venue section takes part.
+- `steps`: ordered, nonempty. Each is `{ pattern, offsetMs, params }` with `pattern` one of `ripple`, `rowByRow`, `colByCol`, `snake`, `offsetMs` an integer >= 0 (ms from show start), and `params` exactly the fields that pattern accepts (the schema lists them; unknown fields are rejected).
+- `fallback` (optional): placeholder object. #83 defines its shape and behavior.
+
+**Merge rule.** Each step yields `[on, off]` pulses per seatcode. Overlapping or touching pulses on a seat combine as OR (the union of ON intervals), independent of step order. Alternatives rejected: override or last-writer-wins would let a later step erase an earlier step's light, so reordering steps would change the show; dropping the later pulse loses content silently.
+
+**Normalization.** After sorting by ON time, a pulse whose ON is less than `MIN_ON_GAP_MS` (334 ms) after the previous merged pulse's ON is coalesced into it, bridging the gap so the seat stays lit. Output alternates on/off by construction and no two ON transitions are closer than the validator allows, so overlap can never fail the flash check. Tradeoff: a seat may stay lit slightly longer than either step asked, but nothing disappears and no extra flash is added. The validator remains the single flash check.
+
+Worked example: sweep 1 is `rowByRow` down, `offsetMs` 0, `stepMs` 50, `onMs` 100; sweep 2 is `colByCol` right, `offsetMs` 200, same timing.
+
+| Seat | Sweep 1 | Sweep 2 | Merged events |
+|---|---|---|---|
+| A-0-0 | on 0, off 100 | on 200, off 300 | on 0, off 300 (200 ms apart, coalesced) |
+| A-0-3 | on 0, off 100 | on 350, off 450 | on 0, off 100, on 350, off 450 (350 ms apart, kept) |
+
 ## Seat model
 
 A section is modeled as a rectangle divided into a rows x cols grid (#7). `shows/venue.json` stores section codes, display labels, rectangle aspect ratios, and grid dimensions, validated by the adjacent schema. `lib/runtime/seat.js` maps normalized taps to zero-based cells with the origin at top-left and inclusive bottom/right outer edges. The fan's rectangle tap maps to a grid cell, and patterns address cells: ripples radiate from an origin cell, row/col sweeps walk the grid.
