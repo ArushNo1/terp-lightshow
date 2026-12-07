@@ -59,3 +59,9 @@ Update (2026-12-06):
 - What: Added the compiler for #13. It reads a show plan and venue grid, runs the three generators, and validates the combined timelines before writing the static payload.
 - Why / alternatives weighed: Overlapping or touching pulses merge using OR, so a seat stays on while any active step requests it. Invalid builds preserve an existing published file.
 - Evidence / how measured: `npm test` increased from 96 passing tests to 100. The generated example measured 42,074 bytes with `wc -c public/shows/example.json` and passed the validator. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Added the file-based scheduling form for #27. It converts venue-local times to UTC and downloads a show plan.
+- Why / alternatives weighed: The compiler requires at least one step, so the schedule exports a default row sweep until the pattern editor is available. The form asks for a different time when a daylight saving transition makes the selected minute nonexistent or ambiguous.
+- Evidence / how measured: `npm test` increased from 140 passing tests to 144, including a compiler run on an exported plan. Human review and cross-model audit: pending.
