@@ -1,6 +1,8 @@
 # Hosting
 
-Issue #37. The fan-facing site is static (docs/DESIGN.md, "Static hosting"). FastAPI is coordinator-side only and is not hosted here.
+Issue #37. The fan-facing site is static (docs/DESIGN.md, "Static hosting"). FastAPI is coordinator-side only and is not hosted on GitHub Pages.
+
+**Vercel:** [vercel.json](../vercel.json) deploys the repo as one project with two [services](https://vercel.com/docs/services). `site` builds `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`) and serves `/api/*`; FastAPI sees the full path, so routes keep their `/api` prefix. Its build copies `shows/venue.json` into `backend/` (gitignored) because files outside the service root are not bundled. No service calls another server-side, so there are no service bindings. Run both locally with `vercel dev`. GitHub Pages (below) stays in place as a static-only backup; it serves the site without `/api/*`.
 
 - **Live site:** https://arushno1.github.io/terp-lightshow/ (live once the one-time steps below are done)
 - **Payload path:** `/shows/<file>.json`, e.g. https://arushno1.github.io/terp-lightshow/shows/hosting-check.json

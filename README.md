@@ -52,7 +52,7 @@ scripts/              build-site.sh (static site into _site/), lint.mjs
 test/                 node:test unit tests (`npm test`)
 docs/                 DESIGN.md, progress tracker (index.html), whiteboards
 presentation/         per-person presentation logs
-vercel.json           Vercel build: `npm run build:site` -> `_site/`
+vercel.json           Vercel services: `site` (`npm run build:site` -> `_site/`) at `/`, `api` (FastAPI in `backend/`) at `/api/`
 ```
 
 Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).

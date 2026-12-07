@@ -7,7 +7,11 @@ from pathlib import Path
 from fastapi import FastAPI
 
 
-VENUE_FILE = Path(__file__).resolve().parents[1] / "shows" / "venue.json"
+_HERE = Path(__file__).resolve().parent
+# Deployed as a Vercel service rooted at backend/, the build copies venue.json
+# next to this file; locally it is read from the repo's shows/ directory.
+_BUNDLED_VENUE = _HERE / "venue.json"
+VENUE_FILE = _BUNDLED_VENUE if _BUNDLED_VENUE.exists() else _HERE.parent / "shows" / "venue.json"
 app = FastAPI(title="Terp Light Show Coordinator API")
 
 

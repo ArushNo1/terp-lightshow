@@ -55,3 +55,6 @@ next-env.d.ts
 # Local coordinator API environment and Python bytecode
 .venv/
 __pycache__/
+
+# Copied from shows/venue.json by the Vercel api service build
+/backend/venue.json
