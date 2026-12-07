@@ -4,9 +4,9 @@ This React mockup follows `event-coordinator-workflow.pdf` and its linked [coord
 
 ## Scope
 
-Three pages cover the event overview, show editor, and event setup. The overview contains a short show list and seat check-ins; there is no separate schedule page or recent activity feed. The editor keeps a pattern dropdown, output, direction/color, UTC start/end, and preview visible. Detailed timing, ripple origin, and snake segment controls are under More pattern settings; saved presets remain available. A single header button opens a full-page event QR code, without repeated QR panels or copy/download controls. Back, Escape, and browser navigation return to the workspace; unsaved editor and event setup inputs remain intact. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
+Three pages cover the event overview, show editor, and event setup. The overview starts with seat check-ins for the current show. With no saved show, it asks the coordinator to create one. Preset buttons are the only section below; show history, summary tiles, schedule, and activity are absent. Creating/saving a show returns to its check-ins. Preset buttons start new editable drafts. A running published show takes priority; otherwise the most recently saved show is current. The editor keeps a pattern dropdown, output, direction/color, UTC start/end, and preview visible. Detailed timing, ripple origin, and snake segment controls are under More pattern settings; saved presets remain available. A single header button opens a full-page event QR code, without repeated QR panels or copy/download controls. Back, Escape, and browser navigation return to the workspace; unsaved editor and event setup inputs remain intact. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
 
-All event data is local to the browser. Seeded participation is demo data. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
+All event data is local to the browser. New and reset sessions start with no shows or check-ins. Older saved shows remain available as the current show; check-ins are stored separately per show. Legacy event-level totals are retained in storage but are not presented as counts for a specific show. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
 
 ## Workflow rules
 
@@ -17,7 +17,7 @@ All event data is local to the browser. Seeded participation is demo data. Publi
 - Published windows cannot overlap. Adjacent windows are allowed.
 - Invalid UTC bounds and unsafe timing block publication. The visual model conservatively requires 334 ms steps, plus 334 ms on and dark for screen color. Production safety still belongs in the compiler and phone guard.
 - Failed local publication leaves the show unpublished. The review dialog includes a failure simulation to exercise this case.
-- Distinct seat check-ins estimate participation and never claim current connectivity or readiness.
+- Distinct seat check-ins are counted per show, estimate participation, and never claim current connectivity or readiness.
 
 ## Verification
 

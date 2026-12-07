@@ -120,7 +120,7 @@ export default function ShowEditor({
           ) : (
             <>
               <Button icon={Save} onClick={() => submit(false)}>
-                Save draft
+                {original ? "Save changes" : "Create show"}
               </Button>
               <Button variant="primary" onClick={() => submit(true)}>
                 Publish show

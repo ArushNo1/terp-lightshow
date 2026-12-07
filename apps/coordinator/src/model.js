@@ -148,6 +148,52 @@ export function createDemo(now = Date.now()) {
   };
 }
 
+export function createInitialState(now = Date.now()) {
+  return {
+    ...createDemo(now),
+    shows: [],
+    coverage: [],
+    coverageByShow: {},
+    currentShowId: null,
+    activity: [],
+  };
+}
+
+export function getCurrentShow(state, now = Date.now()) {
+  const live = state.shows.find(
+    (show) =>
+      show.state === "published" &&
+      parseUtc(show.start) <= now &&
+      now < parseUtc(show.end),
+  );
+  if (live) return live;
+  const selected = state.shows.find((show) => show.id === state.currentShowId);
+  if (selected) return selected;
+  return state.shows.at(-1) || null;
+}
+
+export function getShowCoverage(state, show) {
+  if (!show) return [];
+  return [...new Set(state.coverageByShow?.[show.id] || [])];
+}
+
+export function recordSeatCheckIn(state, showId, index) {
+  if (
+    state.event.state !== "active" ||
+    !state.shows.some((show) => show.id === showId) ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= ROWS * COLS
+  )
+    return state;
+  const seats = state.coverageByShow?.[showId] || [];
+  if (seats.includes(index)) return state;
+  return {
+    ...state,
+    coverageByShow: { ...state.coverageByShow, [showId]: [...seats, index] },
+  };
+}
+
 export function readStoredState(serialized) {
   try {
     const value = JSON.parse(serialized);
@@ -169,8 +215,32 @@ export function readStoredState(serialized) {
       value.coverage.every(
         (seat) => Number.isInteger(seat) && seat >= 0 && seat < 42,
       )
-    )
+    ) {
+      if (!value.coverageByShow) {
+        // Older counts belonged to the event; they cannot identify a show.
+        value.coverageByShow = {};
+      }
+      if (
+        typeof value.coverageByShow !== "object" ||
+        Array.isArray(value.coverageByShow) ||
+        !Object.values(value.coverageByShow).every(
+          (seats) =>
+            Array.isArray(seats) &&
+            seats.every(
+              (seat) =>
+                Number.isInteger(seat) && seat >= 0 && seat < ROWS * COLS,
+            ),
+        )
+      )
+        return null;
+      value.coverageByShow = Object.fromEntries(
+        Object.entries(value.coverageByShow).map(([id, seats]) => [
+          id,
+          [...new Set(seats)],
+        ]),
+      );
       return value;
+    }
   } catch {
     /* Ignore malformed or old browser data. */
   }
@@ -184,7 +254,7 @@ export function loadState() {
   } catch {
     /* Storage may be unavailable. */
   }
-  return createDemo();
+  return createInitialState();
 }
 
 export function validateShow(show, event, shows, now = Date.now(), original) {

@@ -562,18 +562,7 @@ button.seat:hover {
   background: #df3148;
   border-color: #df3148;
 }
-.coverage-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 15px 22px;
-  border-top: 1px solid #efeff0;
-  font-size: 0.76rem;
-}
-.coverage-foot strong {
-  font-weight: 600;
-}
+
 .panel-note {
   padding: 12px 22px;
   background: #fafafa;
@@ -1304,10 +1293,6 @@ fieldset {
     padding-right: 18px;
   }
 
-  .coverage-foot {
-    flex-wrap: wrap;
-    padding: 13px 18px;
-  }
   .section-head h2 {
     font-size: 0.95rem;
   }
@@ -1440,9 +1425,6 @@ fieldset {
     padding: 21px;
   }
 
-  .coverage-foot {
-    font-size: 0.7rem;
-  }
   .panel-note {
     font-size: 0.62rem;
     padding: 12px 18px;
@@ -1512,9 +1494,6 @@ fieldset {
   }
   .grid-legend {
     margin-top: 20px;
-  }
-  .coverage-foot {
-    padding: 15px 19px;
   }
 
   .workspace-footer {
@@ -1652,58 +1631,6 @@ fieldset {
   }
 }
 
-/* The coordinator overview keeps just shows and seat check-ins. */
-.event-overview {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
-.simple-show-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.simple-show-list li + li {
-  border-top: 1px solid var(--line);
-}
-.simple-show-list button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: white;
-  border: 0;
-  padding: 21px 23px;
-  text-align: left;
-}
-.simple-show-list button:hover {
-  background: #fafafa;
-}
-.simple-show-list button > span:first-child {
-  flex: 1;
-  min-width: 0;
-}
-.simple-show-list strong {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.simple-show-list small {
-  display: block;
-  color: var(--muted);
-  margin-top: 5px;
-  font-size: 0.78rem;
-}
-.show-open-label {
-  color: #b61229;
-  font-size: 0.8rem;
-}
-.coverage-count {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
 .setup-simple {
   max-width: 720px;
 }
@@ -1757,9 +1684,6 @@ fieldset {
   line-height: 1.6;
 }
 @media (max-width: 1000px) {
-  .event-overview {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 540px) {
   .qr-page {
@@ -1771,14 +1695,6 @@ fieldset {
   .topbar-right .button {
     font-size: 0.7rem;
     padding: 8px 10px;
-  }
-
-  .simple-show-list button {
-    padding: 18px;
-    gap: 10px;
-  }
-  .simple-show-list .badge {
-    font-size: 0.64rem;
   }
 }
 
@@ -1832,5 +1748,78 @@ fieldset {
   }
   .editor-fields > section:first-child {
     grid-column: auto;
+  }
+}
+
+.current-show-overview {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 240px);
+}
+.current-show-checkins .page-heading strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.current-show-checkins .coverage-panel {
+  max-width: 780px;
+}
+.current-coverage-count {
+  padding: 18px 23px 0;
+}
+.current-coverage-count > strong {
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+.current-coverage-count span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.current-show-checkins .seat-map {
+  max-width: 500px;
+}
+.current-show-checkins > .notice {
+  margin-top: 18px;
+  max-width: 780px;
+}
+.show-presets {
+  margin-top: auto;
+  padding-top: 35px;
+}
+.show-presets h2 {
+  font-size: 1rem;
+  margin-bottom: 14px;
+}
+.preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+.preset-buttons > .button {
+  min-width: 130px;
+}
+.create-show-prompt {
+  padding: 45px 0 55px;
+}
+.create-show-prompt p {
+  color: var(--muted);
+  margin: 13px 0 23px;
+  font-size: 0.9rem;
+}
+@media (max-width: 540px) {
+  .preset-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .preset-buttons > .button {
+    min-width: 0;
+    white-space: normal;
+  }
+  .current-coverage-count {
+    padding: 17px 19px 0;
+  }
+  .create-show-prompt {
+    padding-top: 25px;
   }
 }

@@ -20,7 +20,11 @@ import {
   STORAGE_KEY,
   loadState,
   readStoredState,
-  createDemo,
+  createInitialState,
+  defaultSettings,
+  getCurrentShow,
+  getShowCoverage,
+  recordSeatCheckIn,
   createDraft,
   uid,
   parseUtc,
@@ -46,7 +50,7 @@ export default function App() {
       : "dashboard",
   );
   const [editing, setEditing] = useState(
-    () => state.shows.find((s) => s.state === "draft") || createDraft(),
+    () => getCurrentShow(state) || createDraft(),
   );
   const [now, setNow] = useState(Date.now());
   const [toast, setToast] = useState("");
@@ -101,9 +105,7 @@ export default function App() {
           setPublishing(false);
           setModal(null);
           setReview(null);
-          setEditing(
-            incoming.shows.find((s) => s.state === "draft") || createDraft(),
-          );
+          setEditing(getCurrentShow(incoming) || createDraft());
           setPage("dashboard");
           location.hash = "dashboard";
           notify(
@@ -153,8 +155,16 @@ export default function App() {
     setMobileOpen(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  function newShow() {
-    setEditing(createDraft());
+  function newShow(preset) {
+    const settings = preset?.pattern
+      ? Object.fromEntries(
+          Object.keys(defaultSettings).map((key) => [key, preset[key]]),
+        )
+      : defaultSettings;
+    setEditing({
+      ...createDraft(Date.now(), settings),
+      name: preset?.pattern ? preset.name : "",
+    });
     navigate("editor");
   }
   function openShow(show) {
@@ -185,11 +195,15 @@ export default function App() {
     setEditing(cleaned);
     setState((s) => ({
       ...s,
+      currentShowId: cleaned.id,
       shows: s.shows.some((item) => item.id === show.id)
         ? s.shows.map((item) => (item.id === show.id ? cleaned : item))
         : [...s.shows, cleaned],
     }));
-    if (!silent) notify("Draft saved in this browser.");
+    if (!silent) {
+      notify("Show saved in this browser.");
+      navigate("dashboard");
+    }
     return true;
   }
   function requestPublish(show) {
@@ -227,6 +241,7 @@ export default function App() {
       }
       setState((s) => ({
         ...s,
+        currentShowId: published.id,
         shows: s.shows.map((item) =>
           item.id === published.id ? published : item,
         ),
@@ -259,33 +274,23 @@ export default function App() {
     navigate("editor");
   }
   function checkIn(index) {
+    const show = getCurrentShow(state, Date.now());
+    if (!show) {
+      notify("Create a show before checking in seats.");
+      return;
+    }
     if (state.event.state !== "active") {
       notify("Activate this event before checking in seats.");
       return;
     }
-    if (state.coverage.includes(index)) {
-      notify(
-        "This seat is already counted. Coverage counts distinct seats once.",
-      );
+    if (getShowCoverage(state, show).includes(index)) {
+      notify("This seat is already checked in for this show.");
       return;
     }
-    const label = `${String.fromCharCode(65 + Math.floor(index / 6))}${(index % 6) + 1}`;
-    setState((s) =>
-      s.coverage.includes(index)
-        ? s
-        : {
-            ...s,
-            coverage: [...s.coverage, index],
-            activity: [
-              activity(
-                `Seat ${label} checked in`,
-                `${s.coverage.length + 1} distinct seats checked in · simulated`,
-              ),
-              ...s.activity,
-            ].slice(0, 50),
-          },
+    setState((s) => recordSeatCheckIn(s, show.id, index));
+    notify(
+      `Seat ${String.fromCharCode(65 + Math.floor(index / 6))}${(index % 6) + 1} checked in for ${show.name}.`,
     );
-    notify(`Simulated check-in recorded for seat ${label}.`);
   }
   function createEvent(name, leadTime) {
     const event = {
@@ -300,6 +305,8 @@ export default function App() {
       ...s,
       event,
       shows: [],
+      currentShowId: null,
+      coverageByShow: {},
       coverage: [],
       activity: [activity("Event created", name)],
     }));
@@ -342,7 +349,7 @@ export default function App() {
             eventMatchesLink
               ? state
               : {
-                  ...createDemo(),
+                  ...createInitialState(),
                   event: {
                     ...state.event,
                     state: "draft",
@@ -459,12 +466,6 @@ export default function App() {
                 navigate={navigate}
                 openShow={openShow}
                 newShow={newShow}
-                simulateCheckIn={() => {
-                  const empty = Array.from({ length: 42 }, (_, i) => i).find(
-                    (i) => !state.coverage.includes(i),
-                  );
-                  if (empty !== undefined) checkIn(empty);
-                }}
               />
             )}{" "}
             {contentPage === "editor" && (
@@ -518,7 +519,7 @@ export default function App() {
           <Modal title="Reset the demo?" onClose={closeModal}>
             <p>
               This replaces the event, shows, presets, and seat coverage in this
-              browser with the sample classroom event. Your current demo changes
+              browser with an empty classroom event. Your current demo changes
               will be lost.
             </p>
             <div className="modal-actions">
@@ -526,12 +527,12 @@ export default function App() {
               <Button
                 variant="primary"
                 onClick={() => {
-                  const demo = createDemo();
+                  const demo = createInitialState();
                   setState(demo);
-                  setEditing(demo.shows[2]);
+                  setEditing(createDraft());
                   setModal(null);
                   navigate("dashboard");
-                  notify("Demo reset. Sample show times are relative to now.");
+                  notify("Demo reset. Create a show to get started.");
                 }}
               >
                 Reset demo

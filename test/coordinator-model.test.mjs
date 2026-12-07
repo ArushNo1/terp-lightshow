@@ -10,6 +10,10 @@ import {
   seatLit,
   defaultSettings,
   readStoredState,
+  createInitialState,
+  getCurrentShow,
+  getShowCoverage,
+  recordSeatCheckIn,
 } from "../apps/coordinator/src/model.js";
 
 const now = Date.parse("2026-12-09T17:00:00Z");
@@ -163,7 +167,10 @@ test("snake preview maintains the selected segment and every preview ends dark",
 
 test("browser synchronization accepts intact snapshots and rejects malformed state", () => {
   const state = createDemo(now);
-  assert.deepEqual(readStoredState(JSON.stringify(state)), state);
+  assert.deepEqual(readStoredState(JSON.stringify(state)), {
+    ...state,
+    coverageByShow: {},
+  });
   assert.equal(readStoredState("{bad json"), null);
   assert.equal(
     readStoredState(
@@ -173,6 +180,71 @@ test("browser synchronization accepts intact snapshots and rejects malformed sta
   );
   assert.equal(
     readStoredState(JSON.stringify({ ...state, coverage: [-1, 42] })),
+    null,
+  );
+});
+
+test("a fresh event has presets but no show or seat check-ins", () => {
+  const state = createInitialState(now);
+  assert.equal(getCurrentShow(state, now), null);
+  assert.equal(state.presets.length, 4);
+  assert.deepEqual(state.coverageByShow, {});
+  assert.deepEqual(state.shows, []);
+});
+
+test("current show follows the saved selection and a running published show takes precedence", () => {
+  const state = createDemo(now);
+  state.currentShowId = state.shows[2].id;
+  assert.equal(getCurrentShow(state, now).id, state.shows[2].id);
+  assert.equal(getCurrentShow(state, now + 30 * 60000).id, state.shows[0].id);
+  assert.equal(
+    getCurrentShow(state, now + 30 * 60000 + 30000).id,
+    state.shows[2].id,
+  );
+  state.currentShowId = "missing";
+  assert.equal(getCurrentShow(state, now).id, state.shows[2].id);
+});
+
+test("check-ins stay distinct within a show and never carry into another show", () => {
+  let state = createDemo(now);
+  const first = state.shows[0];
+  const second = state.shows[1];
+  state = recordSeatCheckIn(state, first.id, 5);
+  assert.deepEqual(getShowCoverage(state, first), [5]);
+  assert.deepEqual(getShowCoverage(state, second), []);
+  assert.equal(recordSeatCheckIn(state, first.id, 5), state);
+  state = recordSeatCheckIn(state, second.id, 5);
+  assert.deepEqual(getShowCoverage(state, second), [5]);
+  assert.deepEqual(getShowCoverage(state, first), [5]);
+});
+
+test("missing shows, inactive events, and invalid seats cannot record check-ins", () => {
+  const state = createInitialState(now);
+  assert.equal(recordSeatCheckIn(state, "missing", 0), state);
+  state.shows.push(draft());
+  for (const seat of [-1, 42, 0.5])
+    assert.equal(recordSeatCheckIn(state, state.shows[0].id, seat), state);
+  state.event.state = "draft";
+  assert.equal(recordSeatCheckIn(state, state.shows[0].id, 0), state);
+});
+
+test("stored legacy event counts are not attributed to the current show", () => {
+  const state = createDemo(now);
+  const migrated = readStoredState(JSON.stringify(state));
+  assert.deepEqual(
+    getShowCoverage(migrated, getCurrentShow(migrated, now)),
+    [],
+  );
+  assert.deepEqual(migrated.coverage, state.coverage);
+  const first = state.shows[0];
+  const restored = readStoredState(
+    JSON.stringify({ ...state, coverageByShow: { [first.id]: [1, 1, 2] } }),
+  );
+  assert.deepEqual(getShowCoverage(restored, first), [1, 2]);
+  assert.equal(
+    readStoredState(
+      JSON.stringify({ ...state, coverageByShow: { [first.id]: [42] } }),
+    ),
     null,
   );
 });

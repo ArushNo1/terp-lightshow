@@ -1,94 +1,68 @@
-import { Plus } from "lucide-react";
-import { Badge, Button, Notice, SeatGrid, SectionHead } from "./components.jsx";
-import { patternName } from "./model.js";
+import { Button, Notice, SeatGrid } from "./components.jsx";
+import { getCurrentShow, getShowCoverage } from "./model.js";
 
-export default function Dashboard({
-  state,
-  navigate,
-  openShow,
-  newShow,
-  simulateCheckIn,
-}) {
+export default function Dashboard({ state, now, navigate, openShow, newShow }) {
+  const show = getCurrentShow(state, now);
+  const seats = getShowCoverage(state, show);
   return (
-    <>
-      <div className="page-heading">
-        <div>
-          <h1>{state.event.name}</h1>
-          <p>{state.event.venue} · 42 seats</p>
-        </div>
-        <Button variant="primary" icon={Plus} onClick={newShow}>
-          Add show
-        </Button>
-      </div>
-      {state.event.state !== "active" && (
-        <Notice>
-          Activate the event in{" "}
-          <button className="inline-link" onClick={() => navigate("setup")}>
-            Event setup
-          </button>{" "}
-          before participants join.
-        </Notice>
-      )}
-      <div className="event-overview">
-        <section className="panel your-shows">
-          <SectionHead title="Your shows">
-            <Badge kind={state.event.state === "active" ? "active" : "draft"}>
-              {state.event.state === "active" ? "Event active" : "Event draft"}
-            </Badge>
-          </SectionHead>
-          {state.shows.length ? (
-            <ul className="simple-show-list">
-              {state.shows.map((show) => (
-                <li key={show.id}>
-                  <button onClick={() => openShow(show)}>
-                    <span>
-                      <strong>{show.name}</strong>
-                      <small>
-                        {patternName(show.pattern)} ·{" "}
-                        {show.output === "torch"
-                          ? "Flashlight"
-                          : "Screen color"}
-                      </small>
-                    </span>
-                    <Badge kind={show.state}>
-                      {show.state === "published" ? "Published" : "Draft"}
-                    </Badge>
-                    <span className="show-open-label">
-                      {show.state === "published" ? "View" : "Edit"}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="empty-state">
-              No shows yet. Choose Add show to get started.
+    <div className="current-show-overview">
+      {show ? (
+        <section
+          className="current-show-checkins"
+          aria-labelledby="seat-checkins-title"
+        >
+          <div className="page-heading">
+            <div>
+              <h1 id="seat-checkins-title">Seat check-ins</h1>
+              <p>
+                Current show: <strong>{show.name}</strong>
+              </p>
             </div>
-          )}
-          <p className="panel-note">
-            Choose a show to edit its pattern or start time.
-          </p>
-        </section>
-        <section className="panel coverage-panel">
-          <SectionHead title="Seat check-ins">
-            <span className="coverage-count">{state.coverage.length} / 42</span>
-          </SectionHead>
-          <SeatGrid occupied={state.coverage} />
-          <div className="coverage-foot">
-            <span>{state.coverage.length} seats checked in</span>
-            <button
-              className="text-button"
-              onClick={simulateCheckIn}
-              disabled={state.coverage.length === 42}
-            >
-              Try a check-in
-            </button>
+            <Button onClick={() => openShow(show)}>
+              {show.state === "published" ? "View show" : "Edit show"}
+            </Button>
           </div>
-          <p className="panel-note">
-            An estimate of participation, not a live connection count.
-          </p>
+          <div className="panel coverage-panel">
+            <div className="current-coverage-count">
+              <strong>
+                {seats.length} <span>/ 42 seats checked in</span>
+              </strong>
+            </div>
+            <SeatGrid occupied={seats} />
+            <p className="panel-note">
+              Check-ins for this show. An estimate of participation, not a live
+              connection count.
+            </p>
+          </div>
+          {state.event.state !== "active" && (
+            <Notice>
+              Activate the event in{" "}
+              <button className="inline-link" onClick={() => navigate("setup")}>
+                Event setup
+              </button>{" "}
+              before participants join.
+            </Notice>
+          )}
         </section>
-      </div>
-    </>
+      ) : (
+        <section className="create-show-prompt">
+          <h1>Create a show to get started</h1>
+          <p>Seat check-ins will appear here once you create a show.</p>
+          <Button variant="primary" onClick={() => newShow()}>
+            Create show
+          </Button>
+        </section>
+      )}
+      <section className="show-presets" aria-label="Show presets">
+        <h2>Presets</h2>
+        <div className="preset-buttons">
+          {state.presets.map((preset) => (
+            <Button key={preset.id} onClick={() => newShow(preset)}>
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

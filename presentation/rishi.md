@@ -166,3 +166,9 @@ Update (2026-12-06):
 Update (2026-12-06):
 - Type: audit
 - What: Completed the independent follow-up audit of the simplified coordinator. All findings resolved: QR form preservation and focus, browser Back/Forward routing, stable advanced settings, and obsolete styles. Model regressions remain 12/12 passing; the full suite remains 128/128 passing. Human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: decision | integration
+- What: Changed the overview to show the current show's seat check-ins first, with only preset buttons below. Empty sessions prompt Create show. Removed show history and check-in simulation controls from the overview. Creating/saving a show returns to its check-ins, and presets start independent editable drafts.
+- Why / alternatives weighed: Rishi requested a current-show page instead of a show list. Counts are scoped per show in browser-local mock state; old event-wide counts cannot be attributed to a show. A running publication takes priority, otherwise the most recently saved show is current. No backend contract changed.
+- Evidence / how measured: Baseline suite 128 tests; 17 targeted coordinator tests pass after adding current-show selection, empty state, per-show uniqueness/isolation and legacy-state coverage checks. Build and git diff --check passed. Browser checks and independent audit pending for this checkpoint.
