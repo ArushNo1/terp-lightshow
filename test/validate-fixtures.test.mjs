@@ -37,7 +37,7 @@ test('exits nonzero and names the broken fixture', (context) => {
   assert.doesNotMatch(result.stderr, /tiny\.json/);
 });
 
-test('ripple-small.json matches ripple() with the parameters in docs/fixtures.md', () => {
+test('ripple-small.json matches ripple() with its generating parameters', () => {
   const fixture = JSON.parse(readFileSync(join(examples, 'ripple-small.json'), 'utf8'));
   const venue = {
     sections: { A: { rows: 2, cols: 3 }, B: { rows: 2, cols: 3 } },
