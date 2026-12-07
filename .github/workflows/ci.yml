@@ -37,5 +37,8 @@ jobs:
       - name: Unit tests
         run: npm run test --if-present
 
+      - name: Build coordinator frontend
+        run: npm run build:coordinator
+
       - name: Payload and fixture validation
         run: npm run validate --if-present

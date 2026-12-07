@@ -9,6 +9,19 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 - **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Working with a coding agent:** [AGENTS.md](AGENTS.md) (Claude Code also reads it through `CLAUDE.md`)
 
+## Run the coordinator mockup
+
+Requires Node.js 22.12 or later. From the repository root:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/`. The React coordinator includes event setup, show editing, the UTC schedule, and a dashboard. Sample data and changes stay in this browser. Backend publication, phone output, and live participation are not connected. Use **Reset demo** to restore the sample event with fresh future show times.
+
+`npm run build:coordinator` produces `build/coordinator/`. `sh scripts/build-site.sh` assembles the complete static site, including `/coordinator/`, and works under PR preview subdirectories. `npm run preview:coordinator` serves the production coordinator build locally. See [mockup scope and workflow rules](docs/coordinator-mockup.md).
+
 ## Team
 
 | Person | GitHub | Focus |

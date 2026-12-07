@@ -138,3 +138,10 @@ Update (2026-12-06):
 - What: Cleaned active README and hosting wording to match the browser-only product. Added torch capability and Safari version diagnostics to the lab so the real-device result can report the values directly.
 - Human vs AI: Rishi asked to finish issue #24; he had previously confirmed two physical pulses on iPhone 14 running iOS 26.5.2 Safari. This follow-up requires one quick retest to capture the diagnostic values and the requested photo/video.
 - Evidence / how measured: Added live-controller and lab diagnostics tests; npm test passed 87 tests. Physical diagnostic retest and media evidence remain pending.
+
+Update (2026-12-06):
+- Type: decision | integration | audit
+- What: Built the coordinator React mockup from the supplied workflow PDF and the linked coordinator proposal. Added four screens, pattern presets and visual preview, local UTC scheduling/publication, a genuine QR code, seat coverage/activity, and a participant flow preview. White surfaces, square edges, and Terps-red actions follow Rishi's direction.
+- Why / alternatives weighed: Browser-local state keeps the mockup complete and interactive without adding an API, database, physical output, or changing the phone payload contract. Fonts are bundled locally. Static assembly includes /coordinator/ and relative asset paths for PR previews.
+- Human vs AI: Rishi specified scope and design and requested checkpoint pushes. Implementation used coding assistance. Independent cross-model audit found stale saved-draft selection, missing cross-tab storage synchronization, snake segment timing, lit preview end states, and hidden mobile keyboard targets; fixes added. Human review pending.
+- Evidence / how measured: Baseline npm test passed 116 tests. The first workflow checkpoint passed 8 targeted model tests. Browser checks verified the failed publish stays a draft, retry enters the published schedule, and desktop layout renders. Final checks and audit follow-up will be appended after validation.

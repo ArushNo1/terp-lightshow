@@ -9,11 +9,14 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+npm run build:coordinator
 OUT=_site
 
 rm -rf "$OUT"
 mkdir -p "$OUT/docs"
 cp -R public/. "$OUT/"
+mkdir -p "$OUT/coordinator"
+cp -R build/coordinator/. "$OUT/coordinator/"
 cp -R docs/. "$OUT/docs/"
 # Preserve relative ES-module imports in both root and PR preview paths.
 mkdir -p "$OUT/examples" "$OUT/src/lib"

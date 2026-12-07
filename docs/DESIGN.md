@@ -32,6 +32,8 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 ## Coordinator flow (event coord side)
 
+A browser-only React [coordinator mockup](coordinator-mockup.md) demonstrates the proposed classroom workflow at `/coordinator/`: setup, pattern editing and preview, UTC scheduling and local publication, and seat coverage. It uses local demo state; it does not implement the proposed API, compile phone payloads, change the current payload contract, or deliver shows to participants. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
+
 - Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row and column sweeps](row-sweep.md) light successive rows or columns in each section. The [snake](snake.md) walks a lit segment along a serpentine path through the shared grid and rejects loops that would revisit a seat within 334 ms. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
 - Uses the **pattern editor** to compose a show; the [show compiler](show-compiler.md) builds the payload from a show plan and the seat model. It merges overlapping pulses per seat and validates the resulting payload before writing it.
 - **Previews** a payload in the [laptop simulator](simulator.md) (`src/sim/`, published at `/sim/`, #30): every seat is a dot on a shared grid, driven by one `createPlayback` instance per seat on a fake clock so play, pause and scrub are deterministic. Preview only; it sends nothing and does not replace the phone-side cap.
