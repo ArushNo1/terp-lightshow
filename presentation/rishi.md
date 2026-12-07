@@ -138,3 +138,47 @@ Update (2026-12-06):
 - What: Cleaned active README and hosting wording to match the browser-only product. Added torch capability and Safari version diagnostics to the lab so the real-device result can report the values directly.
 - Human vs AI: Rishi asked to finish issue #24; he had previously confirmed two physical pulses on iPhone 14 running iOS 26.5.2 Safari. This follow-up requires one quick retest to capture the diagnostic values and the requested photo/video.
 - Evidence / how measured: Added live-controller and lab diagnostics tests; npm test passed 87 tests. Physical diagnostic retest and media evidence remain pending.
+
+Update (2026-12-06):
+- Type: decision | integration | audit
+- What: Built the coordinator React mockup from the supplied workflow PDF and the linked coordinator proposal. Added four screens, pattern presets and visual preview, local UTC scheduling/publication, a genuine QR code, seat coverage/activity, and a participant flow preview. White surfaces, square edges, and Terps-red actions follow Rishi's direction.
+- Why / alternatives weighed: Browser-local state keeps the mockup complete and interactive without adding an API, database, physical output, or changing the phone payload contract. Fonts are bundled locally. Static assembly includes /coordinator/ and relative asset paths for PR previews.
+- Human vs AI: Rishi specified scope and design and requested checkpoint pushes. Implementation used coding assistance. Independent cross-model audit found stale saved-draft selection, missing cross-tab storage synchronization, snake segment timing, lit preview end states, and hidden mobile keyboard targets; fixes added. Human review pending.
+- Evidence / how measured: Baseline npm test passed 116 tests. The first workflow checkpoint passed 8 targeted model tests. Browser checks verified the failed publish stays a draft, retry enters the published schedule, and desktop layout renders. Final checks and audit follow-up will be appended after validation.
+
+Update (2026-12-06):
+- Type: audit | integration
+- What: Completed coordinator verification and fixed stale cross-tab publication reviews. Repeated publication now returns the canonical immutable show; reviews are bound to their event, and replacing an event cancels pending local publication. Separated the React application from its entry point for reliable development refresh.
+- Evidence / how measured: Final npm test passed 128 tests (baseline 116); npm run lint checked 68 files; npm run validate and npm run validate:fixtures passed all four fixtures; sh scripts/build-site.sh produced 61 static files; git diff --check passed. Browser verification covered creation/activation, presets, unsafe timing rejection, preview controls, failed publication/retry, immutable shows, participant consent/check-in/local Stop, persisted drafts, cross-tab preservation, and 1440px/390px layouts. Independent cross-model audit completed with all findings resolved. Human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: decision | integration
+- What: Simplified the coordinator at Rishi's request. Removed the separate schedule page, recent activity feed, repeated QR panels, and summary tiles. The event overview now contains a short list of shows and seat check-ins. One header button opens a full-page QR code and Back returns to the previous page.
+- Why / alternatives weighed: Keep the tasks visible without asking coordinators to interpret redundant sections. Show start/end times and publish rules remain with each show. Backend behavior is unchanged.
+- Evidence / how measured: npm run build:coordinator and git diff --check passed for this simplification checkpoint. Browser checks and independent follow-up audit pending.
+
+Update (2026-12-06):
+- Type: decision | audit
+- What: Reduced the show editor to a pattern dropdown, output choice, direction/color, UTC bounds, and preview. Detailed timing/origin/segment settings live under More pattern settings; saved patterns remain available. Removed redundant safety cards, summary copy, and obsolete CSS for deleted sections.
+- Why / alternatives weighed: Keep the common choices visible and detailed controls available on demand. QR presentation hides the workspace without unmounting forms, preserving unsaved edits; Back/Escape and browser Back/Forward return correctly.
+- Evidence / how measured: npm test passed 128 tests; sample validation, static build and git diff --check passed. Browser checks confirmed show/event draft preservation across QR, advanced timing entry without auto-collapse, publication returning to the overview, and mobile QR/editor without horizontal overflow. Follow-up independent audit pending; human review pending.
+
+Update (2026-12-06):
+- Type: audit
+- What: Completed the independent follow-up audit of the simplified coordinator. All findings resolved: QR form preservation and focus, browser Back/Forward routing, stable advanced settings, and obsolete styles. Model regressions remain 12/12 passing; the full suite remains 128/128 passing. Human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: decision | integration
+- What: Changed the overview to show the current show's seat check-ins first, with only preset buttons below. Empty sessions prompt Create show. Removed show history and check-in simulation controls from the overview. Creating/saving a show returns to its check-ins, and presets start independent editable drafts.
+- Why / alternatives weighed: Rishi requested a current-show page instead of a show list. Counts are scoped per show in browser-local mock state; old event-wide counts cannot be attributed to a show. A running publication takes priority, otherwise the most recently saved show is current. No backend contract changed.
+- Evidence / how measured: Baseline suite 128 tests; 17 targeted coordinator tests pass after adding current-show selection, empty state, per-show uniqueness/isolation and legacy-state coverage checks. Build and git diff --check passed. Browser checks and independent audit pending for this checkpoint.
+
+Update (2026-12-06):
+- Type: audit | integration
+- What: Bound participant check-ins to the explicitly displayed show and reset the participant seat/consent state when the target changes. Ended publications cannot receive new joins. This prevents a selected coordinator draft from receiving a different published show's check-in.
+- Evidence / how measured: npm test passed 134 tests, including 18 coordinator model regressions; lint, payload/fixture validation, static build, and git diff --check passed. Browser verified empty/create flow, automatic return to current-show check-ins, reload persistence, preset cloning, no count carry-over, named publication check-in, new target requiring a fresh join, and mobile ordering (Seat check-ins then Presets). Independent audit completed with all findings resolved; human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: integration
+- What: Added a confirmation-based delete control for the current browser-local show and its check-ins. Other shows, event settings and presets are retained.
+- Evidence / how measured: npm test, coordinator build and git diff --check passed. Cross-model audit and human review pending.

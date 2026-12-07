@@ -5,17 +5,31 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "lint": "node scripts/lint.mjs",
     "test": "node --test",
     "validate": "node scripts/validate-payload.mjs examples/sample-show.json public/shows/example.json",
     "validate:fixtures": "node scripts/validate-fixtures.mjs",
-    "publish:show": "node scripts/build-show.mjs --publish"
+    "publish:show": "node scripts/build-show.mjs --publish",
+    "dev": "vite --config apps/coordinator/vite.config.mjs",
+    "build:coordinator": "vite build --config apps/coordinator/vite.config.mjs",
+    "preview:coordinator": "vite preview --config apps/coordinator/vite.config.mjs --host 127.0.0.1 --port 5173"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "lucide-react": "^1.88.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
