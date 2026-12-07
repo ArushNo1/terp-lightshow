@@ -24,3 +24,10 @@ Answer these as they come up, in your own words. One or two concrete sentences e
 ## Raw
 
 (empty, add entries here)
+
+Update (2026-12-06):
+- Type: decision
+- What: Planned the coordinator API, publication cutoff, database and per-seat delivery for the Toll Physics classroom demo.
+- Why / alternatives weighed: Publishing immutable timelines lets a phone disconnect before its scheduled start. Seat check-ins estimate coverage without accounts.
+- Human vs AI: Turo specified the demo flow and timing. The assistant drafted the HTTP and storage contracts.
+- Evidence / how measured: See `docs/coordinator-api.md` for the payload examples and classroom walkthrough. Cross-model audit: pending.
