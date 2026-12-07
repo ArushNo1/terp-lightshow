@@ -14,6 +14,13 @@
       "buildCommand": "cp ../shows/venue.json venue.json"
     }
   },
+  "redirects": [
+    {
+      "source": "/apps/:app(coordinator|phone|plan-editor|sim)",
+      "destination": "/apps/:app/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
