@@ -33,7 +33,7 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the proposed classroom workflow at `/apps/coordinator/`: an overview with current-show seat check-ins first and presets at the bottom (or a create-show prompt when empty), show editing with UTC times and local publication, and event setup. One header button opens a full-page event QR code; there is no separate schedule or activity feed. Its show-specific check-in counts are browser-local mock data and do not change the proposed API’s event-level coverage contract. It uses local demo state; it does not implement the proposed API, compile phone payloads, change the current payload contract, or deliver shows to participants. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
 
-- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The ripple generator (`lib/patterns/ripple.js`) uses section offsets on a shared grid to produce one pulse per reached seat. The row and column sweeps light successive rows or columns in each section. The snake walks a lit segment along a serpentine path through the shared grid. The proposed coordinator service also persists venue layouts, game activity and publication records (decision #3).
+- Owns the **pattern library** (`lib/patterns/`): ripples, row-by-row sweeps, column-by-column sweeps and the snake. The compiler registers `rowByRow`, `colByCol` and `ripple`; the snake generator is not wired into it yet. The ripple generator (`lib/patterns/ripple.js`) uses section offsets on a shared grid to produce one pulse per reached seat. The row and column sweeps light successive rows or columns in each section. The snake walks a lit segment along a serpentine path through the shared grid. The proposed coordinator service also persists venue layouts, game activity and publication records (decision #3).
 
 - Uses the **pattern editor** to compose a show; the show compiler (`lib/compiler/build-show.mjs`) builds the payload from a show plan and the seat model. It merges overlapping pulses per seat and validates the resulting payload before writing it.
 - **Previews** a payload in the laptop simulator (`apps/sim/`, #30): every seat is a dot on a shared grid, driven by one `createPlayback` instance per seat on a fake clock so play, pause and scrub are deterministic. Preview only; it sends nothing.
@@ -47,7 +47,7 @@ The structural schema is `schema/show.schema.json` and a two-section fixture in 
 
 **Planned delivery change:** the publisher partitions the compiled seat map into immutable, individually addressable timelines.
 
-**Planned change (#80):** the toggle arrays above become explicit per-seatcode event lists, `[{ "time": ms, "action": "on" | "off" }, ...]`, keyed by a seatcode built in one shared module (#82). Tradeoff: explicit actions make the file larger than bare timestamps, so #80 measures size before and after against the 500 KB target. Until #80 merges, the format above is authoritative.
+**Payload v2 (#80, in progress):** explicit per-seatcode event lists, `[{ "time": ms, "action": "on" | "off" }, ...]`, keyed by a seatcode from `lib/runtime/payloadV2.js` (`seatcode()` / `parseSeatcode()`, #82). Shipped: `schema/payload-v2.schema.json`, the validator and `lib/runtime/playback.js` accept both v1 and v2. Not yet: the compiler still emits v1, and the phone app and simulator only load v1. Tradeoff: explicit actions make the file larger than bare timestamps, so #80 measures size against the 500 KB target. Until the compiler emits v2, v1 above is what ships.
 
 **Phones without usable seat data (#83):** a missing seat tap, a wrong tap or a section with no data currently leaves the phone dark. The payload will carry a per-section fallback timeline and a global default, so these fans take part in the show. Sweeps and ripples tolerate such gaps; bitmap patterns (#67) do not.
 
@@ -66,15 +66,16 @@ The browser engine in `lib/runtime/playback.js` anchors corrected UTC to a monot
 - **Browser torch:** the website controls the LED where the camera/browser exposes torch support (#22). Rishi’s prototype is a browser test page tested on iPhone; its shared-payload integration lives in `apps/phone/` (#24). No native app installation is required.
 - **Web torch layer** where the browser exposes torch control (#22). `lib/runtime/torch.js` supplies `isSupported()`, `start()`, `set(on)`, and `stop()`, detects the live camera capability after permission, and releases capture when stopped or hidden.
 - **Fallback everywhere else:** `lib/runtime/screenFlash.js` supplies white/black viewport output, a brightness prompt, optional Screen Wake Lock, and cleanup on Stop or page hiding (#23). `lib/runtime/light.js` selects it after camera setup if torch control is unavailable. Brightness is set manually; Wake Lock depends on browser/OS support. The phone app also falls back on camera permission denial and stops output when the show ends or the screen closes.
+- The phone app has a test-now mode that rebases only the loaded timeline for device checks; normal scheduled shows keep their payload UTC times.
 - A device test matrix on real iPhones and Androids (#33) happens early so the fallback story is known before demo day.
 
 ## Safety
 
-The compiler's validator rejects ON transitions less than 334 ms apart; that is the only flash check. CI (#36) runs lint, unit tests and `npm run validate` on every PR.
+The payload validator (`lib/compiler/validate-payload.mjs`) rejects ON transitions less than 334 ms apart, which caps every phone at 3 flashes per second. It runs when the compiler builds a payload and in `npm run validate`; it is the only flash check. CI (#36) runs lint, unit tests, the coordinator build and `npm run validate` on every PR.
 
 ## Progress tracker
 
-The issue tree doubles as the progress tracker. There is no separate tree file: each issue's body starts with `Owner:`, `Parent:` and `Depends on:` lines, and the tracker page ([index.html](index.html), #32; React version #45) reads the issues from the GitHub API and parses those lines. State comes from the issue itself, so the tracker fills in as issues close with no second source of truth to lag.
+The issue tree doubles as the progress tracker. There is no separate tree file: each issue's body starts with `Owner:`, `Parent:` and `Depends on:` lines, and the tracker page ([index.html](index.html), #32) reads the issues from the GitHub API and parses those lines. State comes from the issue itself, so the tracker fills in as issues close with no second source of truth to lag.
 
 ## Audio
 
@@ -94,5 +95,3 @@ v2 has v1 as a child and adds extras: ads/sponsor screens, a disruptive-flash bu
 - **Rishi**: hardware and everything hardware-adjacent: browser torch control, playback, device testing.
 - **Turo**: frontend and fullstack; site, coordinator UI, deploy plumbing (with Arush).
 - **Ishaan**: patterns and the coordinator-side pattern tooling (with help from the team).
-
-The phone app includes an explicit test-now mode that rebases only the loaded timeline for device checks; normal scheduled shows retain their payload UTC times.

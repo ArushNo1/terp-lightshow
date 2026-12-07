@@ -16,7 +16,7 @@ gh issue view <N>
 
 - Read its `Parent:` and every issue under `Depends on:`. If a dependency is still open, stop and tell the user unless they say to proceed.
 - Read [docs/DESIGN.md](docs/DESIGN.md), the source of truth. If the issue conflicts with it, the design wins: flag it and fix the issue text (the user runs the `gh issue edit`).
-- Stack (settled): hybrid. The fan site and show payloads are static-first (download once, play local, static hosting, no showtime backend). FastAPI is used only on the coordinator side for multi-coordinator pattern storage and loading, never in the show-time path. See core decision #3 in [docs/DESIGN.md](docs/DESIGN.md).
+- Stack (settled): hybrid. The fan site and show payloads are static-first (download once, play local, static hosting, no showtime backend). FastAPI is used only on the coordinator side (today it lists venues; multi-coordinator pattern storage is planned, #91), never in the show-time path. Vercel hosts both the static site and the API. See core decision #3 in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## 2. Branch from fresh main
 
