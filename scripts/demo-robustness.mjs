@@ -13,7 +13,7 @@ export const PHYSICS_DEMO_SEGMENTS = [
   { name: 'Finale', from: 53000, to: 58003 },
 ];
 
-function mulberry32(seed) {
+export function mulberry32(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6D2B79F5) >>> 0;
