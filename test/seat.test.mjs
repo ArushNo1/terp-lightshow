@@ -8,9 +8,9 @@ const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url),
 const venue = readJson('../shows/venue.json');
 const validate = new Ajv({ allErrors: true }).compile(readJson('../schema/venue.schema.json'));
 
-test('venue fixture contains six valid sections', () => {
+test('venue fixture contains seven valid sections', () => {
   assert.equal(validate(venue), true, JSON.stringify(validate.errors));
-  assert.equal(Object.keys(venue.sections).length, 6);
+  assert.equal(Object.keys(venue.sections).length, 7);
 });
 
 test('venue schema rejects invalid shapes, dimensions, codes and unknown fields', () => {
