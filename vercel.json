@@ -1,5 +1,27 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build:site",
-  "outputDirectory": "_site"
+  "services": {
+    "site": {
+      "root": ".",
+      "framework": null,
+      "buildCommand": "npm run build:site",
+      "outputDirectory": "_site"
+    },
+    "api": {
+      "root": "backend",
+      "framework": "fastapi",
+      "entrypoint": "main:app",
+      "buildCommand": "cp ../shows/venue.json venue.json"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "site" }
+    }
+  ]
 }
