@@ -1,12 +1,12 @@
 #!/bin/sh
-# Assemble the static site into _site/ (see docs/hosting.md).
-#   public/  -> site root (fan site, show payloads under shows/)
-#   docs/    -> /docs/ (design doc, tracker, hosting notes; archive left out)
-#   examples/*.html + src/lib/*.js -> manual checks and their browser modules
-#   apps/torch-lab + examples/tiny.json -> phone torch/fallback checks
-#   src/sim + examples/ripple-small.json -> /sim/ payload simulator (docs/simulator.md)
-#   shows/example.plan.json -> coordinator pattern defaults and ripple layout
-# Fails if any file under public/shows/ is not valid JSON.
+# Assemble the static site into _site/. The site mirrors the repo layout, so the
+# relative imports apps use in the source tree (../../lib/...) work unchanged:
+#   apps/      browser apps (coordinator is replaced by its Vite build)
+#   lib/       shared modules the apps import
+#   shows/     venue, plans and compiled payloads (shows/payloads/<id>.json)
+#   fixtures/  test payloads the phone and sim pages load by default
+#   docs/      design doc and progress tracker
+# Root index.html is apps/index.html. Fails if any shows/payloads/*.json is invalid.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -14,33 +14,20 @@ npm run build:coordinator
 OUT=_site
 
 rm -rf "$OUT"
-mkdir -p "$OUT/docs"
-cp -R public/. "$OUT/"
-mkdir -p "$OUT/coordinator"
-cp -R build/coordinator/. "$OUT/coordinator/"
-cp shows/example.plan.json "$OUT/coord/pattern-defaults.json"
-cp -R docs/. "$OUT/docs/"
-# Preserve relative ES-module imports in both root and PR preview paths.
-mkdir -p "$OUT/examples" "$OUT/src/lib"
-cp examples/*.html "$OUT/examples/"
-cp src/lib/*.js "$OUT/src/lib/"
-mkdir -p "$OUT/apps/torch-lab"
-cp apps/torch-lab/index.html apps/torch-lab/app.js apps/torch-lab/style.css "$OUT/apps/torch-lab/"
-cp examples/tiny.json "$OUT/examples/"
-# Simulator: modules keep their source layout so ../lib imports resolve; /sim/ is the
-# entry page, with a <base> pointing at them (relative, so PR previews work too).
-mkdir -p "$OUT/src/sim" "$OUT/sim"
-cp src/sim/index.html src/sim/sim.js src/sim/model.js src/sim/style.css "$OUT/src/sim/"
-sed 's|<head>|<head><base href="../src/sim/">|' src/sim/index.html > "$OUT/sim/index.html"
-cp examples/ripple-small.json "$OUT/examples/"
-rm -rf "$OUT/docs/archive"
-find "$OUT" -name .gitkeep -delete
-# Serve files as-is when hosted from a branch (otherwise Jekyll drops _headers and similar).
+mkdir -p "$OUT"
+cp -R apps lib shows fixtures docs "$OUT/"
+rm -rf "$OUT/docs/archive" "$OUT/apps/coordinator"
+cp -R build/coordinator "$OUT/apps/coordinator"
+sed -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' apps/index.html > "$OUT/index.html"
+# Serve files as-is when hosted from a branch (otherwise Jekyll drops underscore files).
 touch "$OUT/.nojekyll"
 
-for f in "$OUT"/shows/*.json; do
-  [ -e "$f" ] || continue
-  python3 -m json.tool "$f" > /dev/null || { echo "invalid JSON: $f" >&2; exit 1; }
-done
+node -e '
+const fs = require("fs");
+const dir = process.argv[1];
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json"))) {
+  try { JSON.parse(fs.readFileSync(dir + "/" + f, "utf8")); }
+  catch (e) { console.error("invalid JSON: " + dir + "/" + f); process.exit(1); }
+}' "$OUT/shows/payloads"
 
 echo "built $OUT/ ($(find "$OUT" -type f | wc -l | tr -d ' ') files)"

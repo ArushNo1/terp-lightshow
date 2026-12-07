@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { snake, snakePath } from '../src/patterns/snake.js';
-import { validatePayload } from '../scripts/validate-payload.mjs';
+import { snake, snakePath } from '../lib/patterns/snake.js';
+import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
-const tiny = JSON.parse(readFileSync(new URL('../examples/tiny.json', import.meta.url), 'utf8'));
+const tiny = JSON.parse(readFileSync(new URL('../fixtures/tiny.json', import.meta.url), 'utf8'));
 const venue = {
   sections: { 101: { rows: tiny.sections['101'].rows, cols: tiny.sections['101'].cols } },
   layout: { 101: { row: 0, col: 0 } },

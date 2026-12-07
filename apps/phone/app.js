@@ -1,8 +1,8 @@
-import { createPlaybackClock } from '../../src/lib/playbackClock.js';
-import { createPlayback } from '../../src/lib/playback.js';
-import { createTorch } from '../../src/lib/torch.js';
-import { createLight } from '../../src/lib/light.js';
-import { createScreenFlash } from '../../src/lib/screenFlash.js';
+import { createPlaybackClock } from '../../lib/runtime/playbackClock.js';
+import { createPlayback } from '../../lib/runtime/playback.js';
+import { createTorch } from '../../lib/runtime/torch.js';
+import { createLight } from '../../lib/runtime/light.js';
+import { createScreenFlash } from '../../lib/runtime/screenFlash.js';
 const playbackClock = createPlaybackClock();
 const torch = createTorch();
 const light = createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => { if (ready) stop(); } }) });

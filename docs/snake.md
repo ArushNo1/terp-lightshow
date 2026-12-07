@@ -1,6 +1,6 @@
 # Snake pattern
 
-`snake({ venue, startMs, durationMs, length, stepMs, path, loops })` from `src/patterns/snake.js` returns the `sections` value for a show payload. Like the [ripple](ripple.md), it places every section on a shared grid: pass `venue.sections` with the seat grids and `venue.layout` with each section's top-left `{ row, col }` offset. The snake walks that shared grid, so it moves from one section into the next. Two sections that cover the same shared-grid cell are rejected.
+`snake({ venue, startMs, durationMs, length, stepMs, path, loops })` from `lib/patterns/snake.js` returns the `sections` value for a show payload. Like the [ripple](ripple.md), it places every section on a shared grid: pass `venue.sections` with the seat grids and `venue.layout` with each section's top-left `{ row, col }` offset. The snake walks that shared grid, so it moves from one section into the next. Two sections that cover the same shared-grid cell are rejected.
 
 ## Path
 
@@ -24,7 +24,7 @@ Validate the finished payload after combining patterns, because the cap applies 
 
 ## Frames
 
-The tiny fixture (`examples/tiny.json`, one 3x3 section) with `startMs: 1000`, `stepMs: 100`, `length: 2` and the default serpentine path. `H` is the head, `o` is the lit tail and `.` is dark. Each frame is one step; the `test/snake.test.mjs` serpentine test checks these head positions.
+The tiny fixture (`fixtures/tiny.json`, one 3x3 section) with `startMs: 1000`, `stepMs: 100`, `length: 2` and the default serpentine path. `H` is the head, `o` is the lit tail and `.` is dark. Each frame is one step; the `test/snake.test.mjs` serpentine test checks these head positions.
 
 ```
 t=1000   t=1100   t=1200   t=1300   t=1400

@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 
-VENUE_FILE = Path(__file__).resolve().parents[1] / "data" / "venue.json"
+VENUE_FILE = Path(__file__).resolve().parents[1] / "shows" / "venue.json"
 app = FastAPI(title="Terp Light Show Coordinator API")
 
 

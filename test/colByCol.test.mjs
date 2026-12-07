@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { colByCol } from '../src/patterns/colByCol.js';
+import { colByCol } from '../lib/patterns/colByCol.js';
 
 const options = {
   venue: { sections: { A: { rows: 2, cols: 3 }, B: { rows: 1, cols: 2 } } },
@@ -35,7 +35,7 @@ test('left starts at the last column of each section', () => {
 test('the validator accepts overlapping columns because each seat pulses only once', context => {
   const directory = mkdtempSync(join(tmpdir(), 'terp-column-sweep-'));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  const sample = JSON.parse(readFileSync(new URL('../examples/sample-show.json', import.meta.url), 'utf8'));
+  const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-show.json', import.meta.url), 'utf8'));
   const sections = colByCol({ ...options, stepMs: 5, onMs: 10 });
   for (const { cells } of Object.values(sections)) {
     assert.ok(cells['0,1'][0] < cells['0,0'][1]);
@@ -43,7 +43,7 @@ test('the validator accepts overlapping columns because each seat pulses only on
   }
   const path = join(directory, 'column-sweep.json');
   writeFileSync(path, JSON.stringify({ ...sample, sections }));
-  const validator = fileURLToPath(new URL('../scripts/validate-payload.mjs', import.meta.url));
+  const validator = fileURLToPath(new URL('../lib/compiler/validate-payload.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [validator, path], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

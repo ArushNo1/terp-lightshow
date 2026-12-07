@@ -10,7 +10,7 @@ from backend.main import app
 class VenueRouteTest(unittest.TestCase):
     def test_lists_demo_sections_with_stable_ids_and_grid_dimensions(self):
         repo_root = Path(__file__).resolve().parents[1]
-        fixture = json.loads((repo_root / "data" / "venue.json").read_text(encoding="utf-8"))
+        fixture = json.loads((repo_root / "shows" / "venue.json").read_text(encoding="utf-8"))
 
         with TestClient(app) as client:
             response = client.get("/api/venues")

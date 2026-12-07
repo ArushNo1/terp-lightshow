@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createShowPlan, venueTimeToUtc } from '../public/coord/plan.js';
+import { createShowPlan, venueTimeToUtc } from '../apps/plan-editor/plan.js';
 
 const schedule = { name: 'Physics demo!', start: '2026-07-10T14:00', end: '2026-07-10T14:01' };
 
@@ -29,29 +29,29 @@ test('rejects invalid dates and end times at or before the start', () => {
 test('the scheduling form model exports a plan that the compiler accepts', context => {
   const cwd = mkdtempSync(join(tmpdir(), 'terp-schedule-'));
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
-  mkdirSync(join(cwd, 'data'));
-  copyFileSync(new URL('../data/venue.json', import.meta.url), join(cwd, 'data', 'venue.json'));
+  mkdirSync(join(cwd, 'shows'));
+  copyFileSync(new URL('../shows/venue.json', import.meta.url), join(cwd, 'shows', 'venue.json'));
   const plan = createShowPlan(schedule);
   assert.equal(plan.showId, 'physics-demo');
   writeFileSync(join(cwd, 'physics-demo.plan.json'), JSON.stringify(plan));
-  const compiler = fileURLToPath(new URL('../scripts/build-show.mjs', import.meta.url));
+  const compiler = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [compiler, 'physics-demo.plan.json'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Built public\/shows\/physics-demo.json/);
+  assert.match(result.stdout, /Built shows\/payloads\/physics-demo.json/);
 });
 
 test('exports all three patterns in editor order and compiles the resulting plan', context => {
   const cwd = mkdtempSync(join(tmpdir(), 'terp-patterns-'));
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
-  mkdirSync(join(cwd, 'data'));
-  copyFileSync(new URL('../data/venue.json', import.meta.url), join(cwd, 'data', 'venue.json'));
-  const { steps, layout } = JSON.parse(readFileSync(new URL('../shows/example.plan.json', import.meta.url), 'utf8'));
+  mkdirSync(join(cwd, 'shows'));
+  copyFileSync(new URL('../shows/venue.json', import.meta.url), join(cwd, 'shows', 'venue.json'));
+  const { steps, layout } = JSON.parse(readFileSync(new URL('../shows/plans/example.plan.json', import.meta.url), 'utf8'));
   const reordered = [steps[2], steps[0], steps[1]];
   const plan = createShowPlan(schedule, { steps: reordered, layout });
   assert.deepEqual(plan.steps.map(step => step.pattern), ['ripple', 'rowByRow', 'colByCol']);
   assert.deepEqual(plan.layout, layout);
   writeFileSync(join(cwd, 'physics-demo.plan.json'), JSON.stringify(plan));
-  const compiler = fileURLToPath(new URL('../scripts/build-show.mjs', import.meta.url));
+  const compiler = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [compiler, 'physics-demo.plan.json'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

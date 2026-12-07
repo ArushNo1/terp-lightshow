@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFlashGuard } from '../src/lib/safety.js';
-import { createPlayback } from '../src/lib/playback.js';
+import { createFlashGuard } from '../lib/runtime/safety.js';
+import { createPlayback } from '../lib/runtime/playback.js';
 function setup(initial = 0, torch, options = {}) {
   let now = initial, wall = initial, id = 0;
   const jobs = new Map(), events = [];

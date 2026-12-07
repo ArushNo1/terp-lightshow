@@ -1,13 +1,13 @@
 // Pure simulator model: no DOM. Lays out every seat on a shared grid and drives one
 // createPlayback instance per seat from a fake clock, so play, pause and scrub are deterministic.
-import { createPlayback } from '../lib/playback.js';
-import { createFlashGuard } from '../lib/safety.js';
+import { createPlayback } from '../../lib/runtime/playback.js';
+import { createFlashGuard } from '../../lib/runtime/safety.js';
 
 export const STEP_MS = 10; // Matches the engine's real tick interval.
 
 /**
  * Place sections left to right in payload key order on one shared grid, top-aligned,
- * with no gap (the same layout `examples/ripple-small.json` was generated on).
+ * with no gap (the same layout `fixtures/ripple-small.json` was generated on).
  * Returns grid coordinates: x = column, y = row.
  */
 export function layoutSeats(payload) {

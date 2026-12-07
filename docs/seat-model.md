@@ -1,6 +1,6 @@
 # Seat model
 
-`data/venue.json` contains six fictional sections for development, not a real venue map. Replace their dimensions and labels when venue data is available. Section codes are the unique keys of `sections` (for example `A`), matching the section keys in show payloads. Each value has a display `label`, positive integer `rows` and `cols`, and `shape: {type: "rectangle", aspectRatio: width / height}`. The aspect ratio controls display proportions; it does not determine the grid dimensions.
+`shows/venue.json` contains six fictional sections for development, not a real venue map. Replace their dimensions and labels when venue data is available. Section codes are the unique keys of `sections` (for example `A`), matching the section keys in show payloads. Each value has a display `label`, positive integer `rows` and `cols`, and `shape: {type: "rectangle", aspectRatio: width / height}`. The aspect ratio controls display proportions; it does not determine the grid dimensions.
 
 ## Mapping a tap
 
@@ -25,7 +25,7 @@ Rows increase downward; columns increase rightward. Both are zero-based, matchin
 Internal boundaries belong to the cell below/right. Exactly `x = 1` or `y = 1` selects the last column/row. With an even grid, the exact center selects the lower/right of the central cells.
 
 ```js
-import { tapToSeat } from '../src/lib/seat.js';
+import { tapToSeat } from '../lib/runtime/seat.js';
 const section = { rows: 10, cols: 20 };
 const { row, col } = tapToSeat(section, 0.5, 0.5); // row 5, col 10
 ```
@@ -34,4 +34,4 @@ The function throws `TypeError` for missing or invalid grid dimensions and `Rang
 
 ## Verification
 
-Run `npm ci`, then `npm test`. `test/seat.test.mjs` validates the fixture against the adjacent `data/venue.schema.json` using Ajv, rejects malformed venue data, and checks corners, center, outer edges, internal boundaries, single-cell grids and invalid inputs. The schema allows any nonempty set of sections; the fixture test requires the six demo sections requested by #7. Schema validation runs automatically with the unit tests in CI.
+Run `npm ci`, then `npm test`. `test/seat.test.mjs` validates the fixture against the adjacent `schema/venue.schema.json` using Ajv, rejects malformed venue data, and checks corners, center, outer edges, internal boundaries, single-cell grids and invalid inputs. The schema allows any nonempty set of sections; the fixture test requires the six demo sections requested by #7. Schema validation runs automatically with the unit tests in CI.

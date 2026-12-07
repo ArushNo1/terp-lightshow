@@ -6,20 +6,19 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../scripts/build-show.mjs', import.meta.url));
-const example = new URL('../shows/example.plan.json', import.meta.url);
+const script = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
+const example = new URL('../shows/plans/example.plan.json', import.meta.url);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 function workspace(context) {
   const cwd = mkdtempSync(join(tmpdir(), 'terp-build-show-'));
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
-  mkdirSync(join(cwd, 'data'));
-  mkdirSync(join(cwd, 'shows'));
-  copyFileSync(new URL('../data/venue.json', import.meta.url), join(cwd, 'data', 'venue.json'));
+  mkdirSync(join(cwd, 'shows', 'plans'), { recursive: true });
+  copyFileSync(new URL('../shows/venue.json', import.meta.url), join(cwd, 'shows', 'venue.json'));
   return {
-    output: join(cwd, 'public', 'shows', 'example.json'),
-    run(plan, args = ['shows/example.plan.json'], id = 'example') {
-      writeFileSync(join(cwd, 'shows', `${id}.plan.json`), JSON.stringify(plan));
+    output: join(cwd, 'shows', 'payloads', 'example.json'),
+    run(plan, args = ['shows/plans/example.plan.json'], id = 'example') {
+      writeFileSync(join(cwd, 'shows', 'plans', `${id}.plan.json`), JSON.stringify(plan));
       return spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
     },
   };
@@ -34,7 +33,7 @@ test('compiles the example using all three patterns', context => {
   const plan = readJson(example);
   const result = run(plan);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Built public\/shows\/example.json/);
+  assert.match(result.stdout, /Built shows\/payloads\/example.json/);
   const payload = readJson(output);
   assert.equal(payload.showId, plan.showId);
   assert.deepEqual(payload.sections.A.cells['0,0'].slice(0, 4), [0, 100, 2000, 2100]);
@@ -96,6 +95,6 @@ test('publishing rejects a plan whose ID differs from its filename', context => 
   const { output, run } = workspace(context);
   const result = run({ ...readJson(example), showId: 'different' }, ['--publish', 'example']);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /showId in shows\/example\.plan\.json must match example/);
+  assert.match(result.stderr, /showId in shows\/plans\/example\.plan\.json must match example/);
   assert.equal(existsSync(output), false);
 });

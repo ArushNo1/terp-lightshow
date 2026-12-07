@@ -2,14 +2,14 @@
 
 The test page accepts same-origin URL parameters (URL-encode each value):
 
-`/apps/torch-lab/?payload=../../examples/tiny.json&show=tiny&section=101&row=1&col=1`
+`/apps/phone/?payload=../../fixtures/tiny.json&show=tiny&section=101&row=1&col=1`
 
 - `payload`: JSON URL resolved relative to the page; cross-origin URLs and redirects are rejected. Omit it to use the tiny fixture.
 - `show`: required showId matching the loaded file (default tiny).
 - `section`: section code (default 101).
 - `row`, `col`: zero-based integer coordinates within the section (default 1).
 
-The link pre-fills the controls. Choose Load show to fetch the payload, then follow the [device setup and verification steps](../apps/torch-lab/README.md). The page requires deliberate warning acknowledgement; LED output also requires camera permission, while screen fallback works without it; a link never enables the torch automatically. Editing the selection stops the session and requires loading again. Server-time correction is estimated once at app load when `USE_TIME_OFFSET` is enabled (default). The optional extra manual field adds milliseconds to that estimate. See [playback.md](playback.md) for failure behavior and configuration.
+The link pre-fills the controls. Choose Load show to fetch the payload, then follow the [device setup and verification steps](../apps/phone/README.md). The page requires deliberate warning acknowledgement; LED output also requires camera permission, while screen fallback works without it; a link never enables the torch automatically. Editing the selection stops the session and requires loading again. Server-time correction is estimated once at app load when `USE_TIME_OFFSET` is enabled (default). The optional extra manual field adds milliseconds to that estimate. See [playback.md](playback.md) for failure behavior and configuration.
 
 ## Web-only fan flow and limits
 

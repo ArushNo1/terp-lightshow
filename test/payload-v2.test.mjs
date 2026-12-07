@@ -4,11 +4,11 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { parseSeatcode, seatcode, v1ToV2 } from '../src/lib/payloadV2.js';
-import { validatePayload } from '../scripts/validate-payload.mjs';
+import { parseSeatcode, seatcode, v1ToV2 } from '../lib/runtime/payloadV2.js';
+import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
-const script = new URL('../scripts/validate-payload.mjs', import.meta.url);
-const examples = new URL('../examples/', import.meta.url);
+const script = new URL('../lib/compiler/validate-payload.mjs', import.meta.url);
+const examples = new URL('../fixtures/', import.meta.url);
 const readExample = (name) => JSON.parse(readFileSync(new URL(name, examples), 'utf8'));
 const sampleV2 = () => v1ToV2(readExample('sample-show.json'));
 const events = (...pairs) => pairs.map(([time, action]) => ({ time, action }));

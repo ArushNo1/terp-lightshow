@@ -4,13 +4,13 @@ Flashing lights may cause seizures or discomfort for people with photosensitivit
 
 ## Required warning
 
-`src/lib/safety.js` exports a page-scoped `safetySession`. Call `await safetySession.request()` before camera setup or joining playback. This displays a warning with Continue and Cancel buttons, traps keyboard focus, and restores focus on dismissal. Continue records acceptance; Cancel, hiding the page, or leaving rejects the request. Concurrent requests share one warning. Later requests in the same page session resolve without displaying it again. Reloading the page resets acknowledgment; nothing is stored persistently.
+`lib/runtime/safety.js` exports a page-scoped `safetySession`. Call `await safetySession.request()` before camera setup or joining playback. This displays a warning with Continue and Cancel buttons, traps keyboard focus, and restores focus on dismissal. Continue records acceptance; Cancel, hiding the page, or leaving rejects the request. Concurrent requests share one warning. Later requests in the same page session resolve without displaying it again. Reloading the page resets acknowledgment; nothing is stored persistently.
 
 `createPlayback().start()` checks acceptance synchronously and throws before scheduling or output if consent is missing. A blocked player can be started after acknowledgment. Tests or isolated applications can inject their own `safety` session, but must not supply an always-accepted stub in production.
 
 ```js
-import { safetySession } from '../src/lib/safety.js';
-import { createPlayback } from '../src/lib/playback.js';
+import { safetySession } from '../lib/runtime/safety.js';
+import { createPlayback } from '../lib/runtime/playback.js';
 await safetySession.request();
 // Obtain camera access / select the output driver here.
 const playback = createPlayback({ startUtc, endUtc, timeline, setTorch });
@@ -23,7 +23,7 @@ For a manual check, run `python3 -m http.server 8000 --bind 127.0.0.1` from the 
 
 ## Runtime flash clamp
 
-The engine retains structural validation on explicit `{ time, action }` events (v1 inputs are converted to events first): `checkEvents(events, durationMs)` in `src/lib/safety.js` requires actions that alternate starting with `on` and end with `off`, and times that strictly increase, are nonnegative integers, and fall within the show duration. Excessive flash frequency alone is clamped rather than rejected at construction. Publish-time validation must still reject unsafe payloads; this runtime protection is defense in depth.
+The engine retains structural validation on explicit `{ time, action }` events (v1 inputs are converted to events first): `checkEvents(events, durationMs)` in `lib/runtime/safety.js` requires actions that alternate starting with `on` and end with `off`, and times that strictly increase, are nonnegative integers, and fall within the show duration. Excessive flash frequency alone is clamped rather than rejected at construction. Publish-time validation must still reject unsafe payloads; this runtime protection is defense in depth.
 
 ON commands are spaced at least 334 milliseconds apart on the monotonic clock. Four commands therefore span at least 1002 ms: no rolling 1000 ms window can contain more than three ON commands. An ON reserves the shared guard at dispatch and holds it through completion; the next cooldown is measured from completion, including slow asynchronous hardware calls. Errors also release the reservation and conservatively extend cooldown. OFF is never rate-limited.
 

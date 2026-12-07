@@ -1,6 +1,6 @@
 # Browser torch API
 
-Issue #22 supplies `src/lib/torch.js` as a browser ES module with no dependencies. Import the shared controller as `import torch from './src/lib/torch.js'` and call `torch.start()` from a button click after showing the photosensitivity warning.
+Issue #22 supplies `lib/runtime/torch.js` as a browser ES module with no dependencies. Import the shared controller as `import torch from './lib/runtime/torch.js'` and call `torch.start()` from a button click after showing the photosensitivity warning.
 
 ## Interface
 

@@ -14,12 +14,12 @@ Issue #37. The fan-facing site is static (docs/DESIGN.md, "Static hosting"). Fas
 | Source | Served at |
 |---|---|
 | `public/` | site root. `public/index.html` is a clearly marked placeholder until the fan site shell (#16) replaces it. |
-| `public/shows/*.json` | `/shows/`. Published show payloads. The build fails if any file there is not valid JSON. |
+| `shows/payloads/*.json` | `/shows/`. Published show payloads. The build fails if any file there is not valid JSON. |
 | `docs/` (minus `docs/archive/`) | `/docs/`, including the progress tracker at `/docs/index.html`. |
 
-`public/shows/hosting-check.json` is a probe for checking headers, not a show. The [publish flow](publishing.md) compiles authored plans from `shows/` into validated files in `public/shows/`.
+`shows/payloads/hosting-check.json` is a probe for checking headers, not a show. The [publish flow](publishing.md) compiles authored plans from `shows/` into validated files in `shows/payloads/`.
 
-The build also publishes `examples/*.html` under `/examples/` and `src/lib/*.js` under `/src/lib/`, preserving relative module imports. This makes the torch, screen fallback and safety manual checks available on the same HTTPS root and PR previews. Tests, repository metadata and fixture JSON are not copied by these rules. The payload simulator is published at `/sim/` (modules under `/src/sim/`, plus `examples/ripple-small.json`); see [simulator.md](simulator.md).
+The build also publishes `examples/*.html` under `/examples/` and `lib/runtime/*.js` under `/lib/runtime/`, preserving relative module imports. This makes the torch, screen fallback and safety manual checks available on the same HTTPS root and PR previews. Tests, repository metadata and fixture JSON are not copied by these rules. The payload simulator is published at `/sim/` (modules under `/apps/sim/`, plus `fixtures/ripple-small.json`); see [simulator.md](simulator.md).
 
 Build locally: `sh scripts/build-site.sh`, then `python3 -m http.server -d _site 8000`.
 

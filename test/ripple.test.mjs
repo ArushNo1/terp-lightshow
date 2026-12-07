@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { ripple } from '../src/patterns/ripple.js';
+import { ripple } from '../lib/patterns/ripple.js';
 
 const venue = {
   sections: { A: { rows: 2, cols: 2 }, B: { rows: 2, cols: 2 } },
@@ -33,7 +33,7 @@ test('clips active seats at the pattern end and omits unreached seats', () => {
 
 test('output fits the show schema and each reached seat flashes only once', () => {
   const schema = JSON.parse(readFileSync(new URL('../schema/show.schema.json', import.meta.url), 'utf8'));
-  const sample = JSON.parse(readFileSync(new URL('../examples/sample-show.json', import.meta.url), 'utf8'));
+  const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-show.json', import.meta.url), 'utf8'));
   // The generator supplies sections only; show timestamps come from the sample.
   const validate = new Ajv2020({ formats: { 'date-time': true } }).compile(schema);
   const sections = ripple(options);
