@@ -10,8 +10,9 @@
   "scripts": {
     "lint": "node scripts/lint.mjs",
     "test": "node --test",
-    "validate": "node scripts/validate-payload.mjs examples/sample-show.json",
-    "validate:fixtures": "node scripts/validate-fixtures.mjs"
+    "validate": "node scripts/validate-payload.mjs examples/sample-show.json public/shows/example.json",
+    "validate:fixtures": "node scripts/validate-fixtures.mjs",
+    "publish:show": "node scripts/build-show.mjs --publish"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
