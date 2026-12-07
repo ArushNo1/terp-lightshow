@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Smartphone, Square, WifiOff } from "lucide-react";
 import { Button, Notice, SeatGrid } from "./components.jsx";
-import { parseUtc, shortTime } from "./model.js";
+import { parseUtc, shortTime, getCheckInShow } from "./model.js";
 
 export default function ParticipantPreview({
   state,
@@ -11,13 +11,22 @@ export default function ParticipantPreview({
 }) {
   const [seat, setSeat] = useState(null);
   const [consent, setConsent] = useState(false);
-  const [joined, setJoined] = useState(false);
+  const [joinedShowId, setJoinedShowId] = useState(null);
   const [stopped, setStopped] = useState(false);
   const upcoming = state.shows
     .filter((s) => s.state === "published" && parseUtc(s.end) > now)
     .sort((a, b) => parseUtc(a.start) - parseUtc(b.start))
     .slice(0, 2);
   const next = upcoming[0];
+  const targetShow = getCheckInShow(state, now);
+  const targetId = targetShow?.id;
+  const joined = Boolean(targetId && joinedShowId === targetId);
+  useEffect(() => {
+    setJoinedShowId(null);
+    setSeat(null);
+    setConsent(false);
+    setStopped(false);
+  }, [targetId]);
   const label =
     seat === null
       ? "Choose a seat"
@@ -39,7 +48,18 @@ export default function ParticipantPreview({
       {!joined ? (
         <>
           <h2>{state.event.name}</h2>
-          <p>Select your seat in the classroom.</p>
+          <p>
+            {targetShow ? (
+              <>
+                Checking in for <strong>{targetShow.name}</strong>. Select your
+                seat.
+              </>
+            ) : state.shows.length ? (
+              "No upcoming show is available. Wait for the coordinator to create one."
+            ) : (
+              "A show must be created before you can check in."
+            )}
+          </p>
           <SeatGrid selected={seat} onSeat={setSeat} />
           <div className="selected-seat">
             Your seat <strong>{label}</strong>
@@ -59,11 +79,14 @@ export default function ParticipantPreview({
           <Button
             variant="primary"
             disabled={
-              seat === null || !consent || state.event.state !== "active"
+              !targetShow ||
+              seat === null ||
+              !consent ||
+              state.event.state !== "active"
             }
             onClick={() => {
-              setJoined(true);
-              checkIn(seat);
+              if (checkIn(seat, targetShow.id) !== false)
+                setJoinedShowId(targetShow.id);
             }}
           >
             Join preview
@@ -85,10 +108,10 @@ export default function ParticipantPreview({
                   ? seconds > 0
                     ? "Your seat is ready for the demo"
                     : "Show in progress · preview"
-                  : "Waiting for the next show"}
+                  : "Waiting for this show to be published"}
             </h2>
             <p>
-              Seat {label} · {state.event.venue}
+              Seat {label} · {targetShow.name}
             </p>
             {next && !stopped && (
               <>
@@ -148,7 +171,7 @@ export default function ParticipantPreview({
           <button
             className="text-button"
             onClick={() => {
-              setJoined(false);
+              setJoinedShowId(null);
               setStopped(false);
               setConsent(false);
               setSeat(null);

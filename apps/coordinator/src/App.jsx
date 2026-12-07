@@ -273,24 +273,25 @@ export default function App() {
     });
     navigate("editor");
   }
-  function checkIn(index) {
-    const show = getCurrentShow(state, Date.now());
+  function checkIn(index, showId) {
+    const show = state.shows.find((item) => item.id === showId);
     if (!show) {
       notify("Create a show before checking in seats.");
-      return;
+      return false;
     }
     if (state.event.state !== "active") {
       notify("Activate this event before checking in seats.");
-      return;
+      return false;
     }
     if (getShowCoverage(state, show).includes(index)) {
       notify("This seat is already checked in for this show.");
-      return;
+      return true;
     }
     setState((s) => recordSeatCheckIn(s, show.id, index));
     notify(
       `Seat ${String.fromCharCode(65 + Math.floor(index / 6))}${(index % 6) + 1} checked in for ${show.name}.`,
     );
+    return true;
   }
   function createEvent(name, leadTime) {
     const event = {

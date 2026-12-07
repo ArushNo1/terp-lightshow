@@ -177,6 +177,15 @@ export function getShowCoverage(state, show) {
   return [...new Set(state.coverageByShow?.[show.id] || [])];
 }
 
+export function getCheckInShow(state, now = Date.now()) {
+  const next = state.shows
+    .filter((show) => show.state === "published" && parseUtc(show.end) > now)
+    .sort((a, b) => parseUtc(a.start) - parseUtc(b.start))[0];
+  if (next) return next;
+  const current = getCurrentShow(state, now);
+  return current?.state === "draft" ? current : null;
+}
+
 export function recordSeatCheckIn(state, showId, index) {
   if (
     state.event.state !== "active" ||

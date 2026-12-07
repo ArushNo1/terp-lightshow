@@ -14,6 +14,7 @@ import {
   getCurrentShow,
   getShowCoverage,
   recordSeatCheckIn,
+  getCheckInShow,
 } from "../apps/coordinator/src/model.js";
 
 const now = Date.parse("2026-12-09T17:00:00Z");
@@ -216,6 +217,20 @@ test("check-ins stay distinct within a show and never carry into another show", 
   state = recordSeatCheckIn(state, second.id, 5);
   assert.deepEqual(getShowCoverage(state, second), [5]);
   assert.deepEqual(getShowCoverage(state, first), [5]);
+});
+
+test("participants join the named upcoming publication or draft, never an ended show", () => {
+  const state = createDemo(now);
+  state.currentShowId = state.shows[2].id;
+  assert.equal(getCheckInShow(state, now).id, state.shows[0].id);
+  state.shows = [state.shows[0]];
+  assert.equal(getCheckInShow(state, now + 30 * 60000).id, state.shows[0].id);
+  assert.equal(getCheckInShow(state, now + 30 * 60000 + 30000), null);
+  const fresh = createInitialState(now);
+  assert.equal(getCheckInShow(fresh, now), null);
+  fresh.shows.push(draft());
+  fresh.currentShowId = fresh.shows[0].id;
+  assert.equal(getCheckInShow(fresh, now).id, fresh.shows[0].id);
 });
 
 test("missing shows, inactive events, and invalid seats cannot record check-ins", () => {
