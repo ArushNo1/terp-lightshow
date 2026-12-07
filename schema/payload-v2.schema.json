@@ -61,7 +61,7 @@
       },
       "additionalProperties": {
         "type": "array",
-        "description": "Events in strictly increasing time, alternating on/off starting with on and ending off. Runtime validation enforces ordering, alternation, duration, grid bounds and flash rate.",
+        "description": "Events in strictly increasing time, alternating on/off starting with on and ending off. Runtime validation enforces ordering, alternation, duration, grid bounds and a 334 ms minimum between ON transitions.",
         "items": {
           "type": "object",
           "additionalProperties": false,

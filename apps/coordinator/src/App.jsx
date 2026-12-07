@@ -621,7 +621,7 @@ export default function App() {
                 },
                 {
                   title: "Participant playback",
-                  text: "Participants select a seat and acknowledge photosensitivity. Phones cache the next two available seat timelines, keep the screen visible and device awake, start on UTC time, and turn off at the end. Downloaded shows can run offline; local Stop always belongs to the participant.",
+                  text: "Participants select a seat. Phones cache the next two available seat timelines, keep the screen visible and device awake, start on UTC time, and turn off at the end. Downloaded shows can run offline; local Stop always belongs to the participant.",
                 },
               ].map((item, i) => (
                 <div key={item.title}>

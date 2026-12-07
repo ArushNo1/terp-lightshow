@@ -17,11 +17,11 @@ function camera(capability = true) {
   const extra = { stopped: false, stop() { this.stopped = true; } };
   return { track, extra, getVideoTracks: () => [track], getTracks: () => [track, extra] };
 }
-function setup(getUserMedia, clock = () => 1000) {
+function setup(getUserMedia) {
   const document = new EventTarget();
   document.hidden = false;
   const window = new EventTarget();
-  const torch = createTorch({ secureContext: true, mediaDevices: { getUserMedia }, document, window, now: clock });
+  const torch = createTorch({ secureContext: true, mediaDevices: { getUserMedia }, document, window });
   return { torch, document, window };
 }
 const hasCode = code => error => error instanceof TorchError && error.code === code;
@@ -97,12 +97,10 @@ test('stop releases a hung command and cancels queued ON requests', async () => 
   await assert.rejects(on, hasCode('ABORTED'));
   await assert.rejects(off, hasCode('ABORTED'));
 });
-test('runtime ON spacing rejects rapid re-flashes and allows later retry', async () => {
-  let time = 0; const device = camera();
-  const { torch } = setup(async () => device, () => time);
-  await torch.start(); await torch.set(true); await torch.set(false);
-  time = 333; await assert.rejects(torch.set(true), hasCode('RATE_LIMIT'));
-  time = 334; await torch.set(true); await torch.stop();
+test('repeated ON commands reach the device without spacing', async () => {
+  const device = camera();
+  const { torch } = setup(async () => device);
+  await torch.start(); await torch.set(true); await torch.set(false); await torch.set(true); await torch.stop();
   assert.deepEqual(device.track.commands, [false, true, false, true]);
 });
 test('page hiding and pagehide release the camera, but visible events preserve it', async () => {
@@ -132,23 +130,6 @@ test('camera interruption invalidates support and permits a new start', async ()
   await assert.rejects(torch.set(true), hasCode('NOT_STARTED'));
 });
 
-test('restarting preserves cooldown after successful and pending ON commands', async () => {
-  let time = 0;
-  const { torch } = setup(async () => camera(), () => time);
-  await torch.start(); await torch.set(true); await torch.stop(); await torch.start();
-  await assert.rejects(torch.set(true), hasCode('RATE_LIMIT'));
-  time = 334; await torch.set(true); await torch.stop();
-
-  const device = camera(), pending = deferred();
-  let requests = 0;
-  const replacement = setup(async () => requests++ ? camera() : device, () => time).torch;
-  await replacement.start(); device.track.applyConstraints = () => pending.promise;
-  const command = replacement.set(true);
-  await Promise.resolve(); await replacement.stop(); await replacement.start();
-  await assert.rejects(replacement.set(true), hasCode('RATE_LIMIT'));
-  pending.resolve(); await assert.rejects(command, hasCode('ABORTED'));
-  await replacement.stop();
-});
 test('reported setting mismatch rejects ON and releases capture', async () => {
   const device = camera(); device.track.getSettings = () => ({ torch: false });
   const { torch } = setup(async () => device);

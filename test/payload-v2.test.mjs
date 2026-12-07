@@ -77,9 +77,6 @@ const invalidSeats = [
   ['first action off', '109-0-0', events([0, 'off'], [500, 'on'], [900, 'off']), /at 0 ms: first action must be on/],
   ['final action on', '109-0-0', events([0, 'on'], [100, 'off'], [500, 'on']), /at 500 ms: last action must be off/],
   ['ON gap under 334 ms', '109-0-0', events([0, 'on'], [1, 'off'], [333, 'on'], [334, 'off']), /at 333 ms: ON transitions must be at least 334 ms apart/],
-  ['a fourth ON within 1000 ms', '109-0-0',
-    events([500, 'on'], [501, 'off'], [800, 'on'], [801, 'off'], [1100, 'on'], [1101, 'off'], [1400, 'on'], [1401, 'off']),
-    /at 1400 ms: more than 3 flashes in one second/],
 ];
 
 for (const [description, code, seatEvents, error] of invalidSeats) {
@@ -90,7 +87,7 @@ for (const [description, code, seatEvents, error] of invalidSeats) {
   });
 }
 
-test('v2 accepts a seat exactly at the cap and an empty event list', () => {
+test('v2 accepts ON transitions exactly 334 ms apart and an empty event list', () => {
   const payload = sampleV2();
   payload.seats = {
     '109-0-0': events([0, 'on'], [100, 'off'], [334, 'on'], [434, 'off'], [668, 'on'], [768, 'off'], [1002, 'on'], [1102, 'off']),

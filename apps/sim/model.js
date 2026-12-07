@@ -1,7 +1,6 @@
 // Pure simulator model: no DOM. Lays out every seat on a shared grid and drives one
 // createPlayback instance per seat from a fake clock, so play, pause and scrub are deterministic.
 import { createPlayback } from '../../lib/runtime/playback.js';
-import { createFlashGuard } from '../../lib/runtime/safety.js';
 
 export const STEP_MS = 10; // Matches the engine's real tick interval.
 
@@ -45,15 +44,13 @@ function createFakeClock(startMs) {
 
 /**
  * createSimulator(payload) -> { layout, durationMs, time, playing, play, pause, seek, advance, isOn, onSeats }
- * Each seat gets its own playback and flash guard, as each phone would. The preview never
- * accepts the fan-facing warning for real: it injects an accepted safety session.
+ * Each seat gets its own playback instance, as each phone would.
  */
 export function createSimulator(payload) {
   const layout = layoutSeats(payload);
   const startMs = Date.parse(payload.startUtc);
   const durationMs = Date.parse(payload.endUtc) - startMs;
   if (!Number.isFinite(durationMs) || durationMs <= 0) throw new Error('Payload needs valid startUtc and endUtc.');
-  const safety = { accepted: true };
   const on = new Set();
   let clock, players = [], playing = false;
 
@@ -61,13 +58,13 @@ export function createSimulator(payload) {
     const target = Math.min(durationMs, Math.max(0, Number(time) || 0));
     for (const player of players) player.stop();
     on.clear();
-    // Fresh instances: an engine cannot restart, and a flash guard must not remember the future.
+    // Fresh instances: an engine cannot restart.
     clock = createFakeClock(startMs);
     clock.set(target);
     players = layout.seats.map(seat => {
       const player = createPlayback({
         startUtc: payload.startUtc, endUtc: payload.endUtc, timeline: seat.timeline,
-        safety, flashGuard: createFlashGuard(), clock,
+        clock,
         setTorch: value => { if (value) on.add(seat.id); else on.delete(seat.id); }
       });
       player.start();
