@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -38,4 +38,28 @@ test('the scheduling form model exports a plan that the compiler accepts', conte
   const result = spawnSync(process.execPath, [compiler, 'physics-demo.plan.json'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Built public\/shows\/physics-demo.json/);
+});
+
+test('exports all three patterns in editor order and compiles the resulting plan', context => {
+  const cwd = mkdtempSync(join(tmpdir(), 'terp-patterns-'));
+  context.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, 'data'));
+  copyFileSync(new URL('../data/venue.json', import.meta.url), join(cwd, 'data', 'venue.json'));
+  const { steps, layout } = JSON.parse(readFileSync(new URL('../shows/example.plan.json', import.meta.url), 'utf8'));
+  const reordered = [steps[2], steps[0], steps[1]];
+  const plan = createShowPlan(schedule, { steps: reordered, layout });
+  assert.deepEqual(plan.steps.map(step => step.pattern), ['ripple', 'rowByRow', 'colByCol']);
+  assert.deepEqual(plan.layout, layout);
+  writeFileSync(join(cwd, 'physics-demo.plan.json'), JSON.stringify(plan));
+  const compiler = fileURLToPath(new URL('../scripts/build-show.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [compiler, 'physics-demo.plan.json'], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('a plan requires a remaining pattern with an offset within the show', () => {
+  assert.throws(() => createShowPlan(schedule, { steps: [] }), /at least one pattern/);
+  assert.throws(
+    () => createShowPlan(schedule, { steps: [{ pattern: 'rowByRow', offsetMs: 60000 }] }),
+    /start within the show/,
+  );
 });

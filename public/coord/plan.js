@@ -25,15 +25,27 @@ export function venueTimeToUtc(value) {
   return new Date(matches[0]).toISOString();
 }
 
-export function createShowPlan({ name, start, end }) {
+export function createShowPlan({ name, start, end }, {
+  steps = [{ pattern: 'rowByRow', offsetMs: 0, params: { direction: 'down', stepMs: 50, onMs: 100 } }],
+  layout,
+} = {}) {
   const showId = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!showId) throw new Error('Enter a show name containing a letter or number.');
   const startUtc = venueTimeToUtc(start);
   const endUtc = venueTimeToUtc(end);
   if (Date.parse(endUtc) <= Date.parse(startUtc)) throw new Error('End time must be after start time.');
 
-  return {
-    showId, startUtc, endUtc,
-    steps: [{ pattern: 'rowByRow', offsetMs: 0, params: { direction: 'down', stepMs: 50, onMs: 100 } }],
-  };
+  if (!steps.length) throw new Error('Add at least one pattern.');
+  const durationMs = Date.parse(endUtc) - Date.parse(startUtc);
+  for (const [index, { offsetMs }] of steps.entries()) {
+    if (!Number.isSafeInteger(offsetMs) || offsetMs < 0 || offsetMs >= durationMs) {
+      throw new Error(`Pattern ${index + 1} must start within the show.`);
+    }
+  }
+  const plan = { showId, startUtc, endUtc, steps };
+  if (steps.some(step => step.pattern === 'ripple')) {
+    if (!layout) throw new Error('A venue layout is required for the ripple.');
+    plan.layout = layout;
+  }
+  return plan;
 }

@@ -65,3 +65,9 @@ Update (2026-12-06):
 - What: Added the file-based scheduling form for #27. It converts venue-local times to UTC and downloads a show plan.
 - Why / alternatives weighed: The compiler requires at least one step, so the schedule exports a default row sweep until the pattern editor is available. The form asks for a different time when a daylight saving transition makes the selected minute nonexistent or ambiguous.
 - Evidence / how measured: `npm test` increased from 140 passing tests to 144, including a compiler run on an exported plan. Human review and cross-model audit: pending.
+
+Update (2026-12-06):
+- Type: decision, metric
+- What: Extended the #27 scheduling form for #28 with editable row sweep, column sweep, and ripple steps, plus a live preview of the JSON that downloads.
+- Why / alternatives weighed: Reused the compiler example for pattern defaults and the demo ripple layout. List order controls the exported JSON, while each step's offset controls when it runs.
+- Evidence / how measured: `npm test` increased from 144 to 146 passing tests. A Chrome walkthrough added, edited, moved, and removed steps, then compiled the downloaded plan. Human review and cross-model audit: pending.
