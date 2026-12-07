@@ -18,7 +18,7 @@ mkdir -p "$OUT"
 cp -R apps lib shows fixtures docs "$OUT/"
 rm -rf "$OUT/docs/archive" "$OUT/apps/coordinator"
 cp -R build/coordinator "$OUT/apps/coordinator"
-sed -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' apps/index.html > "$OUT/index.html"
+sed -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' -e 's#href="\.\./lib/#href="lib/#g' apps/index.html > "$OUT/index.html"
 
 node -e '
 const fs = require("fs");

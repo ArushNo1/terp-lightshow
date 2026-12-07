@@ -1,3 +1,4 @@
+@import "../../../lib/ui/tokens.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
@@ -6,17 +7,11 @@
 @import "@fontsource/barlow-condensed/latin-800.css";
 
 :root {
-  font-family: "IBM Plex Sans", Arial, sans-serif;
-  color: #202124;
-  background: #fff;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--white);
   font-synthesis: none;
   font-size: 16px;
-  --red: #e21833;
-  --red-dark: #ba1028;
-  --ink: #202124;
-  --muted: #6b6c72;
-  --line: #e5e5e7;
-  --light: #f7f7f8;
   --sidebar: 236px;
 }
 * {
@@ -524,14 +519,14 @@ small {
 .seat-center {
   height: 5px;
   width: 11px;
-  border-top: 1px solid #dedee2;
-  border-bottom: 1px solid #dedee2;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
 }
 .occupied .seat-center {
   border-color: #ffffff99;
 }
 .seat.selected {
-  outline: 3px solid #202124;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
   background: var(--red);
   border-color: var(--red);
@@ -556,7 +551,7 @@ button.seat:hover {
   width: 9px;
   height: 9px;
   background: #fafafb;
-  border: 1px solid #dedee2;
+  border: 1px solid var(--line-strong);
 }
 .legend-box.filled {
   background: #df3148;
@@ -595,7 +590,7 @@ button.seat:hover {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: #f7f7f8;
+  background: var(--light);
   border: 1px solid #e6e6e8;
   color: #64666d;
   padding: 14px 16px;
@@ -614,9 +609,9 @@ button.seat:hover {
   margin-right: 5px;
 }
 .notice.error {
-  border-color: #efb8c0;
-  background: #fff7f8;
-  color: #a91a2d;
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .notice ul {
   margin: 7px 0 0;
@@ -650,7 +645,7 @@ button.seat:hover {
 }
 .modal {
   padding: 0;
-  border: 1px solid #dedee2;
+  border: 1px solid var(--line-strong);
   width: 540px;
   max-width: calc(100vw - 28px);
   max-height: calc(100dvh - 56px);
@@ -735,7 +730,7 @@ button.seat:hover {
 }
 .field input:disabled,
 .field select:disabled {
-  background: #f7f7f8;
+  background: var(--light);
   color: #7e7f84;
   cursor: not-allowed;
 }
@@ -883,7 +878,7 @@ fieldset {
 }
 .output-options > button {
   background: white;
-  border: 1px solid #dedee2;
+  border: 1px solid var(--line-strong);
   padding: 13px 9px;
   display: flex;
   align-items: center;
@@ -900,7 +895,7 @@ fieldset {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid #dedee2;
+  border: 1px solid var(--line-strong);
   padding: 7px 11px;
 }
 .color-input input[type="color"] {
@@ -1156,7 +1151,7 @@ fieldset {
 }
 .participant-steps {
   padding: 19px;
-  background: #f7f7f8;
+  background: var(--light);
   margin-top: 15px;
 }
 .participant-steps h3 {
@@ -1710,7 +1705,7 @@ fieldset {
   margin-top: 2px;
 }
 .timing-status.invalid {
-  color: #a91a2d;
+  color: var(--danger);
 }
 .field > span,
 .field input,

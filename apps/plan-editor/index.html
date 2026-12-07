@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Schedule a light show</title>
+  <link rel="stylesheet" href="../../lib/ui/components.css">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./schedule.js"></script>
 </head>
 <body>
+  <header class="site-header"><a class="brand" href="../../">Terp Light Show</a><span class="page-name">Plan editor</span></header>
   <main>
     <h1>Schedule a light show</h1>
     <p>Enter the start and end in Eastern Time, then arrange the patterns for your show.</p>
@@ -33,7 +35,7 @@
         <summary>Show plan JSON</summary>
         <pre id="preview">Enter a schedule to preview the plan.</pre>
       </details>
-      <button type="submit" disabled>Download show plan</button>
+      <button type="submit" class="primary" disabled>Download show plan</button>
       <p id="status" role="status"></p>
     </form>
   </main>

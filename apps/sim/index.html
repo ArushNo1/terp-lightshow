@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Show simulator</title>
+  <link rel="stylesheet" href="../../lib/ui/components.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header class="site-header"><a class="brand" href="../../">Terp Light Show</a><span class="page-name">Simulator</span></header>
   <main>
     <h1>Show simulator</h1>
     <p class="note">Laptop preview of a show payload: one dot per seat, lit when that seat's phone would be on. Nothing is sent anywhere.</p>
     <div class="controls">
       <label>Payload <input id="file" type="file" accept=".json,application/json"></label>
-      <button id="play" type="button" disabled>Play</button>
+      <button id="play" class="primary" type="button" disabled>Play</button>
       <input id="scrub" type="range" min="0" max="0" step="10" value="0" disabled aria-label="Show time">
       <output id="clock">0.00 / 0.00 s</output>
     </div>

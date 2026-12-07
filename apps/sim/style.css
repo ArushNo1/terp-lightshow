@@ -1,8 +1,8 @@
-body { margin: 0; background: #111; color: #eee; font: 16px system-ui, sans-serif; }
-main { max-width: 960px; margin: 0 auto; padding: 16px; }
-.note { color: #aaa; font-size: 14px; }
+main { max-width: 960px; }
+.note { font-size: 0.85rem; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-#scrub { flex: 1; min-width: 200px; }
-#clock { font-variant-numeric: tabular-nums; }
-#status { min-height: 1.2em; color: #f88; }
-canvas { width: 100%; background: #000; border-radius: 4px; }
+.controls input, .controls label { margin: 0; }
+#scrub { flex: 1; min-width: 200px; width: auto; }
+#clock { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+#status { min-height: 1.2em; color: var(--danger); font-size: 0.85rem; }
+canvas { width: 100%; background: #000; border: var(--border); }
