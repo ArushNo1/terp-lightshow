@@ -2,6 +2,25 @@
 
 This is an implementation plan. The existing compiler emits [payload v1](payload-schema.md). The examples below describe a proposed successor and use relative milliseconds for seat events and absolute UTC for scheduling.
 
+## Run the venue endpoint locally
+
+From the repository root, use Python 3 to create an isolated environment and start the API on loopback.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+```
+
+In another terminal, request the venue list with `curl -fsS http://127.0.0.1:8001/api/venues`, or open `http://127.0.0.1:8001/docs` for the interactive API docs. The response is an array with one entry per demo section in `data/venue.json`. An entry has `id` (for example, `demo-A`), `name`, `rows`, `cols`, and `sectionCode`. The current venue list uses the demo fixture. The classroom layout and remaining routes are described below.
+
+To run the API test:
+
+```sh
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
+.venv/bin/python -m unittest backend.test_venues
+```
+
 ## From editor to classroom
 
 One coordinator opens the desktop/laptop route `/coordinator`, selects the UMD Toll Physics Building classroom and activates the game. Its QR opens the fan page for that session. The editor shows a 7-row by 6-column preview. The coordinator chooses a preset such as a row sweep, chooses flashlight or screen color, adjusts timing, direction and color as applicable, previews the result, and schedules a fixed start and end. Presets describe how to generate a pattern. One published show has one output type.

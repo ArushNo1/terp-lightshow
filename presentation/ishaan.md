@@ -78,3 +78,9 @@ Update (2026-12-07):
 - Why / alternatives weighed: An atomic write protects existing show IDs, so phones can cache published files and a revised show can use a fresh URL.
 - Human vs AI: Ishaan confirmed proceeding under Arush and Turo's ownership. Implementation and verification were delegated.
 - Evidence / how measured: `npm test` increased from 146 passing tests to 148. The sample payload measured 42,074 bytes with `wc -c public/shows/example.json`. Human review and cross-model audit: pending.
+
+Update (2026-12-07):
+- Type: decision, metric
+- What: Set up a local FastAPI service and implemented Turo's `GET /api/venues` endpoint using the compiler's existing venue fixture.
+- Why / alternatives weighed: The read-only route gives the coordinator UI a first integration point. It uses the shared JSON fixture so the first response does not require a database.
+- Evidence / how measured: `python -m unittest backend.test_venues` passed one API test. A live loopback request returned all six demo sections. All 148 JavaScript tests passed. Human review and cross-model audit: pending.

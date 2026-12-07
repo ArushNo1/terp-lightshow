@@ -10,7 +10,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 1. **Download once, play local.** Today the player consumes one whole-show JSON file. The planned coordinator publisher generates one immutable timeline per seat before fan download. Each phone plays against the published UTC start and end times.
 2. **Pre-scheduled shows.** Activating a game opens the session. Publishing commits a fixed schedule. The cutoff for adding or editing a show is two minutes before start, shortened to 15 seconds for the classroom.
-3. **Hybrid classroom demo.** The proposed FastAPI service supports the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available. See the [coordinator API and database plan](coordinator-api.md) and [hosting guide](hosting.md).
+3. **Hybrid classroom demo.** A local FastAPI endpoint lists demo venues for the coordinator. The proposed service supports the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available. See the [coordinator API and database plan](coordinator-api.md) and [hosting guide](hosting.md).
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 
 ## Release stages
