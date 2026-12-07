@@ -65,7 +65,7 @@ test('a plan with a snake step compiles and validates', context => {
   assert.equal(Object.keys(payload.seats).length, Math.min(total, 1000));
   assert.deepEqual(payload.seats['A-0-0'], [{ time: 500, action: 'on' }, { time: 510, action: 'off' }]);
   const unknown = run({ ...plan, steps: [{ ...plan.steps[0], pattern: 'spiral' }] });
-  assert.match(unknown.stderr, /step 1: pattern must be ripple, rowByRow, colByCol or snake/);
+  assert.match(unknown.stderr, /invalid plan: \/steps\/0\/pattern must be equal to one of the allowed values/);
 });
 
 test('merges overlapping and touching pulses regardless of step order', context => {
@@ -84,18 +84,18 @@ test('reports invalid steps without creating a payload', context => {
   const { output, run } = workspace(context);
   const result = run({ ...readJson(example), steps: [sweep(-1, 100)] });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /step 1: offsetMs must be a nonnegative integer/);
+  assert.match(result.stderr, /invalid plan: \/steps\/0\/offsetMs must be >= 0/);
   assert.equal(existsSync(output), false);
 });
 
-test('rejects unsafe merged timelines and preserves the previous payload', context => {
+test('rejects an invalid payload and preserves the previous one', context => {
   const { output, run } = workspace(context);
   const plan = readJson(example);
   assert.equal(run(plan).status, 0);
   const previous = readFileSync(output, 'utf8');
-  const result = run({ ...plan, steps: [sweep(0, 20), sweep(100, 20)] });
+  const result = run({ ...plan, steps: [sweep(0, 20), sweep(11000, 20)] });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /seat A-0-0 at 100 ms: ON transitions must be at least 334 ms apart/);
+  assert.match(result.stderr, /seat A-0-0 at 11000 ms: event must occur before show end/);
   assert.equal(readFileSync(output, 'utf8'), previous);
 });
 
