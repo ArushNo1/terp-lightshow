@@ -34,34 +34,32 @@ Open `http://127.0.0.1:5173/`. The React coordinator includes current-show seat 
 ## Repository layout
 
 ```
-docs/DESIGN.md        design and source of truth
-docs/index.html       progress tracker (reads issues live from GitHub)
-docs/images/          whiteboards
-docs/archive/         superseded docs, history only
-docs/hosting.md       static hosting: deploys, previews, rollback
-public/               static site root; public/shows/ holds published payloads
-.github/workflows/    pages.yml builds the site and deploys main to GitHub Pages
-presentation/         per-person presentation log (see presentation/README.md)
-.github/              PR template, issue template, CODEOWNERS, CI workflow
-package.json          npm scripts CI runs (lint, test, validate)
-test/                 unit tests, run by `node --test`
-src/lib/torch.js      reusable browser torch controller (#22)
-data/                 data files (empty placeholder)
-examples/             show fixtures and torch.html manual device check
-schema/               shared show payload JSON schema
-scripts/              helper and dev scripts (build-site.sh assembles the site; lint.mjs checks code and JSON)
-shows/                show JSON files (empty placeholder)
-AGENTS.md             instructions for coding agents
-CONTRIBUTING.md       human contribution flow
-LICENSE               MIT
-.agent-user           gitignored, one line: whose presentation log agents write to
+apps/coordinator/     React + Vite coordinator UI (`npm run dev`)
+apps/phone/           phone app: load a payload, pick a seat, flash torch or screen
+apps/plan-editor/     form that downloads a show plan for `npm run publish:show`
+apps/sim/             laptop simulator: payload as a seat grid
+apps/index.html       site landing page
+lib/runtime/          phone-side modules: playback, torch, screen, clock, seat
+lib/patterns/         pattern generators (row/col sweep, ripple, snake)
+lib/compiler/         plan -> payload compiler and payload validator
+shows/venue.json      venue sections and grid sizes
+shows/plans/          authored show plans (compiler input)
+shows/payloads/       compiled payloads phones download (compiler output)
+fixtures/             test payloads
+schema/               payload, show and venue JSON schemas
+backend/              FastAPI coordinator API (venue list)
+scripts/              build-site.sh (static site into _site/), lint.mjs
+test/                 node:test unit tests (`npm test`)
+docs/                 DESIGN.md, progress tracker (index.html), whiteboards
+presentation/         per-person presentation logs
+vercel.json           Vercel build: `npm run build:site` -> `_site/`
 ```
 
-The empty folders hold a `.gitkeep` so git tracks them; delete it once a folder has real files. Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
+Browser torch setup and device checks are in [docs/torch.md](docs/torch.md).
 
 ## Checks
 
-Needs Node 20 or newer. There are no npm dependencies yet.
+Needs Node 22.12 or newer.
 
 ```
 npm ci              # install (uses package-lock.json)

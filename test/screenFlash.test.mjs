@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createScreenFlash } from '../src/lib/screenFlash.js';
-import { createLight } from '../src/lib/light.js';
+import { createScreenFlash } from '../lib/runtime/screenFlash.js';
+import { createLight } from '../lib/runtime/light.js';
 
 class Element extends EventTarget {
   children = []; style = {}; textContent = '';

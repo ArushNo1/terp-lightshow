@@ -27,4 +27,4 @@ The initial independent cross-model audit completed with findings fixed: saved-d
 
 ## Run locally
 
-Requires Node.js 22.12 or later. Run `npm ci`, then `npm run dev` (Vite app lives in `frontend/`) from the repository root and open `http://127.0.0.1:5173/`. Build with `npm run build:coordinator`; serve that build with `npm run preview:coordinator`. The full static build (`sh scripts/build-site.sh`) publishes the mockup at `/coordinator/`, including under PR preview prefixes.
+Requires Node.js 22.12 or later. Run `npm ci`, then `npm run dev` (Vite app lives in `apps/coordinator/`) from the repository root and open `http://127.0.0.1:5173/`. Build with `npm run build:coordinator`; serve that build with `npm run preview:coordinator`. The full static build (`sh scripts/build-site.sh`) publishes the mockup at `/coordinator/`, including under PR preview prefixes.

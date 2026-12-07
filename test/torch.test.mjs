@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTorch, TorchError, torch } from '../src/lib/torch.js';
+import { createTorch, TorchError, torch } from '../lib/runtime/torch.js';
 
 function deferred() {
   let resolve, reject;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getClockOffsetMs } from '../src/lib/clock.js';
+import { getClockOffsetMs } from '../lib/runtime/clock.js';
 
 const SERVER_DATE = 'Sun, 06 Dec 2026 12:00:00 GMT';
 const SERVER_MS = Date.parse(SERVER_DATE);

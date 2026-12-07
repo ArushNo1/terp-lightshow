@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { rowByRow } from '../src/patterns/rowByRow.js';
+import { rowByRow } from '../lib/patterns/rowByRow.js';
 
-const sample = JSON.parse(readFileSync(new URL('../examples/sample-show.json', import.meta.url), 'utf8'));
+const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-show.json', import.meta.url), 'utf8'));
 const options = {
   venue: { sections: { A: { rows: 3, cols: 2 }, B: { rows: 2, cols: 1 } } },
   direction: 'down', stepMs: 200, onMs: 100, startMs: 1000,
@@ -46,7 +46,7 @@ test('the generated payload passes validation even when different rows overlap',
   }
   const path = join(directory, 'row-sweep.json');
   writeFileSync(path, JSON.stringify({ ...sample, sections }));
-  const validator = fileURLToPath(new URL('../scripts/validate-payload.mjs', import.meta.url));
+  const validator = fileURLToPath(new URL('../lib/compiler/validate-payload.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [validator, path], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

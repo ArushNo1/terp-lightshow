@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSimulator, layoutSeats, seatsOnAt } from '../src/sim/model.js';
+import { createSimulator, layoutSeats, seatsOnAt } from '../apps/sim/model.js';
 
-const load = name => JSON.parse(readFileSync(new URL(`../examples/${name}`, import.meta.url), 'utf8'));
+const load = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
 const ripple = load('ripple-small.json');
 
 test('layout places every seat of every section side by side on one grid', () => {

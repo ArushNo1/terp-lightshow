@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { ripple } from '../src/patterns/ripple.js';
+import { ripple } from '../lib/patterns/ripple.js';
 
-const script = fileURLToPath(new URL('../scripts/validate-fixtures.mjs', import.meta.url));
-const examples = fileURLToPath(new URL('../examples/', import.meta.url));
+const script = fileURLToPath(new URL('../lib/compiler/validate-fixtures.mjs', import.meta.url));
+const examples = fileURLToPath(new URL('../fixtures/', import.meta.url));
 
 function run(...args) {
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });

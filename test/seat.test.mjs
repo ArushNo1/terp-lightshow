@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
-import { tapToSeat } from '../src/lib/seat.js';
+import { tapToSeat } from '../lib/runtime/seat.js';
 
 const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const venue = readJson('../data/venue.json');
-const validate = new Ajv({ allErrors: true }).compile(readJson('../data/venue.schema.json'));
+const venue = readJson('../shows/venue.json');
+const validate = new Ajv({ allErrors: true }).compile(readJson('../schema/venue.schema.json'));
 
 test('venue fixture contains six valid sections', () => {
   assert.equal(validate(venue), true, JSON.stringify(validate.errors));

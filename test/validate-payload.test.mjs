@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-const script = new URL('../scripts/validate-payload.mjs', import.meta.url);
-const sample = new URL('../examples/sample-show.json', import.meta.url);
+const script = new URL('../lib/compiler/validate-payload.mjs', import.meta.url);
+const sample = new URL('../fixtures/sample-show.json', import.meta.url);
 
 function runValidator(path) {
   return spawnSync(process.execPath, [script.pathname, path], { encoding: 'utf8' });

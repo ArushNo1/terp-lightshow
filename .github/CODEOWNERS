@@ -4,12 +4,13 @@
 # Source of truth, payload contract and safety rules
 /docs/DESIGN.md         @ArushNo1
 /schema/                @ArushNo1
-/src/lib/playback.js    @ArushNo1
-/src/lib/torch.js       @ArushNo1
+/lib/runtime/playback.js    @ArushNo1
+/lib/runtime/torch.js       @ArushNo1
 
 # CI, publishing and repo process
 /.github/               @ArushNo1
 /scripts/               @ArushNo1
+/lib/compiler/          @ArushNo1
 /package.json           @ArushNo1
 /package-lock.json      @ArushNo1
 /AGENTS.md              @ArushNo1

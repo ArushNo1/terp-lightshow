@@ -1,6 +1,6 @@
 # Fixture payloads
 
-Small show payloads in `examples/` for development and tests. Each one follows `schema/show.schema.json` and passes `scripts/validate-payload.mjs`. All three run from `2026-12-09T23:30:00Z` to `2026-12-09T23:30:10Z` (a 10 s show). Times in cell timelines are milliseconds from show start; even entries turn the light ON, odd entries turn it OFF.
+Small show payloads in `examples/` for development and tests. Each one follows `schema/show.schema.json` and passes `lib/compiler/validate-payload.mjs`. All three run from `2026-12-09T23:30:00Z` to `2026-12-09T23:30:10Z` (a 10 s show). Times in cell timelines are milliseconds from show start; even entries turn the light ON, odd entries turn it OFF.
 
 Check them all (including `sample-show.json`) with:
 
@@ -8,7 +8,7 @@ Check them all (including `sample-show.json`) with:
 npm run validate:fixtures
 ```
 
-The script runs `scripts/validate-payload.mjs` on each `examples/*.json` file, so it applies exactly the same rules. It prints each failing file and exits nonzero if any fail. Pass a directory to check a different folder: `node scripts/validate-fixtures.mjs <dir>`. `test/validate-fixtures.test.mjs` runs it under `npm test`.
+The script runs `lib/compiler/validate-payload.mjs` on each `examples/*.json` file, so it applies exactly the same rules. It prints each failing file and exits nonzero if any fail. Pass a directory to check a different folder: `node lib/compiler/validate-fixtures.mjs <dir>`. `test/validate-fixtures.test.mjs` runs it under `npm test`.
 
 ## `tiny.json`
 
@@ -16,7 +16,7 @@ One section (`101`), 3x3 grid. Rows light top to bottom one second apart (1000, 
 
 ## `ripple-small.json`
 
-Generated with `ripple()` from `src/patterns/ripple.js` on two 2x3 sections placed side by side on a shared grid. The `sections` value is exactly the function's output; `test/validate-fixtures.test.mjs` regenerates it and fails if the file drifts.
+Generated with `ripple()` from `lib/patterns/ripple.js` on two 2x3 sections placed side by side on a shared grid. The `sections` value is exactly the function's output; `test/validate-fixtures.test.mjs` regenerates it and fails if the file drifts.
 
 ```js
 ripple({

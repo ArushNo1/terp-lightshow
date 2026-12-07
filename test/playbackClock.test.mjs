@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlaybackClock } from '../src/lib/playbackClock.js';
-import { createPlayback } from '../src/lib/playback.js';
-import { createFlashGuard } from '../src/lib/safety.js';
+import { createPlaybackClock } from '../lib/runtime/playbackClock.js';
+import { createPlayback } from '../lib/runtime/playback.js';
+import { createFlashGuard } from '../lib/runtime/safety.js';
 
 function run(clockOffset) {
   let now = 0, id = 0;

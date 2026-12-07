@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSafetySession, createFlashGuard, checkEvents } from '../src/lib/safety.js';
+import { createSafetySession, createFlashGuard, checkEvents } from '../lib/runtime/safety.js';
 
 test('checkEvents accepts explicit alternating events and rejects malformed ones', () => {
   const ok = [{ time: 0, action: 'on' }, { time: 100, action: 'off' }];

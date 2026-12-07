@@ -12,7 +12,7 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 ```
 
-In another terminal, request the venue list with `curl -fsS http://127.0.0.1:8001/api/venues`, or open `http://127.0.0.1:8001/docs` for the interactive API docs. The response is an array with one entry per demo section in `data/venue.json`. An entry has `id` (for example, `demo-A`), `name`, `rows`, `cols`, and `sectionCode`. The current venue list uses the demo fixture. The classroom layout and remaining routes are described below.
+In another terminal, request the venue list with `curl -fsS http://127.0.0.1:8001/api/venues`, or open `http://127.0.0.1:8001/docs` for the interactive API docs. The response is an array with one entry per demo section in `shows/venue.json`. An entry has `id` (for example, `demo-A`), `name`, `rows`, `cols`, and `sectionCode`. The current venue list uses the demo fixture. The classroom layout and remaining routes are described below.
 
 To run the API test:
 

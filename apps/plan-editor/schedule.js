@@ -82,7 +82,7 @@ function startEditor({ steps: defaults, layout }) {
 }
 
 try {
-  const response = await fetch('./pattern-defaults.json');
+  const response = await fetch('../../shows/plans/example.plan.json');
   if (!response.ok) throw new Error('Pattern defaults are unavailable.');
   startEditor(await response.json());
 } catch {

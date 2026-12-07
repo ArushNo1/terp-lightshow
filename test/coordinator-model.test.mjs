@@ -15,7 +15,7 @@ import {
   getShowCoverage,
   recordSeatCheckIn,
   getCheckInShow,
-} from "../frontend/src/model.js";
+} from "../apps/coordinator/src/model.js";
 
 const now = Date.parse("2026-12-09T17:00:00Z");
 const draft = () => ({ ...createDraft(now), name: "Test show" });
