@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { colByCol } from '../src/patterns/colByCol.js';
 import { ripple } from '../src/patterns/ripple.js';
@@ -7,6 +7,7 @@ import { validatePayload } from './validate-payload.mjs';
 
 const patterns = { ripple, rowByRow, colByCol };
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const isShowId = value => typeof value === 'string' && value.length > 0 && !/[^a-zA-Z0-9_-]/.test(value);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function mergePulses(pulses) {
@@ -25,7 +26,7 @@ function mergePulses(pulses) {
 function buildPayload(plan, venue) {
   if (!isObject(plan)) throw new Error('expected a show plan object');
   const { showId, startUtc, endUtc, layout, steps } = plan;
-  if (typeof showId !== 'string' || !showId || /[^a-zA-Z0-9_-]/.test(showId)) {
+  if (!isShowId(showId)) {
     throw new Error('showId must contain only letters, digits, hyphens or underscores');
   }
   if (!Array.isArray(steps) || steps.length === 0) {
@@ -65,22 +66,54 @@ function buildPayload(plan, venue) {
   return payload;
 }
 
-try {
-  if (process.argv.length !== 3) throw new Error('Usage: node scripts/build-show.mjs <show.plan.json>');
-  const planPath = process.argv[2];
-  const payload = buildPayload(readJson(planPath), readJson('data/venue.json'));
+function writePayload(payload, immutable) {
   const directory = join('public', 'shows');
   const output = join(directory, `${payload.showId}.json`);
+  const contents = JSON.stringify(payload) + '\n';
   mkdirSync(directory, { recursive: true });
   const temporaryDirectory = mkdtempSync(join(directory, '.build-'));
   try {
     const temporary = join(temporaryDirectory, 'payload.json');
-    writeFileSync(temporary, JSON.stringify(payload) + '\n');
-    renameSync(temporary, output);
+    writeFileSync(temporary, contents);
+    if (!immutable) {
+      renameSync(temporary, output);
+    } else {
+      try {
+        // Create the destination atomically without replacing an existing show.
+        linkSync(temporary, output);
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        if (readFileSync(output, 'utf8') !== contents) {
+          throw new Error(`${output} already exists with different content. Use a new show ID.`);
+        }
+        console.log(`Already published locally: ${output}`);
+        return;
+      }
+    }
   } finally {
     rmSync(temporaryDirectory, { recursive: true, force: true });
   }
   console.log(`Built ${output}`);
+}
+
+try {
+  const args = process.argv.slice(2);
+  const publishing = args[0] === '--publish';
+  const showId = args[1];
+  if (publishing) {
+    if (args.length !== 2 || !isShowId(showId)) {
+      throw new Error('Usage: npm run publish:show -- <id> (letters, digits, hyphens or underscores)');
+    }
+  } else if (args.length !== 1) {
+    throw new Error('Usage: node scripts/build-show.mjs <show.plan.json>');
+  }
+
+  const planPath = publishing ? join('shows', `${showId}.plan.json`) : args[0];
+  const plan = readJson(planPath);
+  if (publishing && plan?.showId !== showId) {
+    throw new Error(`showId in ${planPath} must match ${showId}`);
+  }
+  writePayload(buildPayload(plan, readJson('data/venue.json')), publishing);
 } catch (error) {
   console.error(`Cannot build show: ${error.message}`);
   process.exitCode = 1;

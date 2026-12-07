@@ -1,26 +1,41 @@
-import { safetySession, flashGuard as sharedFlashGuard } from './safety.js';
+import { safetySession, flashGuard as sharedFlashGuard, checkEvents } from './safety.js';
+import { seatcode, v1ToV2 } from './payloadV2.js';
 
-/** Browser/Node ES module. Clock and scheduler are injectable for deterministic tests. */
-export function createPlayback({ startUtc, endUtc, timeline, clockOffset = () => 0,
+/** Accept a v1 or v2 payload; v1 is converted once here so playback only sees explicit events. */
+function seatEvents(payload, seat) {
+  const v2 = payload?.version === 1 ? v1ToV2(payload) : payload;
+  if (v2?.version !== 2 || !v2.seats || typeof v2.seats !== 'object') throw new Error('Payload must be version 1 or 2.');
+  const code = typeof seat === 'string' ? seat : seatcode(seat?.section, seat?.row, seat?.col);
+  return { startUtc: v2.startUtc, endUtc: v2.endUtc, events: Object.hasOwn(v2.seats, code) ? v2.seats[code] : [] };
+}
+
+/** Legacy single-seat v1 timeline: implied alternation starting ON. */
+const timelineEvents = timeline => [...timeline].map((time, i) => ({ time, action: i % 2 ? 'off' : 'on' }));
+
+/**
+ * Browser/Node ES module. Clock and scheduler are injectable for deterministic tests.
+ * Pass `payload` (v1 or v2) with `seat` (seatcode or `{ section, row, col }`), explicit
+ * `events`, or a legacy v1 `timeline` array with `startUtc`/`endUtc`.
+ */
+export function createPlayback({ payload, seat, events, startUtc, endUtc, timeline, clockOffset = () => 0,
   safety = safetySession, flashGuard = sharedFlashGuard,
   setTorch, onError = () => {}, clock = { wall: () => Date.now(), now: () => performance.now(),
     schedule: fn => setTimeout(fn, 10), cancel: id => clearTimeout(id) } }) {
+  if (payload !== undefined) ({ startUtc, endUtc, events } = seatEvents(payload, seat));
+  else if (events === undefined) events = timelineEvents(timeline);
   const start = Date.parse(startUtc), end = Date.parse(endUtc);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || typeof setTorch !== 'function')
     throw new Error('Valid startUtc, endUtc and setTorch are required.');
-  const times = [...timeline];
-  if (times.length % 2 || times.some((t, i) => !Number.isInteger(t) || t < 0 || t >= end - start ||
-      (i > 0 && t <= times[i - 1])))
-    throw new Error('Timeline must increase, end OFF, and fit the show duration.');
+  const schedule = checkEvents(events, end - start);
   let active = false, used = false, timer, pending = false, applied;
   let anchor, mono, failed = false;
   const elapsed = () => anchor + clock.now() - mono - start;
   function desired() {
     const time = elapsed();
     if (!active || time < 0 || time >= end - start) return false;
-    let low = 0, high = times.length;
-    while (low < high) { const mid = (low + high) >>> 1; if (times[mid] <= time) low = mid + 1; else high = mid; }
-    return low % 2 === 1;
+    let low = 0, high = schedule.length;
+    while (low < high) { const mid = (low + high) >>> 1; if (schedule[mid].time <= time) low = mid + 1; else high = mid; }
+    return low > 0 && schedule[low - 1].action === 'on';
   }
   // One request in flight. After completion recompute, so stale ONs cannot follow final OFF.
   function drive() {

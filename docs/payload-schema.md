@@ -16,6 +16,40 @@ JSON Schema draft 2020-12 checks structure, types, timestamp syntax (when format
 
 The full stadium payload target is under 500 KB; the small fixture does not establish full stadium sizing.
 
+# Show payload v2
+
+v2 replaces implied alternation with explicit per-seat event lists. See `../schema/payload-v2.schema.json` and `../src/lib/payloadV2.js`. v1 stays valid, and the validator accepts both, until a later change removes v1. Any other `version` is rejected.
+
+```json
+{ "version": 2, "showId": "sample-show",
+  "startUtc": "2026-12-09T23:30:00Z", "endUtc": "2026-12-09T23:30:10Z",
+  "sections": { "109": { "rows": 4, "cols": 6 } },
+  "seats": { "109-0-0": [ { "time": 1000, "action": "on" }, { "time": 1200, "action": "off" } ] } }
+```
+
+- `version`: exactly `2`. `showId`, `startUtc` and `endUtc` are the same as in v1.
+- `sections`: object keyed by section code; each has only `rows` and `cols`.
+- `seats`: object keyed by seatcode; each value is a list of `{ "time", "action" }` events. Missing seats, and empty lists, stay OFF.
+
+**Seatcode** is `<section>-<row>-<col>`, with zero-based row and col as in `src/lib/seat.js`, e.g. `109-0-0`. It is parsed from the right: the last two dash-separated parts are row and col and the rest is the section code, so a section code may contain a dash (`UPPER-2-7-4` is section `UPPER-2`, row 7, col 4). Row and col have no leading zeros. `seatcode(section, row, col)` and `parseSeatcode(code)` in `src/lib/payloadV2.js` build and split them; `v1ToV2(payload)` converts a valid v1 payload, dropping empty timelines.
+
+The validator enforces, per seat: the section exists in `sections` and the row and col are inside its grid; times are nonnegative integers, strictly increasing and before show end; actions alternate starting with `on`; the last action is `off`; ON transitions are at least 334 ms apart; and there are no more than 3 ON transitions in any 1000 ms window.
+
+## Payload size, v1 vs v2
+
+Compact JSON (`JSON.stringify` with no indentation), gzip level 6, bytes:
+
+| Fixture | v1 raw | v1 gzip | v2 raw | v2 gzip |
+|---|---|---|---|---|
+| `examples/sample-show.json` | 1051 | 217 | 3489 | 349 |
+| `examples/ripple-small.json` | 400 | 226 | 978 | 272 |
+
+v2 is about 2.4 to 3.3 times larger raw, and 1.2 to 1.6 times larger gzipped, because each toggle carries its own `time`/`action` keys and each seat repeats its section code. Both fixtures are far under the 500 KB target, but they are small: full-venue sizing still has to be measured on a real compiled show. Reproduce with:
+
+```sh
+node -e "import('./src/lib/payloadV2.js').then(({ v1ToV2 }) => { const fs = require('fs'), zlib = require('zlib'); for (const f of process.argv.slice(1)) { const p = JSON.parse(fs.readFileSync(f, 'utf8')); for (const [n, o] of [['v1', p], ['v2', v1ToV2(p)]]) { const b = Buffer.from(JSON.stringify(o)); console.log(f, n, b.length, zlib.gzipSync(b, { level: 6 }).length); } } })" examples/sample-show.json examples/ripple-small.json
+```
+
 ## Validate a payload
 
 Run these commands from the repository root with Node.js and npm installed.
@@ -26,4 +60,4 @@ npm run validate
 node scripts/validate-payload.mjs path/to/show.json
 ```
 
-`npm run validate` checks the sample payload. The CLI checks each supplied file against the schema and the timeline rules above, including at most three ON transitions in any rolling one-second window. It exits with status 1 if any file fails.
+`npm run validate` checks the sample payload. The CLI reads `version` and checks each supplied file against the matching schema (v1 or v2) and the timeline rules above, including at most three ON transitions in any rolling one-second window. It exits with status 1 if any file fails.

@@ -23,7 +23,7 @@ For a manual check, run `python3 -m http.server 8000 --bind 127.0.0.1` from the 
 
 ## Runtime flash clamp
 
-The engine retains structural validation: timelines must contain paired ON/OFF times that strictly increase, are nonnegative integers, and fall within the show duration. Excessive flash frequency alone is clamped rather than rejected at construction. Publish-time validation must still reject unsafe payloads; this runtime protection is defense in depth.
+The engine retains structural validation on explicit `{ time, action }` events (v1 inputs are converted to events first): `checkEvents(events, durationMs)` in `src/lib/safety.js` requires actions that alternate starting with `on` and end with `off`, and times that strictly increase, are nonnegative integers, and fall within the show duration. Excessive flash frequency alone is clamped rather than rejected at construction. Publish-time validation must still reject unsafe payloads; this runtime protection is defense in depth.
 
 ON commands are spaced at least 334 milliseconds apart on the monotonic clock. Four commands therefore span at least 1002 ms: no rolling 1000 ms window can contain more than three ON commands. An ON reserves the shared guard at dispatch and holds it through completion; the next cooldown is measured from completion, including slow asynchronous hardware calls. Errors also release the reservation and conservatively extend cooldown. OFF is never rate-limited.
 

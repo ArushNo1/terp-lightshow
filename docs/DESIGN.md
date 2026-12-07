@@ -8,16 +8,16 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Core design decisions
 
-1. **Download once, play local.** The whole show is one small JSON payload, downloaded when the fan joins. During the show there is zero network traffic: playback is driven by the phone's own clock against the payload's UTC start time. Stadium wifi and cell congestion are irrelevant at showtime.
-2. **Pre-scheduled shows.** The coordinator schedules shows ahead of time (start/end). Nothing is triggered live, which keeps event-night load near zero.
-3. **Static at showtime, FastAPI only for coordinators (hybrid, decided Dec 3).** The fan-facing site and show payloads are static: payloads are generated at publish time and served as static files, with no showtime backend. A coordinator-side FastAPI backend stores and loads patterns shared across coordinators; it is never in the show-time path, so a FastAPI outage cannot affect a published show. Tradeoff: one small service to run in exchange for a shared pattern library instead of passing files around. **Deferred to v2 (#91):** v1 coordinators use the file-based flow (plan files, `scripts/build-show.mjs`, #27 to #29) and pass plan files around. The site is hosted on GitHub Pages (branch-based, so every PR also gets a preview URL), with a planned move to Cloudflare Pages for its larger CDN; payloads live under `public/shows/` and are served as `application/json` (details, cache headers and the no-secrets fallback in [hosting.md](hosting.md)).
+1. **Download once, play local.** Today the player consumes one whole-show JSON file. The planned coordinator publisher generates one immutable timeline per seat before fan download. Each phone plays against the published UTC start and end times.
+2. **Pre-scheduled shows.** Activating a game opens the session. Publishing commits a fixed schedule. The cutoff for adding or editing a show is two minutes before start, shortened to 15 seconds for the classroom.
+3. **Hybrid classroom demo.** A local FastAPI endpoint lists demo venues for the coordinator. The proposed service supports the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available. See the [coordinator API and database plan](coordinator-api.md) and [hosting guide](hosting.md).
 4. **One QR for everyone.** A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 
 ## Release stages
 
 - **v0, one phone blinks (#78):** one static host, one hardcoded payload, one phone. Open the URL, accept the photosensitivity warning, tap Join, and the phone plays the sample show (#79). Reuses the finished playback, torch, screen-flash and safety code. No seat tap, compiler, coordinator UI or audio.
-- **v1, the full classroom:** the whole pipeline running in a Physics building room (#81): seat tap, compiler, publish, coordinator UI, an authored show (#86) and the snake pattern (#85). Phones are torch or screen-flash only.
-- **v2:** extras (#5) including the Maryland flag and color screen mode (#67), plus the FastAPI pattern store (#91).
+- **v1, the full classroom:** the whole pipeline running in a Physics building room (#81): seat tap, compiler, publish, coordinator UI, an authored show (#86) and the snake pattern (#85). The proposed classroom editor supports flashlight and screen-color shows.
+- **v2:** extras (#5) including the Maryland flag and color screen mode (#67), plus shared pattern management across coordinators (#91).
 
 Each stage is the parent of the one before it in the issue tree (v1 is the parent of v0, v2 of v1), matching the existing #5 and #1 convention.
 
@@ -26,7 +26,7 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
 3. Seat tap: the site shows a rectangle representing the section; the fan taps roughly where their seat is. That point maps to a (row, col) estimate in the section's grid. This is what lets ripples originate from the right place instead of flashing a whole section as one blob.
-4. The site downloads the show payload and caches it. The section code indexes into the payload, and the (row, col) pick the phone's own on/off timeline.
+4. In the planned classroom flow, confirming the seat opens the final button page. It looks up the next shows and caches the selected seat’s published timelines.
 5. Waiting screen with a countdown to the show start, then playback, then an ended screen.
 6. Photosensitivity warning is shown before joining a show.
 
@@ -34,16 +34,19 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 A browser-only React [coordinator mockup](coordinator-mockup.md) demonstrates the proposed classroom workflow at `/coordinator/`: an overview with current-show seat check-ins first and presets at the bottom (or a create-show prompt when empty), show editing with UTC times and local publication, and event setup. One header button opens a full-page event QR code; there is no separate schedule or activity feed. Its show-specific check-in counts are browser-local mock data and do not change the proposed API’s event-level coverage contract. It uses local demo state; it does not implement the proposed API, compile phone payloads, change the current payload contract, or deliver shows to participants. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
 
-- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row and column sweeps](row-sweep.md) light successive rows or columns in each section. The [snake](snake.md) walks a lit segment along a serpentine path through the shared grid and rejects loops that would revisit a seat within 334 ms. Only pattern data is stored, in the coordinator-side FastAPI backend (decision #3).
+- Owns the **pattern library**: ripples, row-by-row sweeps, column-by-column sweeps. The [ripple generator](ripple.md) uses section offsets on a shared grid to produce one pulse per reached seat. The [row and column sweeps](row-sweep.md) light successive rows or columns in each section. The [snake](snake.md) walks a lit segment along a serpentine path through the shared grid and rejects loops that would revisit a seat within 334 ms. The proposed coordinator service also persists venue layouts, game activity and publication records (decision #3).
+
 - Uses the **pattern editor** to compose a show; the [show compiler](show-compiler.md) builds the payload from a show plan and the seat model. It merges overlapping pulses per seat and validates the resulting payload before writing it.
 - **Previews** a payload in the [laptop simulator](simulator.md) (`src/sim/`, published at `/sim/`, #30): every seat is a dot on a shared grid, driven by one `createPlayback` instance per seat on a fake clock so play, pause and scrub are deterministic. Preview only; it sends nothing and does not replace the phone-side cap.
-- **Schedules** shows (start/end) and **publishes**: payloads are built and deployed to static hosting ahead of the event.
+- **Schedules** shows through the file-based form at `/coord/`, which converts Eastern Time to UTC and downloads a show plan. The form edits, reorders, and previews pattern steps in the plan JSON. The [publish flow](publishing.md) builds validated payloads under stable show IDs. Merging adds the new payload to static hosting alongside earlier shows.
 
 ## Show payload
 
 One immutable JSON file per show uses `version`, `showId`, `startUtc`, `endUtc`, and `sections`. Each section has `rows`, `cols`, and a `cells` map keyed by zero-based `"row,col"`. Each cell contains strictly increasing toggle milliseconds from show start, initially OFF, alternating ON/OFF and ending OFF. Missing cells stay OFF.
 
 The contract is documented in [payload-schema.md](payload-schema.md), with structural schema in `schema/show.schema.json` and a two-section fixture in `examples/sample-show.json`. Semantic validation must enforce ordering, even toggle count, valid coordinates, duration, and the 3 flashes/sec cap beyond the structural schema.
+
+**Planned delivery change:** the publisher partitions the compiled seat map into immutable, individually addressable timelines. See [publication and fan delivery](coordinator-api.md).
 
 **Planned change (#80):** the toggle arrays above become explicit per-seatcode event lists, `[{ "time": ms, "action": "on" | "off" }, ...]`, keyed by a seatcode built in one shared module (#82). Tradeoff: explicit actions make the file larger than bare timestamps, so #80 measures size before and after against the 500 KB target. Until #80 merges, the format above is authoritative.
 
@@ -78,11 +81,11 @@ The issue tree doubles as the progress tracker. There is no separate tree file: 
 
 ## Audio
 
-Audio is not part of v0 or the phones. Phones stay silent. For a show with music, the venue PA plays the track and the coordinator starts it at `startUtc`; the show is authored against the track using a beat map (#87, v1 stretch). Rejected: playing audio on each phone, which needs autoplay unlocks and adds per-device drift and loudness problems.
+The classroom demo uses light only. Audio assets have a placeholder in the [API plan](coordinator-api.md). Playback location, delivery and synchronization are open decisions for future audio work (#87).
 
 ## Demo room
 
-The v1 demo runs in a Physics building classroom (#81), added to `data/venue.json` with real row and column counts and a `layout`. It is separate from the real UMD game venue (#64). The room is small, so every phone counts: the show is designed to survive unlocated and late phones (#83, #86).
+The proposed demo layout for the UMD Toll Physics Building is one rectangle with seven rows and six columns (#81), targeting up to 35 participants. This provisional grid is independent of the real stadium venue (#64).
 
 ## v2 (after the demo lands)
 

@@ -17,7 +17,7 @@ Issue #37. The fan-facing site is static (docs/DESIGN.md, "Static hosting"). Fas
 | `public/shows/*.json` | `/shows/`. Published show payloads. The build fails if any file there is not valid JSON. |
 | `docs/` (minus `docs/archive/`) | `/docs/`, including the progress tracker at `/docs/index.html`. |
 
-`public/shows/hosting-check.json` is a probe for checking headers, not a show. The top-level `shows/` folder is unchanged; how authored shows get copied into `public/shows/` at publish time belongs to the publish flow, not to hosting.
+`public/shows/hosting-check.json` is a probe for checking headers, not a show. The [publish flow](publishing.md) compiles authored plans from `shows/` into validated files in `public/shows/`.
 
 The build also publishes `examples/*.html` under `/examples/` and `src/lib/*.js` under `/src/lib/`, preserving relative module imports. This makes the torch, screen fallback and safety manual checks available on the same HTTPS root and PR previews. Tests, repository metadata and fixture JSON are not copied by these rules. The payload simulator is published at `/sim/` (modules under `/src/sim/`, plus `examples/ripple-small.json`); see [simulator.md](simulator.md).
 
