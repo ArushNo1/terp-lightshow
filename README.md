@@ -31,7 +31,7 @@ shows/venue.json      venue sections and grid sizes
 shows/plans/          authored show plans (compiler input)
 shows/payloads/       compiled payloads phones download (compiler output)
 fixtures/             test payloads
-schema/               payload, show and venue JSON schemas
+schema/               payload and venue JSON schemas
 backend/              FastAPI coordinator API (venue list)
 scripts/              build-site.sh (static site into _site/), lint.mjs
 test/                 node:test unit tests (`npm test`)

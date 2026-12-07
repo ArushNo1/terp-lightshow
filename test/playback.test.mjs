@@ -6,7 +6,7 @@ function setup(initial = 0, torch, options = {}) {
   const jobs = new Map(), events = [];
   const clock = { now: () => now, wall: () => wall, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) };
   const player = createPlayback({ startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
-    timeline: [0, 100, 500, 600], ...options, clock, setTorch: torch || (on => events.push([now, on])) });
+    events: [{ time: 0, action: 'on' }, { time: 100, action: 'off' }, { time: 500, action: 'on' }, { time: 600, action: 'off' }], ...options, clock, setTorch: torch || (on => events.push([now, on])) });
   const advance = target => { while (now < target) { now = Math.min(now + 10, target); const batch = [...jobs.values()]; jobs.clear(); batch.forEach(fn => fn()); } };
   return { player, events, advance, jobs, jumpWall: value => { wall = value; } };
 }
@@ -29,13 +29,13 @@ test('slow ON completes before final OFF when stopped', async () => {
   s.player.start(); s.player.stop(); assert.deepEqual(events,[true]); resolve();
   await Promise.resolve(); await Promise.resolve(); assert.deepEqual(events,[true,false]);
 });
-test('malformed timeline rejected', () => {
-  assert.throws(()=>createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),timeline:[0,10,10,110],setTorch:()=>{}}));
+test('malformed events rejected', () => {
+  assert.throws(()=>createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),events:[{ time: 0, action: 'on' }, { time: 10, action: 'off' }, { time: 10, action: 'on' }, { time: 110, action: 'off' }],setTorch:()=>{}}));
 });
 
 test('failed device commands do not recurse when error handler stops playback', () => {
   let player, calls=0, errors=0;
-  player=createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),timeline:[],
+  player=createPlayback({startUtc:new Date(0).toISOString(),endUtc:new Date(2000).toISOString(),events:[],
     setTorch(){calls++;throw new Error('device failed');},onError(){errors++;player.stop();}});
   player.start(); assert.equal(calls,2); assert.equal(errors,2);
 });
@@ -62,9 +62,7 @@ test('a throwing then getter attempts final OFF', () => {
   s.player.start(); assert.deepEqual(events, [true, false]);
 });
 
-const v1Show = { version: 1, showId: 'v2-port', startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
-  sections: { A: { rows: 1, cols: 2, cells: { '0,1': [0, 100, 500, 600] } } } };
-const v2Show = { version: 2, showId: 'v2-port', startUtc: v1Show.startUtc, endUtc: v1Show.endUtc,
+const v2Show = { version: 2, showId: 'v2-port', startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
   sections: { A: { rows: 1, cols: 2 } },
   seats: { 'A-0-1': [{ time: 0, action: 'on' }, { time: 100, action: 'off' }, { time: 500, action: 'on' }, { time: 600, action: 'off' }] } };
 function playPayload(payload, seat, initial = 0) {
@@ -72,20 +70,24 @@ function playPayload(payload, seat, initial = 0) {
   s.player.start(); s.advance(4100); return s.events;
 }
 
-test('v1 and v2 payloads of the same show produce identical schedules', () => {
+test('a v2 payload plays by seatcode or by section, row and col', () => {
   const expected = [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]];
-  assert.deepEqual(playPayload(v1Show, 'A-0-1'), expected);
   assert.deepEqual(playPayload(v2Show, 'A-0-1'), expected);
   assert.deepEqual(playPayload(v2Show, { section: 'A', row: 0, col: 1 }), expected);
-  assert.deepEqual(playPayload(v1Show, 'A-0-1', 1050), playPayload(v2Show, 'A-0-1', 1050));
+  assert.deepEqual(playPayload(v2Show, 'A-0-1', 1050).slice(0, 2), [[1050,true],[1100,false]]);
 });
 
-test('a seat missing from the payload stays OFF in both versions', () => {
-  assert.deepEqual(playPayload(v1Show, 'A-0-0'), [[0,false]]);
+test('a seat missing from the payload stays OFF', () => {
   assert.deepEqual(playPayload(v2Show, 'A-0-0'), [[0,false]]);
 });
 
-test('explicit events play like the equivalent v1 timeline', () => {
+test('a v1 payload is rejected', () => {
+  const v1 = { version: 1, showId: 'old', startUtc: v2Show.startUtc, endUtc: v2Show.endUtc,
+    sections: { A: { rows: 1, cols: 2, cells: { '0,1': [0, 100] } } } };
+  assert.throws(() => createPlayback({ payload: v1, seat: 'A-0-1', setTorch: () => {} }), /version 2/);
+});
+
+test('explicit events play like the payload events', () => {
   const s = setup(0, undefined, { events: v2Show.seats['A-0-1'] });
   s.player.start(); s.advance(4000);
   assert.deepEqual(s.events, [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]]);
