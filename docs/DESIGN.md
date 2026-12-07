@@ -23,6 +23,8 @@ Each stage is the parent of the one before it in the issue tree (v1 is the paren
 
 ## Fan flow (user side)
 
+The static fan mockup at `/apps/mockup/` previews stadium section and seat selection with sample data. Its show controls are disabled. The Vercel site serves it on the same origin as `/api/*` for future integration.
+
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
 3. Seat tap: the site shows a rectangle representing the section; the fan taps roughly where their seat is. That point maps to a (row, col) estimate in the section's grid. This is what lets ripples originate from the right place instead of flashing a whole section as one blob.

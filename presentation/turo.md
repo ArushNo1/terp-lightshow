@@ -31,3 +31,10 @@ Update (2026-12-06):
 - Why / alternatives weighed: Publishing immutable timelines lets a phone disconnect before its scheduled start. Seat check-ins estimate coverage without accounts.
 - Human vs AI: Turo specified the demo flow and timing. The assistant drafted the HTTP and storage contracts.
 - Evidence / how measured: See `docs/coordinator-api.md` for the payload examples and classroom walkthrough. Cross-model audit: pending.
+
+Update (2026-12-07):
+- Type: decision
+- What: Added the fan mockup at `/apps/mockup/` in the shared Vite static build and linked it from the app catalog. Added the Vercel trailing-slash redirect so the browser resolves the relative bundle URLs.
+- Why / alternatives weighed: Using the existing site service lets the fan mockup and future `/api/*` calls share the Vercel origin. Relative bundles work beneath path-prefixed previews.
+- Human vs AI: Turo chose the source mockup and route. The assistant integrated the build and checked both seat selection paths in Chrome.
+- Evidence / how measured: Comparing the feature branch with main at `6ef8f26`, `npm run build:site` reported 59 files before and 62 after. `npm test` passed all 154 tests on both. Cross-model audit: pending.
