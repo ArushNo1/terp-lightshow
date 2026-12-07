@@ -5,6 +5,7 @@
 #   examples/*.html + src/lib/*.js -> manual checks and their browser modules
 #   apps/torch-lab + examples/tiny.json -> phone torch/fallback checks
 #   src/sim + examples/ripple-small.json -> /sim/ payload simulator (docs/simulator.md)
+#   shows/example.plan.json -> coordinator pattern defaults and ripple layout
 # Fails if any file under public/shows/ is not valid JSON.
 set -eu
 
@@ -14,6 +15,7 @@ OUT=_site
 rm -rf "$OUT"
 mkdir -p "$OUT/docs"
 cp -R public/. "$OUT/"
+cp shows/example.plan.json "$OUT/coord/pattern-defaults.json"
 cp -R docs/. "$OUT/docs/"
 # Preserve relative ES-module imports in both root and PR preview paths.
 mkdir -p "$OUT/examples" "$OUT/src/lib"

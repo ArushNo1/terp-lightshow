@@ -22,6 +22,6 @@ The compiler validates the merged payload before publishing the file. Invalid pl
 
 Run `sh scripts/build-site.sh`, then serve `_site` with `python3 -m http.server 8000 --directory _site` and open `http://localhost:8000/coord/`. The scheduling form uses Eastern Time (America/New_York) regardless of the computer's timezone. Choose a different time if the clock change skips or repeats the selected minute. The end must follow the start.
 
-The form downloads `<showId>.plan.json` with one default downward row sweep so the compiler can build the schedule immediately. Save the download under `shows/` and pass its path to `scripts/build-show.mjs`. Pattern editing is tracked in #28.
+The form starts with a downward row sweep. Add row sweeps, column sweeps, or ripples, then edit their parameters and offsets. Use Move up, Move down, and Remove to organize the plan. The JSON preview follows the list order. Each offset controls when its pattern starts, and overlapping pulses still merge using OR. Ripple steps include the demo layout from the example plan. Save the downloaded `<showId>.plan.json` under `shows/` and pass its path to `scripts/build-show.mjs` to validate the finished show.
 
 The page has no authentication. Anyone with the URL can open the form and download a local plan. It is kept out of the fan navigation and makes no requests to a server to save or publish shows.
