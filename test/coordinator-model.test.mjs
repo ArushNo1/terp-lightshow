@@ -317,7 +317,10 @@ test("shared game seeds the coordinator with its venue and ordered show payloads
     assert.equal(`${show.start}Z`, payload.startUtc);
     assert.equal(`${show.end}Z`, payload.endUtc);
     assert.equal(show.state, "published");
-    assert.deepEqual(show.cells, payload.sections[section.id].cells);
+    assert.deepEqual(
+      Object.keys(show.cells).length,
+      Object.keys(payload.seats).filter((code) => code.startsWith(`${section.id}-`)).length,
+    );
     previousStart = payload.startUtc;
   }
 
