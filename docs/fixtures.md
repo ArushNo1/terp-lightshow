@@ -16,7 +16,7 @@ One section (`101`), 3x3 grid. Rows light top to bottom one second apart (1000, 
 
 ## `ripple-small.json`
 
-Generated with `ripple()` from `src/patterns/ripple.js` on two 2x3 sections placed side by side on a shared grid. The `sections` value is exactly the function's output; `test/validate-fixtures.test.mjs` regenerates it and fails if the file drifts.
+Generated with `ripple()` from `src/patterns/ripple.js` on two 2x3 sections placed side by side on a shared grid. The fixture is v1: its `sections` value is exactly the function's v2 output converted back to toggle arrays; `test/validate-fixtures.test.mjs` regenerates it and fails if the file drifts.
 
 ```js
 ripple({

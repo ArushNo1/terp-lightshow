@@ -14,7 +14,11 @@ Edit a copy of [the example plan](../shows/example.plan.json) to build another s
 - `colByCol` takes `direction` (`left` or `right`), `stepMs`, and `onMs`.
 - `ripple` takes `originSection`, `originRow`, `originCol`, `speed`, `ringWidth`, and `durationMs`. Provide a top-level `layout` with shared-grid offsets for every section in `data/venue.json`. See [ripple timing and layout](ripple.md).
 
-The compiler merges steps using OR per seat. The light stays on whenever any step requests ON. Overlapping or touching pulses become one continuous pulse, independent of step order. For example, `[100, 200]` and `[180, 250]` become `[100, 250]`. A gap keeps the pulses separate.
+The compiler writes a [v2 payload](payload-schema.md): `sections` holds each section's `{ rows, cols }` and `seats` maps each seatcode (`<section>-<row>-<col>`) to its `{ time, action }` events.
+
+The compiler merges steps using OR per seat. The light stays on whenever any step requests ON. Overlapping or touching pulses become one continuous pulse, independent of step order. For example, pulses 100 to 200 and 180 to 250 become one pulse from 100 to 250. A gap keeps the pulses separate.
+
+To respect the 3 flashes/sec cap, a pulse that would turn ON less than 334 ms after the previous ON is held instead: the light stays on through the gap until the later pulse ends. For example, pulses 0 to 20 and 100 to 120 become one pulse from 0 to 120, while a pulse starting at 334 flashes again. Every merged seat timeline therefore alternates ON and OFF, ends OFF, spaces ONs at least 334 ms apart and has at most 3 ONs in any second.
 
 The compiler validates the merged payload before publishing the file. Invalid plans exit with a readable error and leave any existing payload in place. Use the [publish command](publishing.md) when preparing a show for static hosting. It protects existing payloads from replacement.
 

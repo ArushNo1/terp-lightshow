@@ -1,6 +1,6 @@
 # Snake pattern
 
-`snake({ venue, startMs, durationMs, length, stepMs, path, loops })` from `src/patterns/snake.js` returns the `sections` value for a show payload. Like the [ripple](ripple.md), it places every section on a shared grid: pass `venue.sections` with the seat grids and `venue.layout` with each section's top-left `{ row, col }` offset. The snake walks that shared grid, so it moves from one section into the next. Two sections that cover the same shared-grid cell are rejected.
+`snake({ venue, startMs, durationMs, length, stepMs, path, loops })` from `src/patterns/snake.js` returns the `{ sections, seats }` body of a [v2 show payload](payload-schema.md): `sections` maps each code to `{ rows, cols }`, and `seats` maps each reached seat's seatcode (`<section>-<row>-<col>`) to its alternating `{ time, action }` events. Like the [ripple](ripple.md), it places every section on a shared grid: pass `venue.sections` with the seat grids and `venue.layout` with each section's top-left `{ row, col }` offset. The snake walks that shared grid, so it moves from one section into the next. Two sections that cover the same shared-grid cell are rejected.
 
 ## Path
 
@@ -38,4 +38,4 @@ H o .    o . .    . . .    . . .    . . .
 . . .    H . .    o H .    . o H    . . o
 ```
 
-At `t=2000` every seat is dark. Each seat is ON for `[on, on + 200]`, for example `0,0` is `[1000, 1200]` and `2,2` is `[1800, 2000]`.
+At `t=2000` every seat is dark. Each seat is ON from `on` to `on + 200`, for example `101-0-0` is ON at 1000 and OFF at 1200, and `101-2-2` is ON at 1800 and OFF at 2000.
