@@ -1,4 +1,4 @@
-import { parseSeatcode } from "../../../lib/runtime/payloadV2.js";
+import { parseSeatcode } from "../../../lib/runtime/seatcode.js";
 
 export const ROWS = 7;
 export const COLS = 6;
