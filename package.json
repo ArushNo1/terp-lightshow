@@ -14,7 +14,9 @@
     "validate:fixtures": "node lib/compiler/validate-fixtures.mjs",
     "publish:show": "node lib/compiler/build-show.mjs --publish",
     "dev": "vite --config apps/coordinator/vite.config.mjs",
+    "dev:mockup": "vite --config apps/mockup/vite.config.mjs",
     "build:coordinator": "vite build --config apps/coordinator/vite.config.mjs",
+    "build:mockup": "vite build --config apps/mockup/vite.config.mjs",
     "preview:coordinator": "vite preview --config apps/coordinator/vite.config.mjs --host 127.0.0.1 --port 5173",
     "build:site": "sh scripts/build-site.sh"
   },

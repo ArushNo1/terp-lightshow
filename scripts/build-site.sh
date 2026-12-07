@@ -1,7 +1,7 @@
 #!/bin/sh
 # Assemble the static site into _site/. The site mirrors the repo layout, so the
 # relative imports apps use in the source tree (../../lib/...) work unchanged:
-#   apps/      browser apps (coordinator is replaced by its Vite build)
+#   apps/      browser apps (coordinator and mockup use their Vite builds)
 #   lib/       shared modules the apps import
 #   shows/     venue, plans and compiled payloads (shows/payloads/<id>.json)
 #   fixtures/  test payloads the phone and sim pages load by default
@@ -11,13 +11,14 @@ set -eu
 
 cd "$(dirname "$0")/.."
 npm run build:coordinator
+npm run build:mockup
 OUT=_site
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp -R apps lib shows fixtures docs "$OUT/"
-rm -rf "$OUT/docs/archive" "$OUT/apps/coordinator"
-cp -R build/coordinator "$OUT/apps/coordinator"
+rm -rf "$OUT/docs/archive" "$OUT/apps/coordinator" "$OUT/apps/mockup"
+cp -R build/coordinator build/mockup "$OUT/apps/"
 sed -e 's#href="\./#href="apps/#g' -e 's#href="\.\./docs/#href="docs/#g' -e 's#href="\.\./lib/#href="lib/#g' apps/index.html > "$OUT/index.html"
 
 node -e '

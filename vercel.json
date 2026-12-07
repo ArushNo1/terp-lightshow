@@ -16,7 +16,7 @@
   },
   "redirects": [
     {
-      "source": "/apps/:app(coordinator|phone|plan-editor|sim)",
+      "source": "/apps/:app(coordinator|mockup|phone|plan-editor|sim)",
       "destination": "/apps/:app/",
       "permanent": false
     }

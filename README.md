@@ -19,6 +19,7 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ```
 apps/coordinator/     React + Vite coordinator UI (`npm run dev`)
+apps/mockup/          React + Vite fan UI preview (`npm run dev:mockup`)
 apps/phone/           phone app: load a payload, pick a seat, flash torch or screen
 apps/plan-editor/     form that downloads a show plan for `npm run publish:show`
 apps/sim/             laptop simulator: payload as a seat grid
@@ -47,22 +48,25 @@ Node 22.12 or newer. Run everything from the repository root after `npm ci`.
 # Coordinator UI at http://127.0.0.1:5173/
 npm run dev
 
+# Fan mockup at http://127.0.0.1:5174/
+npm run dev:mockup
+
 # Coordinator API at http://127.0.0.1:8001/api/venues
 python3 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 
-# Whole static site (phone, sim, plan editor, coordinator) at http://localhost:8000/
+# Whole static site at http://localhost:8000/
 npm run build:site
 python3 -m http.server -d _site 8000
-#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/
+#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/  /apps/mockup/
 
 # Publish a show: download a plan from /apps/plan-editor/, save it as
 # shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
 npm run publish:show -- <id>
 
 # Checks (CI runs these on every PR)
-npm run lint && npm test && npm run validate
+npm run lint && npm test && npm run build:site && npm run validate
 ```
 
 The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trusted tunnel, not plain LAN HTTP.
@@ -70,6 +74,8 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 ## Deploy
 
 Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. There are no env vars.
+
+The fan mockup at `/apps/mockup/` previews section and seat selection with sample data and disabled show controls. It shares the Vercel origin with `/api/*`. Vercel redirects `/apps/mockup` to `/apps/mockup/` so relative asset URLs resolve in the app directory.
 
 ## How we work
 
