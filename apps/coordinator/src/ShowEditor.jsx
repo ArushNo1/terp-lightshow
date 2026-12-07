@@ -58,6 +58,13 @@ export default function ShowEditor({
   const [presetName, setPresetName] = useState("");
   const [selectedPreset, setSelectedPreset] = useState("");
   const original = state.shows.find((s) => s.id === initial.id);
+  useEffect(() => {
+    if (original?.state === "published") {
+      setShow({ ...original });
+      setRunning(false);
+      setElapsed(0);
+    }
+  }, [original]);
   const locked = frozen(original || initial, state.event.leadTime, now);
   const errors = validateShow(show, state.event, state.shows, now, original);
   const safe =

@@ -285,9 +285,18 @@ export function seatLit(show, index, elapsed) {
 }
 
 export function publishLocally(show, state, now = Date.now(), fail = false) {
+  if (show.eventId && show.eventId !== state.event.id)
+    return {
+      error: "This review belongs to a different event. Open a current draft.",
+    };
+  const original = state.shows.find((item) => item.id === show.id);
+  if (show.eventId && !original)
+    return { error: "This draft no longer exists in the current event." };
+  if (original?.state === "published")
+    return { published: original, alreadyPublished: true };
   if (state.event.state !== "active")
     return { error: "Activate the event before publishing." };
-  const errors = validateShow(show, state.event, state.shows, now);
+  const errors = validateShow(show, state.event, state.shows, now, original);
   if (errors.length) return { error: errors.join(" ") };
   if (fail)
     return {

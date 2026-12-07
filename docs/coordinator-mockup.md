@@ -23,4 +23,8 @@ All event data is local to the browser. Seeded participation and activity are de
 
 `node --test test/coordinator-model.test.mjs` exercises cutoff boundaries, original-draft locking, immutable publications, overlap rejection, failure atomicity, activation, timing checks, and preset snapshots.
 
-Human review and cross-model audit: pending.
+Independent cross-model audit completed with findings fixed: saved-draft snapshots, cross-tab synchronization and immutable publication, event-bound reviews, snake segment timing, dark preview completion, and mobile keyboard navigation. Human review remains pending.
+
+## Run locally
+
+Requires Node.js 22.12 or later. Run `npm ci`, then `npm run dev` from the repository root and open `http://127.0.0.1:5173/`. Build with `npm run build:coordinator`; serve that build with `npm run preview:coordinator`. The full static build (`sh scripts/build-site.sh`) publishes the mockup at `/coordinator/`, including under PR preview prefixes.

@@ -176,3 +176,32 @@ test("browser synchronization accepts intact snapshots and rejects malformed sta
     null,
   );
 });
+
+test("a stale review returns the original publication without replacing settings", () => {
+  const state = createDemo(now);
+  const canonical = state.shows[0];
+  const staleReview = {
+    ...canonical,
+    name: "Changed in another tab",
+    state: "draft",
+    stepMs: 5000,
+  };
+  const result = publishLocally(staleReview, state, now);
+  assert.equal(result.alreadyPublished, true);
+  assert.equal(result.published, canonical);
+  assert.equal(result.published.name, "Opening sweep");
+  assert.equal(result.published.stepMs, 800);
+});
+
+test("publication reviews are bound to their event and original draft cutoff", () => {
+  const state = createDemo(now);
+  const review = { ...draft(), eventId: state.event.id };
+  assert.match(publishLocally(review, state, now).error, /no longer exists/);
+  state.shows.push({ ...review, start: utcInput(now + 10000) });
+  assert.match(
+    publishLocally(review, state, now).error,
+    /original draft is locked/,
+  );
+  state.event.id = "replacement-event";
+  assert.match(publishLocally(review, state, now).error, /different event/);
+});
