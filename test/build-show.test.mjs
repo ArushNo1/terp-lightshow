@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
@@ -28,7 +29,10 @@ const sweep = (offsetMs, onMs) => ({
   pattern: 'rowByRow', offsetMs, params: { direction: 'down', stepMs: 50, onMs },
 });
 
-test('compiles the example using all three patterns', context => {
+const times = events => events.map(({ time }) => time);
+const actions = events => events.map(({ action }) => action);
+
+test('compiles the example using all three patterns into a v2 payload', context => {
   const { output, run } = workspace(context);
   const plan = readJson(example);
   const result = run(plan);
@@ -36,8 +40,32 @@ test('compiles the example using all three patterns', context => {
   assert.match(result.stdout, /Built shows\/payloads\/example.json/);
   const payload = readJson(output);
   assert.equal(payload.showId, plan.showId);
-  assert.deepEqual(payload.sections.A.cells['0,0'].slice(0, 4), [0, 100, 2000, 2100]);
-  assert.deepEqual(payload.sections.A.cells['5,10'].slice(-2), [4000, 4080]);
+  assert.equal(payload.version, 2);
+  assert.deepEqual(payload.sections.A, { rows: 10, cols: 20 });
+  assert.deepEqual(times(payload.seats['A-0-0'].slice(0, 4)), [0, 100, 2000, 2100]);
+  assert.deepEqual(actions(payload.seats['A-0-0'].slice(0, 4)), ['on', 'off', 'on', 'off']);
+  assert.deepEqual(payload.seats['A-5-10'].slice(-2), [{ time: 4000, action: 'on' }, { time: 4080, action: 'off' }]);
+  validatePayload(payload);
+});
+
+test('a plan with a snake step compiles and validates', context => {
+  const { output, run } = workspace(context);
+  const plan = {
+    ...readJson(example),
+    steps: [{ pattern: 'snake', offsetMs: 500, params: { durationMs: 2000, length: 5, stepMs: 2 } }],
+  };
+  const result = run(plan);
+  assert.equal(result.status, 0, result.stderr);
+  const payload = readJson(output);
+  validatePayload(payload);
+  assert.equal(payload.version, 2);
+  const venue = readJson(new URL('../shows/venue.json', import.meta.url));
+  const total = Object.values(venue.sections).reduce((sum, { rows, cols }) => sum + rows * cols, 0);
+  // 2000 ms at 2 ms per seat reaches the first 1000 seats of the path, each lit once.
+  assert.equal(Object.keys(payload.seats).length, Math.min(total, 1000));
+  assert.deepEqual(payload.seats['A-0-0'], [{ time: 500, action: 'on' }, { time: 510, action: 'off' }]);
+  const unknown = run({ ...plan, steps: [{ ...plan.steps[0], pattern: 'spiral' }] });
+  assert.match(unknown.stderr, /step 1: pattern must be ripple, rowByRow, colByCol or snake/);
 });
 
 test('merges overlapping and touching pulses regardless of step order', context => {
@@ -47,7 +75,9 @@ test('merges overlapping and touching pulses regardless of step order', context 
     steps: [sweep(700, 100), sweep(150, 60), sweep(210, 30), sweep(100, 100)],
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(readJson(output).sections.A.cells['0,0'], [100, 240, 700, 800]);
+  const events = readJson(output).seats['A-0-0'];
+  assert.deepEqual(times(events), [100, 240, 700, 800]);
+  assert.deepEqual(actions(events), ['on', 'off', 'on', 'off']);
 });
 
 test('reports invalid steps without creating a payload', context => {
@@ -65,7 +95,7 @@ test('rejects unsafe merged timelines and preserves the previous payload', conte
   const previous = readFileSync(output, 'utf8');
   const result = run({ ...plan, steps: [sweep(0, 20), sweep(100, 20)] });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /section A, cell 0,0 at 100 ms: ON transitions must be at least 334 ms apart/);
+  assert.match(result.stderr, /seat A-0-0 at 100 ms: ON transitions must be at least 334 ms apart/);
   assert.equal(readFileSync(output, 'utf8'), previous);
 });
 
