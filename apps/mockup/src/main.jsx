@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { loadGame } from '../../../lib/runtime/game.js';
 import './styles.css';
 
 function seatLabel(row, col) {
@@ -110,13 +111,11 @@ function Header() {
 
 const root = createRoot(document.getElementById('root'));
 
-async function loadGame() {
+async function renderGame() {
   root.render(<><Header /><main><p role="status">Loading game…</p></main></>);
 
   try {
-    const response = await fetch('./game.json');
-    if (!response.ok) throw new Error('Game request failed');
-    const game = await response.json();
+    const game = await loadGame();
     root.render(<App game={game} />);
   } catch {
     root.render(
@@ -125,11 +124,11 @@ async function loadGame() {
         <main>
           <h1>Game unavailable</h1>
           <p className="description">The game could not be loaded.</p>
-          <button onClick={loadGame}>Try again</button>
+          <button onClick={renderGame}>Try again</button>
         </main>
       </>,
     );
   }
 }
 
-loadGame();
+renderGame();

@@ -17,7 +17,7 @@ import WorkflowGuideModal from "./modals/WorkflowGuideModal.jsx";
 import PublishReviewModal from "./modals/PublishReviewModal.jsx";
 import { createInitialState } from "./model.js";
 
-export default function App() {
+export default function App({ game }) {
   const participantOnly = new URLSearchParams(location.search).has(
     "participant",
   );
@@ -25,6 +25,7 @@ export default function App() {
   const route = useHashRoute({ participantOnly });
   const { page, contentPage, navigate } = route;
   const coordinator = useCoordinatorState({
+    game,
     notify,
     navigate,
     setPage: route.setPage,

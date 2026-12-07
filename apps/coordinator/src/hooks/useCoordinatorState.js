@@ -3,7 +3,7 @@ import {
   STORAGE_KEY,
   loadState,
   readStoredState,
-  createInitialState,
+  createGameState,
   defaultSettings,
   getCurrentShow,
   getShowCoverage,
@@ -19,8 +19,8 @@ function activity(title, detail) {
   return { id: uid(), at: Date.now(), title, detail };
 }
 
-export function useCoordinatorState({ notify, navigate, setPage }) {
-  const [state, setState] = useState(loadState);
+export function useCoordinatorState({ game, notify, navigate, setPage }) {
+  const [state, setState] = useState(() => loadState(createGameState(game)));
   const [editing, setEditing] = useState(
     () => getCurrentShow(state) || createDraft(),
   );
@@ -167,7 +167,7 @@ export function useCoordinatorState({ notify, navigate, setPage }) {
         activity: [
           activity(
             `${published.name} published`,
-            "42 seat timelines · local demo publication",
+            `${s.event.rows * s.event.cols} seat timelines · local demo publication`,
           ),
           ...s.activity,
         ].slice(0, 50),
@@ -179,7 +179,10 @@ export function useCoordinatorState({ notify, navigate, setPage }) {
     }, 900);
   }
   function duplicate(show) {
-    const draft = createDraft(Date.now(), show);
+    const settings = Object.fromEntries(
+      Object.keys(defaultSettings).map((key) => [key, show[key]]),
+    );
+    const draft = createDraft(Date.now(), settings);
     setEditing({
       ...draft,
       id: uid(),
@@ -207,14 +210,19 @@ export function useCoordinatorState({ notify, navigate, setPage }) {
       return true;
     }
     setState((s) => recordSeatCheckIn(s, show.id, index));
+    const { cols } = state.event;
     notify(
-      `Seat ${String.fromCharCode(65 + Math.floor(index / 6))}${(index % 6) + 1} checked in for ${show.name}.`,
+      `Seat ${String.fromCharCode(65 + Math.floor(index / cols))}${(index % cols) + 1} checked in for ${show.name}.`,
     );
     return true;
   }
   function createEvent(name, leadTime) {
+    const { venue, section, rows, cols } = state.event;
     const event = {
-      ...state.event,
+      venue,
+      section,
+      rows,
+      cols,
       id: uid(),
       name,
       leadTime,
@@ -274,12 +282,12 @@ export function useCoordinatorState({ notify, navigate, setPage }) {
     notify("Show deleted from this browser.");
   }
   function resetDemo() {
-    const demo = createInitialState();
+    const demo = createGameState(game);
     setState(demo);
-    setEditing(createDraft());
+    setEditing(getCurrentShow(demo) || createDraft());
     setModal(null);
     navigate("dashboard");
-    notify("Demo reset. Create a show to get started.");
+    notify("Shared demo game restored in this browser.");
   }
 
   return {

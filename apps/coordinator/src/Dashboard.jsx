@@ -9,6 +9,7 @@ export default function Dashboard({
   newShow,
   deleteShow,
 }) {
+  const { rows, cols } = state.event;
   const show = getCurrentShow(state, now);
   const seats = getShowCoverage(state, show);
   return (
@@ -35,10 +36,10 @@ export default function Dashboard({
           <div className="panel coverage-panel">
             <div className="current-coverage-count">
               <strong>
-                {seats.length} <span>/ 42 seats checked in</span>
+                {seats.length} <span>/ {rows * cols} seats checked in</span>
               </strong>
             </div>
-            <SeatGrid occupied={seats} />
+            <SeatGrid rows={rows} cols={cols} occupied={seats} />
             <p className="panel-note">
               Check-ins for this show. An estimate of participation, not a live
               connection count.

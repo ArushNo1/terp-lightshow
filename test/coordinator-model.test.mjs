@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createDemo,
+  createGameState,
   createDraft,
   validateShow,
   publishLocally,
@@ -16,6 +18,8 @@ import {
   recordSeatCheckIn,
   getCheckInShow,
 } from "../apps/coordinator/src/model.js";
+
+import { validatePayload } from "../lib/compiler/validate-payload.mjs";
 
 const now = Date.parse("2026-12-09T17:00:00Z");
 const draft = () => ({ ...createDraft(now), name: "Test show" });
@@ -286,4 +290,38 @@ test("publication reviews are bound to their event and original draft cutoff", (
   );
   state.event.id = "replacement-event";
   assert.match(publishLocally(review, state, now).error, /different event/);
+});
+
+test("shared game seeds the coordinator with its venue and ordered show payloads", () => {
+  const game = JSON.parse(readFileSync(new URL("../data/game.json", import.meta.url), "utf8"));
+  const [section] = game.venue.sections;
+  const state = createGameState(game);
+
+  assert.equal(state.event.name, game.name);
+  assert.equal(state.event.venue, section.name);
+  assert.equal(state.event.section, section.id);
+  assert.equal(state.event.rows, section.rows);
+  assert.equal(state.event.cols, section.cols);
+  assert.equal(state.event.startUtc, game.startUtc);
+  assert.equal(state.event.endUtc, game.endUtc);
+  assert.equal(state.currentShowId, game.shows[0].showId);
+  assert.deepEqual(state.shows.map((show) => show.id), game.shows.map((show) => show.showId));
+  assert.deepEqual(readStoredState(JSON.stringify(state)), state);
+
+  let previousStart = "";
+  for (const [index, payload] of game.shows.entries()) {
+    validatePayload(payload);
+    assert.ok(payload.startUtc > previousStart);
+    assert.ok(payload.startUtc >= game.startUtc && payload.endUtc <= game.endUtc);
+    const show = state.shows[index];
+    assert.equal(`${show.start}Z`, payload.startUtc);
+    assert.equal(`${show.end}Z`, payload.endUtc);
+    assert.equal(show.state, "published");
+    assert.deepEqual(show.cells, payload.sections[section.id].cells);
+    previousStart = payload.startUtc;
+  }
+
+  assert.equal(seatLit(state.shows[0], 0, 1000, state.event), true);
+  assert.equal(seatLit(state.shows[0], 0, 1200, state.event), false);
+  assert.equal(seatLit(state.shows[0], 1, 1000, state.event), false);
 });

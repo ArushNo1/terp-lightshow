@@ -3,6 +3,8 @@ import { Check, MapPin, Plus, QrCode } from "lucide-react";
 import { Badge, Button, Field, Notice, SectionHead } from "./components.jsx";
 
 export default function EventSetup({ state, createEvent, activate }) {
+  const { venue, rows, cols, startUtc, endUtc } = state.event;
+  const layout = `${rows} rows × ${cols} columns · ${rows * cols} seats`;
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [leadTime, setLeadTime] = useState(15);
@@ -58,7 +60,7 @@ export default function EventSetup({ state, createEvent, activate }) {
               <Field label="Venue layout">
                 <select defaultValue="classroom">
                   <option value="classroom">
-                    UMD Toll Physics Building · Classroom
+                    {venue}
                   </option>
                 </select>
               </Field>
@@ -66,7 +68,7 @@ export default function EventSetup({ state, createEvent, activate }) {
                 <MapPin size={20} />
                 <div>
                   <strong>Classroom demo</strong>
-                  <p>7 rows × 6 columns · 42 seats · One section</p>
+                  <p>{layout} · One section</p>
                 </div>
               </div>
               <Field label="Publish cutoff">
@@ -118,8 +120,18 @@ export default function EventSetup({ state, createEvent, activate }) {
                 </div>
                 <div>
                   <dt>Layout</dt>
-                  <dd>7 rows × 6 columns · 42 seats</dd>
+                  <dd>{layout}</dd>
                 </div>
+                {startUtc && endUtc && (
+                  <div>
+                    <dt>Game schedule (UTC)</dt>
+                    <dd>
+                      <time dateTime={startUtc}>{startUtc.replace("T", " ").slice(0, -1)}</time>
+                      {" to "}
+                      <time dateTime={endUtc}>{endUtc.replace("T", " ").slice(0, -1)}</time>
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>Publish cutoff</dt>
                   <dd>

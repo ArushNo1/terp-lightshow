@@ -30,6 +30,7 @@ lib/compiler/         plan -> payload compiler and payload validator
 shows/venue.json      venue sections and grid sizes
 shows/plans/          authored show plans (compiler input)
 shows/payloads/       compiled payloads phones download (compiler output)
+data/game.json        shared mock game for the phone and coordinator
 fixtures/             test payloads
 schema/               payload, show and venue JSON schemas
 backend/              FastAPI coordinator API (venue list)
@@ -75,7 +76,7 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 
 Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. There are no env vars.
 
-The index’s Phone link opens `/app/mockup/`. The mockup loads the full classroom demo from `apps/mockup/public/game.json`, then lets the fan choose a section and confirm a seat. The fixture includes the game’s UTC times, venue sections, and scheduled shows. The previous `/apps/mockup/` URL also serves the mockup.
+The index’s Phone link opens `/app/mockup/`. Both apps load `data/game.json` from the site’s `/data/game.json` URL in local development and in the static build. Edit the file in the repository to change the shared mock game. The phone uses it for section and seat selection. The coordinator uses it in a fresh browser and when you choose **Reset demo**. Coordinator edits stay in browser storage. The previous `/apps/mockup/` URL also serves the mockup.
 
 ## How we work
 

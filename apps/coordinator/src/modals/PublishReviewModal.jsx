@@ -44,7 +44,7 @@ export default function PublishReviewModal({
         </div>
         <div>
           <dt>Seat timelines</dt>
-          <dd>42 seats</dd>
+          <dd>{state.event.rows * state.event.cols} seats</dd>
         </div>
       </dl>
       <Notice>

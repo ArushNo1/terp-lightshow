@@ -45,3 +45,10 @@ Update (2026-12-07):
 - Why / alternatives weighed: A single fixture gives the phone a full game to work from while the classroom demo proves the section and seat selection flow.
 - Human vs AI: Turo specified the game data and selection flow. The assistant implemented the fixture, routing and UI.
 - Evidence / how measured: Verified 42 seat buttons and seat confirmation in Chrome. The existing payload validator accepted both embedded shows. `npm run build:mockup` reported gzip sizes of 70.04 kB JS and 1.72 kB CSS before the change and 69.39 kB JS and 0.90 kB CSS after it. Cross-model audit: pending.
+
+Update (2026-12-07):
+- Type: decision
+- What: Moved the mock game to root-level `data/game.json`. Both Vite apps request the same JSON URL. The coordinator reads the schedule and venue on a fresh session or reset, and continues to save edits in browser storage.
+- Why / alternatives weighed: One shared fixture lets the coordinator and phone exercise the same game and venue before adding a writable service.
+- Human vs AI: Turo chose the shared data folder and requested that both apps load from it. The assistant wired the development and static builds and added a regression check for the coordinator import.
+- Evidence / how measured: `npm test` counted 156 tests before the change and 157 after. Both Vite development servers returned the same fixture as the static build. Cross-model audit: pending.

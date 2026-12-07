@@ -12,6 +12,7 @@ export default function ParticipantPreview({
   const [seat, setSeat] = useState(null);
   const [joinedShowId, setJoinedShowId] = useState(null);
   const [stopped, setStopped] = useState(false);
+  const { rows, cols } = state.event;
   const upcoming = state.shows
     .filter((s) => s.state === "published" && parseUtc(s.end) > now)
     .sort((a, b) => parseUtc(a.start) - parseUtc(b.start))
@@ -28,7 +29,7 @@ export default function ParticipantPreview({
   const label =
     seat === null
       ? "Choose a seat"
-      : `${String.fromCharCode(65 + Math.floor(seat / 6))}${(seat % 6) + 1}`;
+      : `${String.fromCharCode(65 + Math.floor(seat / cols))}${(seat % cols) + 1}`;
   const seconds = next
     ? Math.max(0, Math.ceil((parseUtc(next.start) - now) / 1000))
     : 0;
@@ -58,7 +59,7 @@ export default function ParticipantPreview({
               "A show must be created before you can check in."
             )}
           </p>
-          <SeatGrid selected={seat} onSeat={setSeat} />
+          <SeatGrid rows={rows} cols={cols} selected={seat} onSeat={setSeat} />
           <div className="selected-seat">
             Your seat <strong>{label}</strong>
           </div>
