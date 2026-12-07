@@ -13,6 +13,8 @@ const skipDirs = new Set(['.git', '.claude', 'node_modules', 'coverage', 'build'
 const MARKDOWN_ALLOWED = [
   /^README\.md$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^docs\/DESIGN\.md$/,
   /^presentation\/[^/]+\.md$/, /^\.github\/pull_request_template\.md$/, /^\.github\/ISSUE_TEMPLATE\/[^/]+\.md$/,
+  // One storyboard per show plan: what the audience sees and why.
+  /^shows\/plans\/[^/]+\.storyboard\.md$/,
 ];
 const jsExts = new Set(['.js', '.mjs', '.cjs']);
 
