@@ -7,7 +7,7 @@ import { createScreenFlash } from '../lib/runtime/screenFlash.js';
 import { createTorch } from '../lib/runtime/torch.js';
 import { createPlayback as realPlayback } from '../lib/runtime/playback.js';
 import { getTimeline } from '../lib/runtime/timeline.js';
-import { parseSeatcode } from '../lib/runtime/payloadV2.js';
+import { parseSeatcode, seatcode } from '../lib/runtime/seatcode.js';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../apps/phone/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const fixture=JSON.parse(readFileSync(new URL('../fixtures/tiny.json',import.meta.url)));
@@ -26,7 +26,7 @@ function harness(real = false, clockOptions = { useTimeOffset: false }) {
  context.createTorch = () => createTorch({ mediaDevices: context.navigator.mediaDevices, secureContext: true, document: context.document, window: context.window });
  context.createPlaybackClock = () => createPlaybackClock(clockOptions);
  context.createScreenFlash = options => createScreenFlash({...options,document,window:context.window});
- context.getTimeline = getTimeline; context.parseSeatcode = parseSeatcode;
+ context.getTimeline = getTimeline; context.parseSeatcode = parseSeatcode; context.seatcode = seatcode;
  context.createLight = options => createLight(options);
  vm.runInNewContext(source,context);
  const device=()=>{const commands=[];let stopped=false;return {commands, readyState:'live', getTracks(){return [this];},getVideoTracks(){return [this];},getCapabilities(){return {torch:true};},applyConstraints:async c=>{commands.push(c.advanced[0].torch);},stop(){stopped=true;},get stopped(){return stopped;},addEventListener(){},removeEventListener(){}};};

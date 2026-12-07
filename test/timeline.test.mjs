@@ -26,7 +26,7 @@ test('the simulator plays the migrated shows/payloads/example.json', () => {
   const sim = createSimulator(payload);
   assert.equal(sim.layout.seats.length, 1152);
   sim.seek(50);
-  assert.ok(sim.onSeats().includes('A:0,0'));
+  assert.ok(sim.onSeats().includes('A-0-0'));
   sim.seek(sim.durationMs);
   assert.deepEqual(sim.onSeats(), []);
 });

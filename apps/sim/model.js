@@ -2,6 +2,7 @@
 // createPlayback instance per seat from a fake clock, so play, pause and scrub are deterministic.
 import { createPlayback } from '../../lib/runtime/playback.js';
 import { getTimeline } from '../../lib/runtime/timeline.js';
+import { seatcode } from '../../lib/runtime/seatcode.js';
 
 export const STEP_MS = 10; // Matches the engine's real tick interval.
 
@@ -18,8 +19,8 @@ export function layoutSeats(payload) {
     sections.push({ code, x, y: 0, rows, cols });
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        seats.push({ id: `${code}:${row},${col}`, section: code, row, col, x: x + col, y: row,
-          timeline: getTimeline(payload, { section: code, row, col }) });
+        const id = seatcode(code, row, col);
+        seats.push({ id, section: code, row, col, x: x + col, y: row, timeline: getTimeline(payload, id) });
       }
     }
     x += cols;
@@ -98,7 +99,7 @@ export function createSimulator(payload) {
   };
 }
 
-/** Seat ids that are on at `time` ms after the show start (late-join state, as a phone would compute). */
+/** Seatcodes of the seats that are on at `time` ms after the show start (late-join state, as a phone would compute). */
 export function seatsOnAt(payload, time) {
   const sim = createSimulator(payload);
   sim.seek(time);

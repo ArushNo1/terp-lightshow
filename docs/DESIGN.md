@@ -55,7 +55,7 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 
 ### D6. Payload v2: explicit per-seatcode events
 
-- **Choice:** `[{ "time": ms, "action": "on" | "off" }, ...]` keyed by seatcode (`schema/payload-v2.schema.json`, `lib/runtime/payloadV2.js`; #99, #100). v1 stays valid until the compiler emits v2.
+- **Choice:** `[{ "time": ms, "action": "on" | "off" }, ...]` keyed by seatcode (`schema/payload-v2.schema.json`, `lib/runtime/seatcode.js`; #99, #100, #82). v1 stays valid until the compiler emits v2.
 - **Alternatives:** keep v1 bare toggle timestamps (smaller, ON/OFF implied by position); a binary or frame-based format.
 - **Evidence:** both versions are accepted: `node --test test/payload-v2.test.mjs`. Size against the 500 KB target is measured in #80.
 - **Weakness:** explicit actions make files larger than v1. No size number exists yet; none should be cited until #80 reports it.
@@ -118,7 +118,7 @@ A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the p
 
 ## Show payload
 
-One immutable JSON file per show (payload version 2, #80) uses `version`, `showId`, `startUtc`, `endUtc`, `sections` and `seats`. Each section has only `rows` and `cols`. `seats` maps a seatcode `<section>-<row>-<col>` (zero-based row and col, built and parsed by `seatcode()` / `parseSeatcode()` in `lib/runtime/payloadV2.js`) to an ordered list of events `{ "time": ms from show start, "action": "on" | "off" }`. Times strictly increase, actions alternate starting with `on`, and the last action is `off`. A seat missing from `seats` stays OFF.
+One immutable JSON file per show (payload version 2, #80) uses `version`, `showId`, `startUtc`, `endUtc`, `sections` and `seats`. Each section has only `rows` and `cols`. `seats` maps a seatcode `<section>-<row>-<col>` (zero-based row and col, built and parsed only by `seatcode()` / `parseSeatcode()` in `lib/runtime/seatcode.js`, see Seat model) to an ordered list of events `{ "time": ms from show start, "action": "on" | "off" }`. Times strictly increase, actions alternate starting with `on`, and the last action is `off`. A seat missing from `seats` stays OFF.
 
 The structural schema is `schema/payload-v2.schema.json` and a two-section fixture in `fixtures/sample-show.json`. `lib/compiler/validate-payload.mjs` enforces ordering, alternation, the final OFF, valid coordinates, duration, and ON spacing beyond the structural schema. Version 1 payloads (per-cell toggle arrays) are no longer accepted.
 
@@ -151,6 +151,8 @@ Worked example: sweep 1 is `rowByRow` down, `offsetMs` 0, `stepMs` 50, `onMs` 10
 ## Seat model
 
 A section is modeled as a rectangle divided into a rows x cols grid (#7). `shows/venue.json` stores section codes, display labels, rectangle aspect ratios, and grid dimensions, validated by the adjacent schema. `lib/runtime/seat.js` maps normalized taps to zero-based cells with the origin at top-left and inclusive bottom/right outer edges. The fan's rectangle tap maps to a grid cell, and patterns address cells: ripples radiate from an origin cell, row/col sweeps walk the grid.
+
+**Seatcodes (#82):** `lib/runtime/seatcode.js` is the only module that formats or parses a seatcode. It exports `seatcode(section, row, col)`, `parseSeatcode(code)`, `seatcodes(venue)` (every seatcode, section order then row-major) and `tapToSeatcode(venue, section, x, y)` (via `tapToSeat`). `venue` is any object with a `sections` map of `{ rows, cols }`, so the same calls work on `shows/venue.json` and on a payload. The compiler rejects any pattern output not in `seatcodes()` of the participating sections; patterns, the validator, the simulator (seat ids are seatcodes) and the phone lookup import the module. `test/seatcode.test.mjs` checks tap to seatcode to cell for every venue cell, and that every compiled seatcode of every plan in `shows/plans/` is reachable by a tap and every tap resolves. It lives in `lib/runtime/` because the browser loads it as a plain ES module from the mirrored `lib/` tree, and Node imports the same file. Rejected: keeping the helpers in `payloadV2.js`, which tied the seat identity to one payload version and left enumeration and tap conversion to each caller.
 
 ## Timing and clock sync
 

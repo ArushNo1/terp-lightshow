@@ -1,7 +1,7 @@
 import { createPlaybackClock } from '../../lib/runtime/playbackClock.js';
 import { createPlayback } from '../../lib/runtime/playback.js';
 import { getTimeline } from '../../lib/runtime/timeline.js';
-import { parseSeatcode } from '../../lib/runtime/payloadV2.js';
+import { parseSeatcode, seatcode } from '../../lib/runtime/seatcode.js';
 import { createTorch } from '../../lib/runtime/torch.js';
 import { createLight } from '../../lib/runtime/light.js';
 import { createScreenFlash } from '../../lib/runtime/screenFlash.js';
@@ -62,7 +62,7 @@ $('load').onclick = async () => {
         !Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0 || row >= section.rows || col >= section.cols)
       throw new Error('Show ID or seat selection is invalid.');
     if (token !== generation) return;
-    selection = { startUtc: show.startUtc, endUtc: show.endUtc, events: getTimeline(show, { section: sectionCode, row, col }) };
+    selection = { startUtc: show.startUtc, endUtc: show.endUtc, events: getTimeline(show, seatcode(sectionCode, row, col)) };
     status($('testNow').checked
       ? `Loaded ${show.showId}: ${selection.events.length / 2} pulses, ${Date.parse(selection.endUtc) - Date.parse(selection.startUtc)} ms duration. Start test begins in 1 second; sample dates are ignored.`
       : `Loaded ${show.showId}; starts ${show.startUtc}.`);
