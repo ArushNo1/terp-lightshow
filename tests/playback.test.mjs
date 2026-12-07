@@ -110,3 +110,57 @@ test('guard holds pending ON reservations and starts cooldown at completion', ()
   assert.equal(guard.reserve(3333), false);
   assert.equal(guard.reserve(3334), true);
 });
+
+const v1Show = { version: 1, showId: 'v2-port', startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
+  sections: { A: { rows: 1, cols: 2, cells: { '0,1': [0, 100, 500, 600] } } } };
+const v2Show = { version: 2, showId: 'v2-port', startUtc: v1Show.startUtc, endUtc: v1Show.endUtc,
+  sections: { A: { rows: 1, cols: 2 } },
+  seats: { 'A-0-1': [{ time: 0, action: 'on' }, { time: 100, action: 'off' }, { time: 500, action: 'on' }, { time: 600, action: 'off' }] } };
+function playPayload(payload, seat, initial = 0) {
+  const s = setup(initial, undefined, { payload, seat });
+  s.player.start(); s.advance(4100); return s.events;
+}
+
+test('v1 and v2 payloads of the same show produce identical schedules', () => {
+  const expected = [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]];
+  assert.deepEqual(playPayload(v1Show, 'A-0-1'), expected);
+  assert.deepEqual(playPayload(v2Show, 'A-0-1'), expected);
+  assert.deepEqual(playPayload(v2Show, { section: 'A', row: 0, col: 1 }), expected);
+  assert.deepEqual(playPayload(v1Show, 'A-0-1', 1050), playPayload(v2Show, 'A-0-1', 1050));
+});
+
+test('a seat missing from the payload stays OFF in both versions', () => {
+  assert.deepEqual(playPayload(v1Show, 'A-0-0'), [[0,false]]);
+  assert.deepEqual(playPayload(v2Show, 'A-0-0'), [[0,false]]);
+});
+
+test('explicit events play like the equivalent v1 timeline', () => {
+  const s = setup(0, undefined, { events: v2Show.seats['A-0-1'] });
+  s.player.start(); s.advance(4000);
+  assert.deepEqual(s.events, [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]]);
+});
+
+test('v2 flash clamp still spaces ON commands by 334 ms', () => {
+  const events = Array.from({ length: 60 }, (_, i) => ({ time: i * 50, action: i % 2 ? 'off' : 'on' }));
+  const s = setup(0, undefined, { events });
+  s.player.start(); s.advance(4100);
+  const ons = s.events.filter(([, on]) => on).map(([at]) => at);
+  assert.ok(ons.length > 0);
+  for (let i = 1; i < ons.length; i++) assert.ok(ons[i] - ons[i - 1] >= 334);
+  for (const at of ons) assert.ok(ons.filter(t => t >= at && t < at + 1000).length <= 3);
+  assert.equal(s.events.at(-1)[1], false);
+});
+
+test('malformed v2 timelines and unknown payload versions are rejected', () => {
+  const base = { startUtc: new Date(0).toISOString(), endUtc: new Date(2000).toISOString(), setTorch: () => {} };
+  const bad = [
+    [{ time: 0, action: 'off' }, { time: 10, action: 'on' }],
+    [{ time: 0, action: 'on' }, { time: 10, action: 'on' }],
+    [{ time: 0, action: 'on' }],
+    [{ time: 10, action: 'on' }, { time: 10, action: 'off' }],
+    [{ time: 0, action: 'on' }, { time: 2000, action: 'off' }],
+    [{ time: 0.5, action: 'on' }, { time: 10, action: 'off' }],
+  ];
+  for (const events of bad) assert.throws(() => createPlayback({ ...base, events }), /Timeline/);
+  assert.throws(() => createPlayback({ payload: { ...v2Show, version: 3 }, seat: 'A-0-1', setTorch: () => {} }), /version/);
+});

@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSafetySession } from '../src/lib/safety.js';
+import { createSafetySession, createFlashGuard, checkEvents } from '../src/lib/safety.js';
+
+test('checkEvents accepts explicit alternating events and rejects malformed ones', () => {
+  const ok = [{ time: 0, action: 'on' }, { time: 100, action: 'off' }];
+  assert.deepEqual(checkEvents(ok, 1000), ok);
+  assert.deepEqual(checkEvents([], 1000), []);
+  assert.throws(() => checkEvents([{ time: 0, action: 'off' }, { time: 100, action: 'on' }], 1000));
+  assert.throws(() => checkEvents([{ time: 0, action: 'on' }], 1000));
+  assert.throws(() => checkEvents([{ time: 0, action: 'on' }, { time: 1000, action: 'off' }], 1000));
+  assert.throws(() => checkEvents([{ time: -1, action: 'on' }, { time: 10, action: 'off' }], 1000));
+  assert.throws(() => checkEvents('0,100', 1000));
+});
+
+test('flash guard refuses an ON within 334 ms of the last one', () => {
+  const guard = createFlashGuard();
+  assert.equal(guard.reserve(0), true); guard.complete(0);
+  assert.equal(guard.reserve(333), false);
+  assert.equal(guard.reserve(334), true);
+});
 class Element extends EventTarget {
   children = []; style = {};
   append(...children) { this.children.push(...children); for (const child of children) child.parent = this; }

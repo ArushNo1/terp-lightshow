@@ -63,5 +63,20 @@ export function createFlashGuard() {
     complete(now) { pending = false; lastOn = Math.max(lastOn, now); }
   };
 }
+/**
+ * Validate one seat's explicit `{ time, action }` events for playback. Times are
+ * nonnegative integers, strictly increasing and before `durationMs`; actions alternate
+ * starting with `on` and the last is `off`. Returns a frozen copy. Flash rate is not
+ * rejected here: the flash guard clamps ON commands at runtime.
+ */
+export function checkEvents(events, durationMs) {
+  if (!Array.isArray(events)) throw new Error('Timeline must be an array of events.');
+  const copy = events.map(event => Object.freeze({ time: event?.time, action: event?.action }));
+  if (copy.length % 2 || copy.some(({ time, action }, i) => !Number.isInteger(time) || time < 0 ||
+      time >= durationMs || (i > 0 && time <= copy[i - 1].time) || action !== (i % 2 ? 'off' : 'on')))
+    throw new Error('Timeline must increase, alternate ON/OFF from ON, end OFF, and fit the show duration.');
+  return Object.freeze(copy);
+}
+
 export const safetySession = createSafetySession();
 export const flashGuard = createFlashGuard();
