@@ -4,9 +4,9 @@ This React mockup follows `event-coordinator-workflow.pdf` and its linked [coord
 
 ## Scope
 
-Four screens cover event setup, show editing and preview, UTC scheduling and publication, and the event dashboard. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
+Three pages cover the event overview, show editor, and event setup. The overview contains a short show list and seat check-ins; there is no separate schedule page or recent activity feed. Start/end times and publication remain within the show editor. A single header button opens a full-page event QR code, without repeated QR panels or copy/download controls. A participant preview explains seat selection, photosensitivity consent, caching the next two shows, staying awake, offline playback, and local Stop. It does not control a phone.
 
-All event data is local to the browser. Seeded participation and activity are demo data. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
+All event data is local to the browser. Seeded participation is demo data. Publication is an atomic local state transition, not actual compilation, file delivery, or deployment. QR codes open the participant preview; other devices do not share browser-local event data. No API, database, authentication, physical flashlight output, or coordinator emergency Stop is added.
 
 ## Workflow rules
 
@@ -23,7 +23,7 @@ All event data is local to the browser. Seeded participation and activity are de
 
 `node --test test/coordinator-model.test.mjs` exercises cutoff boundaries, original-draft locking, immutable publications, overlap rejection, failure atomicity, activation, timing checks, and preset snapshots.
 
-Independent cross-model audit completed with findings fixed: saved-draft snapshots, cross-tab synchronization and immutable publication, event-bound reviews, snake segment timing, dark preview completion, and mobile keyboard navigation. Human review remains pending.
+The initial independent cross-model audit completed with findings fixed: saved-draft snapshots, cross-tab synchronization and immutable publication, event-bound reviews, snake segment timing, dark preview completion, and mobile keyboard navigation. Human review and the simplification follow-up audit remain pending.
 
 ## Run locally
 

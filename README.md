@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173/`. The React coordinator includes event setup, show editing, the UTC schedule, and a dashboard. Sample data and changes stay in this browser. Backend publication, phone output, and live participation are not connected. Use **Reset demo** to restore the sample event with fresh future show times.
+Open `http://127.0.0.1:5173/`. The React coordinator includes an event overview, show editing with UTC times, and event setup. A single header button opens the full-page event QR code. Sample data and changes stay in this browser. Backend publication, phone output, and live participation are not connected. Use **Reset demo** to restore the sample event with fresh future show times.
 
 `npm run build:coordinator` produces `build/coordinator/`. `sh scripts/build-site.sh` assembles the complete static site, including `/coordinator/`, and works under PR preview subdirectories. `npm run preview:coordinator` serves the production coordinator build locally. See [mockup scope and workflow rules](docs/coordinator-mockup.md).
 

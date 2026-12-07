@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   SlidersHorizontal,
-  CalendarDays,
+  QrCode,
   Settings2,
   HelpCircle,
   RotateCcw,
@@ -16,7 +16,7 @@ import {
 import Dashboard from "./Dashboard.jsx";
 import ShowEditor from "./ShowEditor.jsx";
 import EventSetup from "./EventSetup.jsx";
-import Schedule from "./Schedule.jsx";
+import QrPage from "./QrPage.jsx";
 import ParticipantPreview from "./ParticipantPreview.jsx";
 import { Badge, Button, Modal, Notice } from "./components.jsx";
 import {
@@ -35,15 +35,15 @@ import {
 } from "./model.js";
 
 const pages = [
-  { id: "dashboard", label: "Event dashboard", icon: LayoutDashboard },
+  { id: "dashboard", label: "Event", icon: LayoutDashboard },
   { id: "editor", label: "Show editor", icon: SlidersHorizontal },
-  { id: "schedule", label: "Schedule", icon: CalendarDays },
   { id: "setup", label: "Event setup", icon: Settings2 },
 ];
 
 export default function App() {
   const [state, setState] = useState(loadState);
   const [page, setPage] = useState(() =>
+    location.hash === "#qr" ||
     pages.some((p) => p.id === location.hash.slice(1))
       ? location.hash.slice(1)
       : "dashboard",
@@ -62,6 +62,7 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const stateRef = useRef(state);
   const publishTimer = useRef();
+  const qrReturnPage = useRef("dashboard");
   stateRef.current = state;
   const participantOnly = new URLSearchParams(location.search).has(
     "participant",
@@ -125,13 +126,17 @@ export default function App() {
   useEffect(() => {
     const change = () => {
       const hash = location.hash.slice(1);
-      if (pages.some((p) => p.id === hash)) setPage(hash);
+      if (hash === "schedule") {
+        setPage("dashboard");
+        location.hash = "dashboard";
+      } else if (hash === "qr" || pages.some((p) => p.id === hash))
+        setPage(hash);
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
   useEffect(() => {
-    document.title = `${participantOnly ? "Participant preview" : pages.find((p) => p.id === page)?.label} · Terp Light Show`;
+    document.title = `${participantOnly ? "Participant preview" : page === "qr" ? "Event QR code" : pages.find((p) => p.id === page)?.label} · Terp Light Show`;
   }, [page, participantOnly]);
 
   function navigate(id) {
@@ -209,7 +214,7 @@ export default function App() {
         notify(
           "This show was already published. Its original settings are unchanged.",
         );
-        navigate("schedule");
+        navigate("dashboard");
         return;
       }
       setState((s) => ({
@@ -228,7 +233,7 @@ export default function App() {
       setModal(null);
       setReview(null);
       notify("Show published in the demo. Settings are now locked.");
-      navigate("schedule");
+      navigate("dashboard");
     }, 900);
   }
   function duplicate(show) {
@@ -347,6 +352,14 @@ export default function App() {
       </main>
     );
 
+  if (page === "qr")
+    return (
+      <QrPage
+        event={state.event}
+        onBack={() => navigate(qrReturnPage.current)}
+      />
+    );
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -422,7 +435,15 @@ export default function App() {
               <FlaskConical size={14} />
               FRONT-END DEMO
             </span>
-            <span className="avatar">EC</span>
+            <Button
+              icon={QrCode}
+              onClick={() => {
+                qrReturnPage.current = page;
+                navigate("qr");
+              }}
+            >
+              Show QR code
+            </Button>
           </div>
         </header>
         <div className="demo-strip">
@@ -451,8 +472,6 @@ export default function App() {
               navigate={navigate}
               openShow={openShow}
               newShow={newShow}
-              participant={() => setModal("participant")}
-              notify={notify}
               simulateCheckIn={() => {
                 const empty = Array.from({ length: 42 }, (_, i) => i).find(
                   (i) => !state.coverage.includes(i),
@@ -473,21 +492,11 @@ export default function App() {
               savePreset={savePreset}
             />
           )}{" "}
-          {page === "schedule" && (
-            <Schedule
-              state={state}
-              now={now}
-              newShow={newShow}
-              openShow={openShow}
-            />
-          )}{" "}
           {page === "setup" && (
             <EventSetup
               state={state}
               createEvent={createEvent}
               activate={activate}
-              participant={() => setModal("participant")}
-              notify={notify}
             />
           )}
         </main>
@@ -562,7 +571,7 @@ export default function App() {
               },
               {
                 title: "Monitor participation",
-                text: "Read the schedule, recent activity, and distinct-seat coverage. Coverage does not prove phones are currently online or ready.",
+                text: "Check how many seats have joined. Seat check-ins do not confirm phones are currently connected.",
               },
               {
                 title: "Participant playback",

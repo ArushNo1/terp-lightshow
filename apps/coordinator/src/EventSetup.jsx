@@ -1,22 +1,8 @@
 import { useState } from "react";
 import { Check, MapPin, Plus, QrCode } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Field,
-  Notice,
-  QrPanel,
-  SeatGrid,
-  SectionHead,
-} from "./components.jsx";
+import { Badge, Button, Field, Notice, SectionHead } from "./components.jsx";
 
-export default function EventSetup({
-  state,
-  createEvent,
-  activate,
-  participant,
-  notify,
-}) {
+export default function EventSetup({ state, createEvent, activate }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [leadTime, setLeadTime] = useState(15);
@@ -36,7 +22,6 @@ export default function EventSetup({
     <>
       <div className="page-heading">
         <div>
-          <div className="eyebrow">BEFORE THE ROOM JOINS</div>
           <h1>Event setup</h1>
           <p>A venue, an event name, and one QR for everyone.</p>
         </div>
@@ -46,7 +31,7 @@ export default function EventSetup({
           </Button>
         )}
       </div>
-      <div className="setup-layout">
+      <div className="setup-simple">
         <section className="panel form-panel">
           <SectionHead title={creating ? "Create an event" : "Event details"}>
             <Badge kind={creating ? "draft" : state.event.state}>
@@ -171,56 +156,7 @@ export default function EventSetup({
             </>
           )}
         </section>
-        <section className="panel">
-          <SectionHead
-            title={creating ? "Venue layout" : "Event QR code"}
-            subtitle={
-              creating
-                ? "Proposed classroom seating arrangement."
-                : "Display this at the entrance or on a projector."
-            }
-          />
-          {creating ? (
-            <SeatGrid occupied={[]} />
-          ) : (
-            <QrPanel
-              expanded
-              event={state.event}
-              onPreview={participant}
-              notify={notify}
-            />
-          )}
-        </section>
       </div>
-      <section className="workflow-guide">
-        <h2>The event workflow</h2>
-        <div>
-          {[
-            {
-              name: "Create & activate",
-              text: "Name the event and open the room for joins.",
-            },
-            {
-              name: "Build & preview",
-              text: "Pick a pattern, one output, and safe timing.",
-            },
-            {
-              name: "Schedule & publish",
-              text: "Set UTC bounds and publish before the cutoff.",
-            },
-            {
-              name: "Monitor the room",
-              text: "Follow the schedule, activity, and seat coverage.",
-            },
-          ].map((step, i) => (
-            <div key={step.name}>
-              <span>{String(i + 1).padStart(2, "0")}</span>
-              <h3>{step.name}</h3>
-              <p>{step.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
     </>
   );
 }

@@ -150,3 +150,9 @@ Update (2026-12-06):
 - Type: audit | integration
 - What: Completed coordinator verification and fixed stale cross-tab publication reviews. Repeated publication now returns the canonical immutable show; reviews are bound to their event, and replacing an event cancels pending local publication. Separated the React application from its entry point for reliable development refresh.
 - Evidence / how measured: Final npm test passed 128 tests (baseline 116); npm run lint checked 68 files; npm run validate and npm run validate:fixtures passed all four fixtures; sh scripts/build-site.sh produced 61 static files; git diff --check passed. Browser verification covered creation/activation, presets, unsafe timing rejection, preview controls, failed publication/retry, immutable shows, participant consent/check-in/local Stop, persisted drafts, cross-tab preservation, and 1440px/390px layouts. Independent cross-model audit completed with all findings resolved. Human review pending in PR #98.
+
+Update (2026-12-06):
+- Type: decision | integration
+- What: Simplified the coordinator at Rishi's request. Removed the separate schedule page, recent activity feed, repeated QR panels, and summary tiles. The event overview now contains a short list of shows and seat check-ins. One header button opens a full-page QR code and Back returns to the previous page.
+- Why / alternatives weighed: Keep the tasks visible without asking coordinators to interpret redundant sections. Show start/end times and publish rules remain with each show. Backend behavior is unchanged.
+- Evidence / how measured: npm run build:coordinator and git diff --check passed for this simplification checkpoint. Browser checks and independent follow-up audit pending.

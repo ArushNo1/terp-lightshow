@@ -2644,3 +2644,135 @@ fieldset {
     animation: none !important;
   }
 }
+
+/* The coordinator overview keeps just shows and seat check-ins. */
+.event-overview {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.simple-show-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.simple-show-list li + li {
+  border-top: 1px solid var(--line);
+}
+.simple-show-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  border: 0;
+  padding: 21px 23px;
+  text-align: left;
+}
+.simple-show-list button:hover {
+  background: #fafafa;
+}
+.simple-show-list button > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.simple-show-list strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.simple-show-list small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+  font-size: 0.78rem;
+}
+.show-open-label {
+  color: #b61229;
+  font-size: 0.8rem;
+}
+.coverage-count {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.setup-simple {
+  max-width: 720px;
+}
+.qr-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+}
+.qr-page > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.qr-page > header > span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--red);
+}
+.qr-page-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  padding: 30px 0;
+}
+.qr-page-content h1 {
+  font-size: clamp(1.5rem, 3vw, 2.3rem);
+  max-width: 900px;
+  overflow-wrap: anywhere;
+}
+.qr-page-content > p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.qr-page-content img {
+  display: block;
+  width: min(70vw, 60vh, 560px);
+  height: auto;
+  image-rendering: pixelated;
+}
+.qr-page-content > small {
+  color: var(--muted);
+  max-width: 450px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+@media (max-width: 1000px) {
+  .event-overview {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .qr-page {
+    padding: 18px;
+  }
+  .qr-page > header > span {
+    font-size: 0.65rem;
+  }
+  .topbar-right .button {
+    font-size: 0.7rem;
+    padding: 8px 10px;
+  }
+  .demo-label {
+    display: none;
+  }
+  .simple-show-list button {
+    padding: 18px;
+    gap: 10px;
+  }
+  .simple-show-list .badge {
+    font-size: 0.64rem;
+  }
+}
