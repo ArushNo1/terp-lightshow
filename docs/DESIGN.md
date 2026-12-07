@@ -160,6 +160,8 @@ Playback schedules each on/off toggle against the phone's local clock, offset fr
 
 The browser engine in `lib/runtime/playback.js` anchors corrected UTC to a monotonic clock at start, rechecks every 10 ms, skips elapsed toggles, and serializes device commands.
 
+**Fake-phone harness (#140):** `scripts/fake-phones.mjs` runs a payload across N headless phones on one virtual clock, each through the real seatcode, clock-check, playback and light modules with its own skew, drift and `Date`-header latency. `test/fake-phones.test.mjs` asserts every located phone fires every event, ON spacing holds, and cross-phone spread stays under 1260 ms with the offset on (the 1 s header resolution bounds it). Unlocated phones stay dark; the harness's `locate` option is where #83's fallback plugs in.
+
 ## The light: torch and fallback
 
 - **Browser torch:** the website controls the LED where the camera/browser exposes torch support (#22). Rishi’s prototype is a browser test page tested on iPhone; its shared-payload integration lives in `apps/phone/` (#24). No native app installation is required.

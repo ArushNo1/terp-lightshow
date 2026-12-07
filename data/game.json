@@ -14,37 +14,91 @@
   },
   "shows": [
     {
-      "version": 1,
+      "version": 2,
       "showId": "classroom-welcome",
       "startUtc": "2026-12-09T23:30:00Z",
       "endUtc": "2026-12-09T23:30:10Z",
       "sections": {
         "toll-physics": {
           "rows": 7,
-          "cols": 6,
-          "cells": {
-            "0,0": [1000, 1200],
-            "1,0": [1500, 1700],
-            "2,0": [2000, 2200]
-          }
+          "cols": 6
         }
+      },
+      "seats": {
+        "toll-physics-0-0": [
+          {
+            "time": 1000,
+            "action": "on"
+          },
+          {
+            "time": 1200,
+            "action": "off"
+          }
+        ],
+        "toll-physics-1-0": [
+          {
+            "time": 1500,
+            "action": "on"
+          },
+          {
+            "time": 1700,
+            "action": "off"
+          }
+        ],
+        "toll-physics-2-0": [
+          {
+            "time": 2000,
+            "action": "on"
+          },
+          {
+            "time": 2200,
+            "action": "off"
+          }
+        ]
       }
     },
     {
-      "version": 1,
+      "version": 2,
       "showId": "classroom-finale",
       "startUtc": "2026-12-09T23:35:00Z",
       "endUtc": "2026-12-09T23:35:10Z",
       "sections": {
         "toll-physics": {
           "rows": 7,
-          "cols": 6,
-          "cells": {
-            "2,0": [1000, 1200],
-            "1,0": [1500, 1700],
-            "0,0": [2000, 2200]
-          }
+          "cols": 6
         }
+      },
+      "seats": {
+        "toll-physics-2-0": [
+          {
+            "time": 1000,
+            "action": "on"
+          },
+          {
+            "time": 1200,
+            "action": "off"
+          }
+        ],
+        "toll-physics-1-0": [
+          {
+            "time": 1500,
+            "action": "on"
+          },
+          {
+            "time": 1700,
+            "action": "off"
+          }
+        ],
+        "toll-physics-0-0": [
+          {
+            "time": 2000,
+            "action": "on"
+          },
+          {
+            "time": 2200,
+            "action": "off"
+          }
+        ]
       }
     }
   ]
