@@ -133,6 +133,8 @@ test('deleting is not tied to the cutoff, editing is', () => {
   const pastCutoff = draft({ start: '2026-12-09T23:00:14' });
   assert.equal(frozen(pastCutoff, session, now), true);
   assert.equal(pastCutoff.state, 'draft'); // the UI offers Delete for any draft
+});
+
 test('strobe and morse have editor fields, and the morse message is a text field', () => {
   assert.deepEqual(stepFields.strobe.map((f) => f.key), ['periodMs', 'onMs', 'durationMs']);
   assert.equal(stepFields.strobe[0].min, 334);
