@@ -1730,31 +1730,52 @@ fieldset {
   flex-direction: column;
   min-height: calc(100dvh - 240px);
 }
-.current-show-checkins .page-heading strong {
-  font-weight: 500;
-  color: var(--ink);
-}
-.current-show-checkins .coverage-panel {
-  max-width: 780px;
-}
-.current-coverage-count {
-  padding: 18px 23px 0;
-}
-.current-coverage-count > strong {
-  font-size: 1.4rem;
-  font-weight: 500;
-}
-.current-coverage-count span {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-.current-show-checkins .seat-map {
-  max-width: 500px;
-}
-.current-show-checkins > .notice {
+.show-list {
+  max-width: 900px;
   margin-top: 18px;
-  max-width: 780px;
+}
+.show-list h2 {
+  font-size: 1rem;
+  padding: 18px 22px 6px;
+}
+.show-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 22px 8px;
+}
+.show-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.show-list li:first-child {
+  border-top: 0;
+}
+.show-list li small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+.step-editor {
+  margin: 0;
+  min-inline-size: 0;
+}
+.step-editor > .form-columns,
+.step-editor > .field-help {
+  padding: 0 22px;
+}
+.step-editor > .field-help {
+  display: block;
+  padding-bottom: 18px;
+}
+@media (max-width: 640px) {
+  .show-list li {
+    grid-template-columns: 1fr;
+  }
 }
 .show-presets {
   margin-top: auto;

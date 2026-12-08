@@ -21,7 +21,6 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 apps/coordinator/     React + Vite coordinator UI (`npm run dev`)
 apps/mockup/          React + Vite fan UI preview (`npm run dev:mockup`)
 apps/phone/           phone app: load a payload, pick a seat, flash torch or screen
-apps/plan-editor/     form that downloads a show plan for `npm run publish:show`
 apps/sim/             laptop simulator: payload as a seat grid
 apps/index.html       site landing page
 lib/runtime/          phone-side modules: playback, torch, screen, clock, seat
@@ -32,7 +31,7 @@ shows/venue.json      venue sections and grid sizes
 shows/plans/          authored show plans (compiler input)
 shows/payloads/       compiled payloads phones download (compiler output)
 shows/presets.json    default coordinator presets (`python -m backend.seed`)
-data/game.json        shared mock game for the phone and coordinator
+data/game.json        mock game the fan mockup loads
 fixtures/             test payloads
 schema/               payload and venue JSON schemas
 backend/              FastAPI coordinator API on MongoDB (venues, presets, sessions, shows, publish)
@@ -69,10 +68,10 @@ export MONGODB_URI='<connection string>' COORDINATOR_TOKEN='<any secret>' COMPIL
 # Whole static site at http://localhost:8000/
 npm run build:site
 python3 -m http.server -d _site 8000
-#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/plan-editor/  /apps/coordinator/  /app/mockup/
+#   /apps/phone/  /apps/sim/?payload=../../fixtures/ripple-small.json  /apps/coordinator/  /app/mockup/
 
-# Publish a show: download a plan from /apps/plan-editor/, save it as
-# shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
+# Check a show into the repo: in the coordinator's show editor choose Download plan,
+# save it as shows/plans/<id>.plan.json, then compile it to shows/payloads/<id>.json
 npm run publish:show -- <id>
 
 # QR code and printable one-page sheet: writes qr.svg, qr.png and qr-sheet.html
@@ -90,7 +89,7 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 
 Vercel deploys the repo as one project with three services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. `compiler` (Express, `compiler/server.mjs`) has no public route; its build (`compiler/build.sh`) copies `lib/` and `schema/` into the service root, and `api` reaches it through a service binding that injects `COMPILER_URL`. Run them locally with `vercel dev`. Env vars for `api` (set in the Vercel project, never committed): `MONGODB_URI` (MongoDB connection string; the Vercel MongoDB Atlas integration sets it), `MONGODB_DB` (optional, default `terp_lightshow`) and `COORDINATOR_TOKEN` (shared secret the coordinator sends as `Authorization: Bearer`). Run `python -m backend.seed` once against a new database. Contract: [Coordinator API](docs/DESIGN.md#coordinator-api).
 
-The index’s Phone link opens `/app/mockup/`. Both apps load `data/game.json` from the site’s `/data/game.json` URL in local development and in the static build. Edit the file in the repository to change the shared mock game. The phone uses it for section and seat selection. The coordinator uses it in a fresh browser and when you choose **Reset demo**. Coordinator edits stay in browser storage. The previous `/apps/mockup/` URL also serves the mockup.
+The coordinator (`npm run dev`, which proxies `/api` to the local API on port 8001; set `API_ORIGIN` to use another) asks once for the coordinator token, then creates and activates events, edits and publishes shows through the API. Its event QR code links fans to `/app/mockup/?session=<id>`. The index’s Phone link opens `/app/mockup/`, which still loads the mock game from `data/game.json`. The previous `/apps/mockup/` URL also serves the mockup.
 
 ## How we work
 

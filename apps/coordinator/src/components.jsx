@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { X, Check, Info, LockKeyhole } from "lucide-react";
-import { COLS, ROWS } from "./model.js";
+import { X, Info, LockKeyhole } from "lucide-react";
 
 export function Button({
   children,
@@ -101,16 +100,8 @@ export function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
-export function SeatGrid({
-  rows = ROWS,
-  cols = COLS,
-  occupied = [],
-  lit,
-  onSeat,
-  selected,
-  color = "#E21833",
-  compact = false,
-}) {
+// One section's seats as a preview grid. `lit(row, col)` says whether a seat is ON.
+export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false }) {
   return (
     <div className={`seat-map ${compact ? "compact" : ""}`}>
       <div className="room-front">
@@ -121,7 +112,7 @@ export function SeatGrid({
       <div
         className="seat-grid"
         role="group"
-        aria-label={`Classroom seat map, ${rows} rows and ${cols} columns`}
+        aria-label={`${label}, ${rows} rows and ${cols} columns`}
         style={{ "--seat-columns": cols }}
       >
         <span />
@@ -134,38 +125,14 @@ export function SeatGrid({
           <div className="seat-row" key={r}>
             <span className="grid-label">{String.fromCharCode(65 + r)}</span>
             {Array.from({ length: cols }, (_, c) => {
-              const index = r * cols + c;
-              const active = lit ? lit(index) : occupied.includes(index);
-              const label = `${String.fromCharCode(65 + r)}${c + 1}`;
-              const content = (
-                <>
-                  {active && !lit ? (
-                    <Check size={compact ? 13 : 17} aria-hidden="true" />
-                  ) : (
-                    <span className="seat-center" />
-                  )}
-                </>
-              );
-              const props = {
-                className: `seat ${active ? "occupied" : ""} ${selected === index ? "selected" : ""}`,
-                style:
-                  active && lit
-                    ? { backgroundColor: color, borderColor: color }
-                    : undefined,
-                "aria-label": `Seat ${label}${active ? (lit ? ", lit" : ", checked in") : ", empty"}`,
-              };
-              return onSeat ? (
-                <button
-                  {...props}
-                  key={index}
-                  aria-pressed={selected === index}
-                  onClick={() => onSeat(index)}
+              const on = Boolean(lit?.(r, c));
+              return (
+                <div
+                  key={c}
+                  className={`seat ${on ? "occupied" : ""}`}
+                  aria-label={`Seat ${String.fromCharCode(65 + r)}${c + 1}, ${on ? "lit" : "dark"}`}
                 >
-                  {content}
-                </button>
-              ) : (
-                <div {...props} key={index}>
-                  {content}
+                  <span className="seat-center" />
                 </div>
               );
             })}
@@ -175,11 +142,11 @@ export function SeatGrid({
       <div className="grid-legend">
         <span>
           <i className="legend-box filled" />
-          {lit ? "Output on" : "Checked in"}
+          Light on
         </span>
         <span>
           <i className="legend-box" />
-          {lit ? "Output off" : "No check-in"}
+          Light off
         </span>
       </div>
     </div>

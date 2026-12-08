@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pages } from "../pages.js";
 
-export function useHashRoute({ participantOnly }) {
+export function useHashRoute() {
   const [page, setPage] = useState(() =>
     location.hash === "#qr" ||
     pages.some((p) => p.id === location.hash.slice(1))
@@ -27,8 +27,8 @@ export function useHashRoute({ participantOnly }) {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   useEffect(() => {
-    document.title = `${participantOnly ? "Participant preview" : page === "qr" ? "Event QR code" : pages.find((p) => p.id === page)?.label} · Terp Light Show`;
-  }, [page, participantOnly]);
+    document.title = `${page === "qr" ? "Event QR code" : pages.find((p) => p.id === page)?.label} · Terp Light Show`;
+  }, [page]);
   useEffect(() => {
     if (page === "qr") qrWasOpen.current = true;
     else if (qrWasOpen.current) {

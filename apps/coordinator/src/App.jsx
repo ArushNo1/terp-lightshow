@@ -1,116 +1,128 @@
+import { useEffect, useState } from "react";
 import Dashboard from "./Dashboard.jsx";
 import ShowEditor from "./ShowEditor.jsx";
 import EventSetup from "./EventSetup.jsx";
 import QrPage from "./QrPage.jsx";
-import ParticipantPreview from "./ParticipantPreview.jsx";
 import AppShell from "./AppShell.jsx";
 import Toast from "./Toast.jsx";
-import { Notice } from "./components.jsx";
+import TokenGate from "./TokenGate.jsx";
+import { Button, Notice } from "./components.jsx";
 import { useNow } from "./hooks/useNow.js";
 import { useToast } from "./hooks/useToast.js";
 import { useHashRoute } from "./hooks/useHashRoute.js";
-import { useCoordinatorState } from "./hooks/useCoordinatorState.js";
-import ParticipantModal from "./modals/ParticipantModal.jsx";
+import { useCoordinator } from "./hooks/useCoordinator.js";
 import DeleteShowModal from "./modals/DeleteShowModal.jsx";
-import ResetDemoModal from "./modals/ResetDemoModal.jsx";
-import WorkflowGuideModal from "./modals/WorkflowGuideModal.jsx";
 import PublishReviewModal from "./modals/PublishReviewModal.jsx";
-import { createInitialState } from "./model.js";
+import { defaultStep, toDraft, utcInput } from "./model.js";
 
-export default function App({ game }) {
-  const participantOnly = new URLSearchParams(location.search).has(
-    "participant",
-  );
+export default function App() {
   const { toast, notify, dismissToast } = useToast();
-  const route = useHashRoute({ participantOnly });
+  const route = useHashRoute();
   const { page, contentPage, navigate } = route;
-  const coordinator = useCoordinatorState({
-    game,
-    notify,
-    navigate,
-    setPage: route.setPage,
-  });
-  const { state, modal, setModal, closeModal } = coordinator;
+  const c = useCoordinator({ notify });
   const now = useNow();
-  const eventMatchesLink =
-    new URLSearchParams(location.search).get("participant") === state.event.id;
+  const [editing, setEditingState] = useState(null);
+  const [editKey, setEditKey] = useState(0);
+  // A new key remounts the editor with a fresh draft; edits inside it never change the key.
+  const setEditing = (draft) => {
+    setEditingState(draft);
+    setEditKey((key) => key + 1);
+  };
+  const [reviewing, setReviewing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-  if (participantOnly)
+  useEffect(() => {
+    if (contentPage === "editor" && !editing && c.session)
+      setEditing(toDraft(null, Date.now(), [defaultStep("rowByRow", 0, c.session.sections)]));
+  }, [contentPage, editing, c.session]);
+
+  if (!c.token) return <TokenGate error={c.authError} onSubmit={c.setToken} />;
+  if (c.loading && !c.sessions.length)
     return (
       <main className="participant-page">
-        {!eventMatchesLink && (
-          <Notice>
-            This event is not stored in this browser. You are viewing a sample
-            participant flow; the coordinator's browser data is not shared.
-          </Notice>
-        )}
-        <ParticipantPreview
-          key={state.event.id}
-          state={
-            eventMatchesLink
-              ? state
-              : {
-                  ...createInitialState(),
-                  event: {
-                    ...state.event,
-                    state: "draft",
-                    name: "Event participant preview",
-                  },
-                }
-          }
-          now={now}
-          checkIn={eventMatchesLink ? coordinator.checkIn : () => {}}
-          standalone
-        />
-        <a className="text-button" href={location.pathname}>
-          Open coordinator demo
-        </a>
+        <p role="status">Loading…</p>
       </main>
     );
+  if (c.loadError)
+    return (
+      <main className="participant-page">
+        <Notice error>{c.loadError}</Notice>
+        <Button onClick={c.refresh}>Try again</Button>
+      </main>
+    );
+
+  const session = c.session;
+  function newShow(preset) {
+    const steps = preset ? structuredClone(preset.steps) : [defaultStep("rowByRow", 0, session?.sections)];
+    setEditing({ ...toDraft(null, Date.now(), steps), name: preset?.name ?? "" });
+    navigate("editor");
+  }
+  function openShow(show) {
+    setEditing(toDraft(show));
+    navigate("editor");
+  }
+  function duplicate(draft) {
+    const start = Date.now() + 10 * 60000;
+    const length = Math.max(1000, Date.parse(`${draft.end}Z`) - Date.parse(`${draft.start}Z`));
+    setEditing({
+      ...toDraft(null, Date.now(), structuredClone(draft.steps)),
+      name: `${draft.name} (copy)`.slice(0, 80),
+      start: utcInput(start),
+      end: utcInput(start + length),
+    });
+  }
+  async function confirm(action, done) {
+    setBusy(true);
+    try {
+      await action();
+      done?.();
+    } catch {
+      /* Reported by the hook. */
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const overlays = (
     <>
       <Toast message={toast} onDismiss={dismissToast} />
-      {modal === "participant" && (
-        <ParticipantModal
-          state={state}
-          now={now}
-          checkIn={coordinator.checkIn}
-          onClose={closeModal}
-        />
-      )}
-      {modal === "deleteShow" && coordinator.deleting && (
-        <DeleteShowModal
-          shows={state.shows}
-          deleting={coordinator.deleting}
-          setDeleting={coordinator.setDeleting}
-          onClose={closeModal}
-          onConfirm={coordinator.confirmDeleteShow}
-        />
-      )}
-      {modal === "reset" && (
-        <ResetDemoModal
-          onClose={closeModal}
-          onConfirm={coordinator.resetDemo}
-        />
-      )}
-      {modal === "guide" && (
-        <WorkflowGuideModal
-          onClose={closeModal}
-          onPreviewParticipant={() => setModal("participant")}
-        />
-      )}
-      {modal === "publish" && coordinator.review && (
+      {reviewing && session && (
         <PublishReviewModal
-          state={state}
-          review={coordinator.review}
+          session={session}
+          show={reviewing}
           now={now}
-          failure={coordinator.failure}
-          setFailure={coordinator.setFailure}
-          publishing={coordinator.publishing}
-          publishError={coordinator.publishError}
-          onClose={closeModal}
-          onPublish={coordinator.publish}
+          publishing={busy}
+          onClose={() => !busy && setReviewing(null)}
+          onPublish={() =>
+            confirm(
+              async () => {
+                const published = await c.publish(reviewing.id);
+                setEditing(toDraft(published));
+              },
+              () => {
+                setReviewing(null);
+                notify("Show published. Fans can download it now.");
+                navigate("dashboard");
+              },
+            )
+          }
+        />
+      )}
+      {deleting && (
+        <DeleteShowModal
+          show={deleting}
+          busy={busy}
+          onClose={() => setDeleting(null)}
+          onConfirm={() =>
+            confirm(
+              () => c.deleteShow(deleting.id),
+              () => {
+                setDeleting(null);
+                notify("Show deleted.");
+              },
+            )
+          }
         />
       )}
     </>
@@ -118,47 +130,76 @@ export default function App({ game }) {
 
   return (
     <>
-      {page === "qr" && <QrPage event={state.event} onBack={route.closeQr} />}
+      {page === "qr" && session && <QrPage session={session} onBack={route.closeQr} />}
       <AppShell
         hidden={page === "qr"}
-        eventName={state.event.name}
+        eventName={session?.name ?? "No event yet"}
         contentPage={contentPage}
         navigate={navigate}
         mobileOpen={route.mobileOpen}
         setMobileOpen={route.setMobileOpen}
-        storageError={coordinator.storageError}
-        onShowQr={route.openQr}
-        onOpenGuide={() => setModal("guide")}
-        onOpenReset={() => setModal("reset")}
+        onShowQr={session ? route.openQr : undefined}
+        onSignOut={() => c.setToken(null)}
         overlays={overlays}
       >
         {contentPage === "dashboard" && (
           <Dashboard
-            state={state}
+            session={session}
+            shows={c.shows}
+            presets={c.presets}
             now={now}
             navigate={navigate}
-            openShow={coordinator.openShow}
-            deleteShow={coordinator.requestDeleteShow}
-            newShow={coordinator.newShow}
+            openShow={openShow}
+            newShow={newShow}
+            deleteShow={setDeleting}
           />
-        )}{" "}
-        {contentPage === "editor" && (
-          <ShowEditor
-            key={coordinator.editing.id}
-            initial={coordinator.editing}
-            state={state}
-            now={now}
-            save={coordinator.saveShow}
-            publish={coordinator.requestPublish}
-            duplicate={coordinator.duplicate}
-            savePreset={coordinator.savePreset}
-          />
-        )}{" "}
+        )}
+        {contentPage === "editor" &&
+          (session && editing ? (
+            <ShowEditor
+              key={editKey}
+              initial={editing}
+              session={session}
+              shows={c.shows}
+              presets={c.presets}
+              now={now}
+              save={async (id, body) => {
+                const saved = await c.saveShow(id, body);
+                notify(id ? "Show saved." : "Show created.");
+                return saved;
+              }}
+              publish={setReviewing}
+              duplicate={duplicate}
+              savePreset={async (id, body) => {
+                const saved = await c.savePreset(id, body);
+                notify("Preset saved. Existing shows keep their steps.");
+                return saved;
+              }}
+            />
+          ) : !session ? (
+            <Notice>
+              Create an event in{" "}
+              <button className="inline-link" onClick={() => navigate("setup")}>
+                Event setup
+              </button>{" "}
+              first.
+            </Notice>
+          ) : null)}
         {contentPage === "setup" && (
           <EventSetup
-            state={state}
-            createEvent={coordinator.createEvent}
-            activate={coordinator.activate}
+            session={session}
+            sessions={c.sessions}
+            venues={c.venues}
+            selectSession={c.selectSession}
+            createSession={async (body) => {
+              const created = await c.createSession(body);
+              notify("Event created. Activate it before publishing.");
+              return created;
+            }}
+            activate={async () => {
+              await c.activate();
+              notify("Event activated.");
+            }}
           />
         )}
       </AppShell>

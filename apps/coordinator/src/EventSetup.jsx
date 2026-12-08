@@ -2,30 +2,44 @@ import { useState } from "react";
 import { Check, MapPin, Plus, QrCode } from "lucide-react";
 import { Badge, Button, Field, Notice, SectionHead } from "./components.jsx";
 
-export default function EventSetup({ state, createEvent, activate }) {
-  const { venue, rows, cols, startUtc, endUtc } = state.event;
-  const layout = `${rows} rows × ${cols} columns · ${rows * cols} seats`;
-  const [creating, setCreating] = useState(false);
+export default function EventSetup({ session, sessions, venues, selectSession, createSession, activate }) {
+  const [creating, setCreating] = useState(!session);
   const [name, setName] = useState("");
-  const [leadTime, setLeadTime] = useState(15);
-  const [error, setError] = useState("");
-  function submit(e) {
+  const [leadTimeS, setLeadTimeS] = useState(15);
+  const [section, setSection] = useState("P");
+  const [busy, setBusy] = useState(false);
+  const chosen = venues.find((v) => v.sectionCode === section);
+
+  async function submit(e) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Enter an event or game name.");
-      return;
+    setBusy(true);
+    try {
+      await createSession({ name: name.trim(), sections: [section], leadTimeS });
+      setCreating(false);
+      setName("");
+    } catch {
+      /* Reported by the hook. */
+    } finally {
+      setBusy(false);
     }
-    createEvent(name.trim(), leadTime);
-    setCreating(false);
-    setName("");
-    setError("");
   }
+  async function run(action) {
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      /* Reported by the hook. */
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>Event setup</h1>
-          <p>A venue, an event name, and one QR for everyone.</p>
+          <p>A venue section, an event name, and one QR for everyone.</p>
         </div>
         {!creating && (
           <Button icon={Plus} onClick={() => setCreating(true)}>
@@ -34,19 +48,25 @@ export default function EventSetup({ state, createEvent, activate }) {
         )}
       </div>
       <div className="setup-simple">
+        {sessions.length > 1 && !creating && (
+          <section className="panel form-panel">
+            <Field label="Current event">
+              <select value={session?.id ?? ""} onChange={(e) => run(() => selectSession(e.target.value))}>
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} · {s.state}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </section>
+        )}
         <section className="panel form-panel">
-          <SectionHead title={creating ? "Create an event" : "Event details"}>
-            <Badge kind={creating ? "draft" : state.event.state}>
-              {creating
-                ? "New event"
-                : state.event.state === "active"
-                  ? "Active"
-                  : "Draft"}
-            </Badge>
-          </SectionHead>
-          {error && <Notice error>{error}</Notice>}
           {creating ? (
             <form onSubmit={submit}>
+              <SectionHead title="Create an event">
+                <Badge kind="draft">New event</Badge>
+              </SectionHead>
               <Field label="Event or game name">
                 <input
                   autoFocus
@@ -57,115 +77,85 @@ export default function EventSetup({ state, createEvent, activate }) {
                   required
                 />
               </Field>
-              <Field label="Venue layout">
-                <select defaultValue="classroom">
-                  <option value="classroom">
-                    {venue}
-                  </option>
+              <Field label="Venue section">
+                <select value={section} onChange={(e) => setSection(e.target.value)}>
+                  {venues.map((v) => (
+                    <option key={v.sectionCode} value={v.sectionCode}>
+                      {v.sectionCode} · {v.name}
+                    </option>
+                  ))}
                 </select>
               </Field>
-              <div className="venue-summary">
-                <MapPin size={20} />
-                <div>
-                  <strong>Classroom demo</strong>
-                  <p>{layout} · One section</p>
-                </div>
-              </div>
-              <Field label="Publish cutoff">
-                <select
-                  value={leadTime}
-                  onChange={(e) => setLeadTime(+e.target.value)}
-                >
-                  <option value={15}>
-                    Classroom demo · 15 seconds before start
-                  </option>
-                  <option value={120}>
-                    Standard event · 2 minutes before start
-                  </option>
-                </select>
-              </Field>
-              <Notice>
-                Creating an event replaces this browser's current demo event and
-                its local shows. Nothing is changed on a server.
-              </Notice>
-              <div className="button-row form-actions">
-                <Button variant="primary" type="submit">
-                  Create event
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setCreating(false);
-                    setError("");
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <dl className="detail-list">
-                <div>
-                  <dt>Event name</dt>
-                  <dd>{state.event.name}</dd>
-                </div>
-                <div>
-                  <dt>Venue</dt>
-                  <dd>{state.event.venue}</dd>
-                </div>
-                <div>
-                  <dt>Section code</dt>
-                  <dd className="mono">{state.event.section}</dd>
-                </div>
-                <div>
-                  <dt>Layout</dt>
-                  <dd>{layout}</dd>
-                </div>
-                {startUtc && endUtc && (
+              {chosen && (
+                <div className="venue-summary">
+                  <MapPin size={20} />
                   <div>
-                    <dt>Game schedule (UTC)</dt>
-                    <dd>
-                      <time dateTime={startUtc}>{startUtc.replace("T", " ").slice(0, -1)}</time>
-                      {" to "}
-                      <time dateTime={endUtc}>{endUtc.replace("T", " ").slice(0, -1)}</time>
-                    </dd>
-                  </div>
-                )}
-                <div>
-                  <dt>Publish cutoff</dt>
-                  <dd>
-                    {state.event.leadTime === 15
-                      ? "15 seconds · Classroom demo"
-                      : "2 minutes · Standard event"}
-                  </dd>
-                </div>
-              </dl>
-              {state.event.state === "draft" ? (
-                <>
-                  <Notice>
-                    Activate the event to open participant joins. You can build
-                    show drafts before activating.
-                  </Notice>
-                  <Button
-                    className="form-actions"
-                    variant="primary"
-                    icon={QrCode}
-                    onClick={activate}
-                  >
-                    Activate event
-                  </Button>
-                </>
-              ) : (
-                <div className="activation-status">
-                  <Check size={18} />
-                  <div>
-                    <strong>Event activated</strong>
-                    <p>Participants can join using this event's QR code.</p>
+                    <strong>{chosen.name}</strong>
+                    <p>
+                      {chosen.rows} rows × {chosen.cols} columns · {chosen.rows * chosen.cols} seats
+                    </p>
                   </div>
                 </div>
               )}
-            </>
+              <Field label="Publish cutoff">
+                <select value={leadTimeS} onChange={(e) => setLeadTimeS(+e.target.value)}>
+                  <option value={15}>Classroom demo · 15 seconds before start</option>
+                  <option value={120}>Standard event · 2 minutes before start</option>
+                </select>
+              </Field>
+              <div className="button-row form-actions">
+                <Button variant="primary" type="submit" disabled={busy || !name.trim()}>
+                  Create event
+                </Button>
+                {session && (
+                  <Button type="button" onClick={() => setCreating(false)}>
+                    Cancel
+                  </Button>
+                )}
+              </div>
+            </form>
+          ) : (
+            session && (
+              <>
+                <SectionHead title="Event details">
+                  <Badge kind={session.state}>{session.state === "active" ? "Active" : "Draft"}</Badge>
+                </SectionHead>
+                <dl className="detail-list">
+                  <div>
+                    <dt>Event name</dt>
+                    <dd>{session.name}</dd>
+                  </div>
+                  {Object.entries(session.sections).map(([code, s]) => (
+                    <div key={code}>
+                      <dt>Section {code}</dt>
+                      <dd>
+                        {s.label} · {s.rows} × {s.cols}
+                      </dd>
+                    </div>
+                  ))}
+                  <div>
+                    <dt>Publish cutoff</dt>
+                    <dd>{session.leadTimeS === 15 ? "15 seconds · Classroom demo" : "2 minutes · Standard event"}</dd>
+                  </div>
+                </dl>
+                {session.state === "draft" ? (
+                  <>
+                    <Notice>Activate the event to publish shows. You can build drafts before activating.</Notice>
+                    <Button className="form-actions" variant="primary" icon={QrCode} disabled={busy} onClick={() => run(activate)}>
+                      Activate event
+                    </Button>
+                  </>
+                ) : (
+                  <div className="activation-status">
+                    <Check size={18} />
+                    <div>
+                      <strong>Event activated</strong>
+                      <p>Fans join with this event's QR code and get every published show.</p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )
           )}
         </section>
       </div>

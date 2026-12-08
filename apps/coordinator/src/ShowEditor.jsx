@@ -1,82 +1,134 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Download, Library, Pause, Play, Plus, RotateCcw, Save, Trash2, Check, LockKeyhole } from "lucide-react";
+import { Badge, Button, Field, Modal, Notice, SeatGrid, SectionHead } from "./components.jsx";
 import {
-  Play,
-  Pause,
-  RotateCcw,
-  Save,
-  Plus,
-  Check,
-  Zap,
-  Monitor,
-  LockKeyhole,
-  Library,
-} from "lucide-react";
-import {
-  Badge,
-  Button,
-  Field,
-  Modal,
-  Notice,
-  SeatGrid,
-  SectionHead,
-} from "./components.jsx";
-import {
-  patterns,
-  defaultSettings,
+  buildPlan,
+  compile,
+  defaultStep,
+  durationMs,
   frozen,
-  duration,
-  seatLit,
-  validateShow,
-  uid,
+  litAt,
+  patternName,
+  patterns,
+  stepFields,
+  toShowBody,
+  validateDraft,
 } from "./model.js";
 
-export default function ShowEditor({
-  initial,
-  state,
-  now,
-  save,
-  publish,
-  duplicate,
-  savePreset,
-}) {
-  const { rows, cols } = state.event;
-  const [show, setShow] = useState({ ...initial });
+function StepEditor({ step, index, count, sections, disabled, onChange, onMove, onRemove }) {
+  const fields = stepFields[step.pattern];
+  const grid = sections[step.params.originSection] ?? Object.values(sections)[0] ?? { rows: 1, cols: 1 };
+  const options = (choices) =>
+    choices === "sections"
+      ? Object.entries(sections).map(([code, s]) => [code, `${code} · ${s.label}`])
+      : choices === "rows"
+        ? Array.from({ length: grid.rows }, (_, i) => [i, String.fromCharCode(65 + i)])
+        : choices === "cols"
+          ? Array.from({ length: grid.cols }, (_, i) => [i, String(i + 1)])
+          : choices;
+  const setParam = (key, value) => onChange({ ...step, params: { ...step.params, [key]: value } });
+  return (
+    <fieldset className="panel form-panel step-editor" disabled={disabled}>
+      <SectionHead title={`${index + 1}. ${patternName(step.pattern)}`}>
+        <div className="button-row">
+          <button type="button" className="icon-button" aria-label="Move step up" disabled={index === 0} onClick={() => onMove(-1)}>
+            <ArrowUp size={16} />
+          </button>
+          <button type="button" className="icon-button" aria-label="Move step down" disabled={index === count - 1} onClick={() => onMove(1)}>
+            <ArrowDown size={16} />
+          </button>
+          <button type="button" className="icon-button" aria-label="Remove step" disabled={count === 1} onClick={onRemove}>
+            <Trash2 size={16} />
+          </button>
+        </div>
+      </SectionHead>
+      <div className="form-columns">
+        <Field label="Pattern">
+          <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections))}>
+            {patterns.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Starts at (ms into the show)">
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={step.offsetMs}
+            onChange={(e) => onChange({ ...step, offsetMs: Math.max(0, Math.round(+e.target.value || 0)) })}
+          />
+        </Field>
+        {fields.map(({ key, label, choices, min, step: increment = 1, scale = 1 }) => (
+          <Field label={label} key={key}>
+            {choices ? (
+              <select
+                value={step.params[key]}
+                onChange={(e) => setParam(key, typeof step.params[key] === "number" ? +e.target.value : e.target.value)}
+              >
+                {options(choices).map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="number"
+                min={min}
+                step={increment}
+                value={+(step.params[key] * scale).toFixed(4)}
+                onChange={(e) => {
+                  const value = +e.target.value / scale;
+                  setParam(key, increment === "any" ? value : Math.round(value));
+                }}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <small className="field-help">{patterns.find((p) => p.id === step.pattern)?.description}</small>
+    </fieldset>
+  );
+}
+
+function downloadPlan(draft, session) {
+  const plan = buildPlan(draft, session);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2) + "\n"], { type: "application/json" }));
+  const link = Object.assign(document.createElement("a"), { href: url, download: `${plan.showId}.plan.json` });
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function ShowEditor({ initial, session, shows, presets, now, save, publish, duplicate, savePreset }) {
+  const [draft, setDraft] = useState(initial);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [attempted, setAttempted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
   const [presetName, setPresetName] = useState("");
-  const [selectedPreset, setSelectedPreset] = useState("");
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const original = state.shows.find((s) => s.id === initial.id);
-  useEffect(() => {
-    if (original?.state === "published") {
-      setShow({ ...original });
-      setRunning(false);
-      setElapsed(0);
-    }
-  }, [original]);
-  const locked = frozen(original || initial, state.event.leadTime, now);
-  const errors = validateShow(show, state.event, state.shows, now, original);
-  const timingOk =
-    show.stepMs > 0 && show.pulseMs > 0 && show.pulseMs <= show.stepMs;
-  useEffect(() => {
-    if (!timingOk) setAdvancedOpen(true);
-  }, [timingOk]);
-  const maxTime = Math.max(1000, duration(show) * 1000 || 30000);
+  const locked = frozen(initial, session, now);
+  const errors = validateDraft(draft, session, shows, now);
+  const result = useMemo(() => compile(draft, session), [draft.steps, draft.start, draft.end, draft.id, session]);
+  const total = Math.max(1000, durationMs(draft) || 30000);
   const patch = (value) => {
-    setShow((s) => ({ ...s, ...value }));
+    setDraft((d) => ({ ...d, ...value }));
     setRunning(false);
     setElapsed(0);
   };
+  const setSteps = (steps) => patch({ steps });
+
   useEffect(() => {
     if (!running) return;
     let frame;
     const start = performance.now() - elapsed;
     function tick(time) {
       const next = time - start;
-      if (next >= maxTime) {
-        setElapsed(maxTime);
+      if (next >= total) {
+        setElapsed(total);
         setRunning(false);
       } else {
         setElapsed(next);
@@ -85,41 +137,45 @@ export default function ShowEditor({
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [running, maxTime]);
-  function submit(publishing) {
+  }, [running, total]);
+
+  async function submit(andPublish) {
     setAttempted(true);
-    if (!errors.length) {
-      if (publishing) publish(show);
-      else save(show);
+    if (errors.length || result.error) return;
+    setBusy(true);
+    try {
+      const saved = await save(draft.id, toShowBody(draft));
+      setDraft((d) => ({ ...d, id: saved.id }));
+      if (andPublish) await publish(saved);
+    } catch {
+      /* The hook already reported the error. */
+    } finally {
+      setBusy(false);
     }
   }
-  function applyPreset(preset) {
-    const settings = Object.fromEntries(
-      Object.keys(defaultSettings).map((key) => [key, preset[key]]),
-    );
-    patch(settings);
-    setSelectedPreset(preset.id);
-    setPresetName(preset.name);
-    setLibrary(false);
-  }
+
+  const problems = [...(attempted ? errors : []), ...(result.error ? [`The compiler rejected this show: ${result.error}`] : [])];
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>{locked ? "Show details" : "Show editor"}</h1>
-          <p>Pick a pattern, preview it, then choose when it runs.</p>
+          <p>Compose pattern steps, preview the compiled show, then publish it to phones.</p>
         </div>
         <div className="button-row">
+          <Button icon={Download} disabled={Boolean(result.error)} onClick={() => downloadPlan(draft, session)}>
+            Download plan
+          </Button>
           {locked ? (
-            <Button icon={Plus} onClick={() => duplicate(show)}>
+            <Button icon={Plus} onClick={() => duplicate(draft)}>
               Duplicate show
             </Button>
           ) : (
             <>
-              <Button icon={Save} onClick={() => submit(false)}>
-                {original ? "Save changes" : "Create show"}
+              <Button icon={Save} disabled={busy} onClick={() => submit(false)}>
+                {draft.id ? "Save changes" : "Create show"}
               </Button>
-              <Button variant="primary" onClick={() => submit(true)}>
+              <Button variant="primary" disabled={busy} onClick={() => submit(true)}>
                 Publish show
               </Button>
             </>
@@ -128,16 +184,16 @@ export default function ShowEditor({
       </div>
       {locked && (
         <Notice>
-          {show.state === "published"
-            ? "This show is published and cannot be changed. Duplicate it to make a new show."
-            : "This draft has passed its publish cutoff. Duplicate it and choose a new start time."}
+          {draft.state === "published"
+            ? "This show is published and locked. Duplicate it to make a new show."
+            : "This draft has passed its publish cutoff. Duplicate it and choose a later start."}
         </Notice>
       )}
-      {attempted && errors.length > 0 && !locked && (
+      {!locked && problems.length > 0 && (
         <Notice error>
           <strong>Check these details before continuing.</strong>
           <ul>
-            {errors.map((e) => (
+            {problems.map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
@@ -147,246 +203,79 @@ export default function ShowEditor({
         <div className="editor-fields">
           <section className="panel form-panel">
             <SectionHead title="Show details">
-              <Badge kind={show.state}>
-                {show.state === "published" ? "Published" : "Draft"}
-              </Badge>
+              <Badge kind={draft.state}>{draft.state === "published" ? "Published" : "Draft"}</Badge>
             </SectionHead>
-            <Field label="Show name">
-              <input
-                value={show.name}
-                disabled={locked}
-                placeholder="e.g. Opening sweep"
-                maxLength={80}
-                onChange={(e) => patch({ name: e.target.value })}
-              />
-            </Field>
-            <Field label="Pattern">
-              <select
-                value={show.pattern}
-                disabled={locked}
-                onChange={(e) => {
-                  const pattern = patterns.find((p) => p.id === e.target.value);
-                  patch({
-                    pattern: pattern.id,
-                    direction: pattern.directions[0],
-                  });
-                }}
-              >
-                {patterns.map((pattern) => (
-                  <option key={pattern.id} value={pattern.id}>
-                    {pattern.name}
-                  </option>
-                ))}
-              </select>
-              <small>
-                {
-                  patterns.find((pattern) => pattern.id === show.pattern)
-                    ?.description
-                }
-              </small>
-            </Field>
-            <button
-              className="text-button preset-shortcut"
-              disabled={locked}
-              onClick={() => setLibrary(true)}
-            >
-              <Library size={15} />
-              Saved patterns
-            </button>
-            <h3 className="field-title">Output</h3>
-            <div className="output-options">
-              <button
-                disabled={locked}
-                className={show.output === "torch" ? "chosen" : ""}
-                aria-pressed={show.output === "torch"}
-                onClick={() => patch({ output: "torch" })}
-              >
-                <Zap size={19} />
-                Flashlight
-              </button>
-              <button
-                disabled={locked}
-                className={show.output === "screenColor" ? "chosen" : ""}
-                aria-pressed={show.output === "screenColor"}
-                onClick={() => patch({ output: "screenColor" })}
-              >
-                <Monitor size={19} />
-                Screen color
-              </button>
-            </div>
-            <p className="field-help">One output type per show.</p>
-            <fieldset disabled={locked} className="basic-pattern-settings">
-              <Field label="Direction">
-                <select
-                  value={show.direction}
-                  onChange={(e) => patch({ direction: e.target.value })}
-                >
-                  {patterns
-                    .find((p) => p.id === show.pattern)
-                    .directions.map((d) => (
-                      <option key={d}>{d}</option>
-                    ))}
-                </select>
-              </Field>
-              {show.output === "screenColor" && (
-                <Field label="Screen color">
-                  <div className="color-input">
-                    <input
-                      type="color"
-                      aria-label="Pick screen color"
-                      value={show.color}
-                      onChange={(e) =>
-                        patch({ color: e.target.value.toUpperCase() })
-                      }
-                    />
-                    <span className="mono">{show.color}</span>
-                    <span className="muted">
-                      {show.color.toUpperCase() === "#E21833"
-                        ? "Terps red"
-                        : "Custom color"}
-                    </span>
-                  </div>
-                </Field>
-              )}
-            </fieldset>
-          </section>
-          <section className="panel form-panel">
-            <SectionHead
-              title="When should it run?"
-              subtitle="Start and end times use UTC."
-            />
             <fieldset disabled={locked}>
-              <Field label="Start time · UTC">
-                <input
-                  type="datetime-local"
-                  step="1"
-                  value={show.start}
-                  onChange={(e) => patch({ start: e.target.value })}
-                />
+              <Field label="Show name">
+                <input value={draft.name} placeholder="e.g. Opening sweep" maxLength={80} onChange={(e) => patch({ name: e.target.value })} />
               </Field>
-              <Field label="End time · UTC">
-                <input
-                  type="datetime-local"
-                  step="1"
-                  value={show.end}
-                  onChange={(e) => patch({ end: e.target.value })}
-                />
-              </Field>
+              <div className="form-columns">
+                <Field label="Start time · UTC">
+                  <input type="datetime-local" step="1" value={draft.start} onChange={(e) => patch({ start: e.target.value })} />
+                </Field>
+                <Field label="End time · UTC">
+                  <input type="datetime-local" step="1" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />
+                </Field>
+              </div>
             </fieldset>
             <p className="field-help">
-              {duration(show)} second show · Publish at least{" "}
-              {state.event.leadTime} seconds before start.
+              {durationMs(draft) / 1000} second show · Publish at least {session.leadTimeS} seconds before start.
             </p>
+            <button className="text-button preset-shortcut" disabled={locked} onClick={() => setLibrary(true)}>
+              <Library size={15} />
+              Presets
+            </button>
           </section>
-          <details
-            className="panel advanced-settings"
-            open={advancedOpen}
-            onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
-          >
-            <summary>More pattern settings</summary>
-            <div className="advanced-settings-body">
-              <fieldset disabled={locked}>
-                <div className="form-columns">
-                  <Field label="Step interval (ms)">
-                    <input
-                      type="number"
-                      min="1"
-                      max="10000"
-                      step="1"
-                      value={show.stepMs}
-                      onChange={(e) =>
-                        patch({
-                          stepMs:
-                            e.target.value === "" ? "" : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field
-                    label="Pulse duration (ms)"
-                    hint="How long each seat lights"
-                  >
-                    <input
-                      type="number"
-                      min="1"
-                      max={show.stepMs}
-                      value={show.pulseMs}
-                      onChange={(e) =>
-                        patch({
-                          pulseMs:
-                            e.target.value === "" ? "" : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-                {show.pattern === "ripple" && (
-                  <div className="form-columns">
-                    <Field label="Origin row">
-                      <select
-                        value={show.originRow}
-                        onChange={(e) => patch({ originRow: +e.target.value })}
-                      >
-                        {Array.from({ length: rows }, (_, i) => (
-                          <option key={i} value={i}>
-                            {String.fromCharCode(65 + i)}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Origin column">
-                      <select
-                        value={show.originCol}
-                        onChange={(e) => patch({ originCol: +e.target.value })}
-                      >
-                        {Array.from({ length: cols }, (_, i) => (
-                          <option key={i} value={i}>
-                            {i + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  </div>
-                )}
-                {show.pattern === "snake" && (
-                  <Field label="Lit segment length (seats)">
-                    <input
-                      type="number"
-                      min="1"
-                      max="6"
-                      value={show.segment}
-                      onChange={(e) =>
-                        patch({
-                          segment: Math.max(1, Math.min(6, +e.target.value)),
-                        })
-                      }
-                    />
-                  </Field>
-                )}
-              </fieldset>
-            </div>
-          </details>
+          {draft.steps.map((step, index) => (
+            <StepEditor
+              key={index}
+              step={step}
+              index={index}
+              count={draft.steps.length}
+              sections={session.sections}
+              disabled={locked}
+              onChange={(next) => setSteps(draft.steps.map((s, i) => (i === index ? next : s)))}
+              onMove={(delta) => {
+                const steps = [...draft.steps];
+                [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
+                setSteps(steps);
+              }}
+              onRemove={() => setSteps(draft.steps.filter((_, i) => i !== index))}
+            />
+          ))}
+          {!locked && (
+            <Button
+              icon={Plus}
+              onClick={() => {
+                // Start the new step after the last one's offset plus a few seconds.
+                const last = Math.max(0, ...draft.steps.map((s) => s.offsetMs));
+                setSteps([...draft.steps, defaultStep("colByCol", last + 5000, session.sections)]);
+              }}
+            >
+              Add pattern step
+            </Button>
+          )}
         </div>
         <div className="editor-preview">
           <section className="panel">
-            <SectionHead
-              title="Room preview"
-              subtitle={`${rows} rows × ${cols} columns · ${rows * cols} seats`}
-            />
-            <SeatGrid
-              rows={rows}
-              cols={cols}
-              lit={(index) => timingOk && seatLit(show, index, elapsed, state.event)}
-              color={show.output === "screenColor" ? show.color : "#E21833"}
-            />
+            <SectionHead title="Room preview" subtitle="Compiled in the browser with the same compiler the server publishes with." />
+            {Object.entries(session.sections).map(([code, grid]) => (
+              <SeatGrid
+                key={code}
+                rows={grid.rows}
+                cols={grid.cols}
+                label={grid.label}
+                lit={(row, col) => litAt(result.payload, code, row, col, elapsed)}
+              />
+            ))}
             <div className="preview-controls">
               <div className="button-row">
                 <Button
                   variant="primary"
                   icon={running ? Pause : Play}
-                  disabled={!timingOk}
+                  disabled={!result.payload}
                   onClick={() => {
-                    if (elapsed >= maxTime) setElapsed(0);
+                    if (elapsed >= total) setElapsed(0);
                     setRunning(!running);
                   }}
                 >
@@ -403,14 +292,13 @@ export default function ShowEditor({
                   <RotateCcw size={18} />
                 </button>
                 <span className="mono">
-                  {(elapsed / 1000).toFixed(1)} / {(maxTime / 1000).toFixed(0)}{" "}
-                  s
+                  {(elapsed / 1000).toFixed(1)} / {(total / 1000).toFixed(0)} s
                 </span>
               </div>
               <input
                 type="range"
                 min="0"
-                max={maxTime}
+                max={total}
                 step="50"
                 value={elapsed}
                 aria-label="Preview timeline"
@@ -419,96 +307,59 @@ export default function ShowEditor({
                   setElapsed(+e.target.value);
                 }}
               />
-              <div className="preview-caption">
-                <span>0:00</span>
-                <span>
-                  {Math.floor(maxTime / 60000)}:
-                  {String(Math.floor(maxTime / 1000) % 60).padStart(2, "0")}
-                </span>
-              </div>
             </div>
-            <div className="panel-note">
-              Preview only. No phone output is triggered.
-            </div>
+            <div className="panel-note">Preview only. Nothing is sent to phones until you publish.</div>
           </section>
-          <div className={`timing-status ${timingOk ? "" : "invalid"}`}>
-            {timingOk ? <Check size={18} /> : <LockKeyhole size={18} />}
+          <div className={`timing-status ${result.payload ? "" : "invalid"}`}>
+            {result.payload ? <Check size={18} /> : <LockKeyhole size={18} />}
             <p>
-              {timingOk
-                ? "Timing checked."
-                : "Adjust timing in More pattern settings. Pulse must be positive and no longer than the step interval."}
+              {result.payload
+                ? `Compiled: ${Object.keys(result.payload.seats).length} seat timelines, flash check passed.`
+                : "Fix the steps above; the show does not compile."}
             </p>
           </div>
         </div>
       </div>
       {library && (
-        <Modal title="Pattern library" onClose={() => setLibrary(false)}>
-          <p className="modal-intro">
-            Reuse settings in future shows. Published shows keep their original
-            settings.
-          </p>
+        <Modal title="Presets" onClose={() => setLibrary(false)}>
+          <p className="modal-intro">Replace this show's steps with a preset. Published shows keep their own steps.</p>
           <div className="preset-list">
-            {state.presets.map((preset) => (
-              <button key={preset.id} onClick={() => applyPreset(preset)}>
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => {
+                  setSteps(structuredClone(preset.steps));
+                  setLibrary(false);
+                }}
+              >
                 <div>
                   <strong>{preset.name}</strong>
-                  <small>
-                    {patterns.find((p) => p.id === preset.pattern)?.name} ·{" "}
-                    {preset.output === "torch" ? "Flashlight" : "Screen color"}{" "}
-                    · {preset.stepMs} ms
-                  </small>
+                  <small>{preset.steps.map((s) => patternName(s.pattern)).join(" · ")}</small>
                 </div>
                 <span>Use preset</span>
               </button>
             ))}
           </div>
           <div className="divider" />
-          <h3>Save the current settings</h3>
+          <h3>Save these steps as a preset</h3>
           <Field label="Preset name">
-            <input
-              maxLength={80}
-              value={presetName}
-              onChange={(e) => setPresetName(e.target.value)}
-              placeholder="e.g. Slow opening sweep"
-            />
+            <input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Slow opening sweep" />
           </Field>
           <div className="button-row">
             <Button
               variant="primary"
-              disabled={!presetName.trim() || !timingOk}
-              onClick={() => {
-                savePreset({
-                  ...Object.fromEntries(
-                    Object.keys(defaultSettings).map((key) => [key, show[key]]),
-                  ),
-                  name: presetName.trim(),
-                  id: uid(),
-                });
-                setLibrary(false);
+              disabled={!presetName.trim() || Boolean(result.error)}
+              onClick={async () => {
+                try {
+                  await savePreset(null, { name: presetName.trim(), steps: draft.steps });
+                  setLibrary(false);
+                } catch {
+                  /* Reported by the hook. */
+                }
               }}
             >
               Save new preset
             </Button>
-            {selectedPreset && (
-              <Button
-                disabled={!presetName.trim() || !timingOk}
-                onClick={() => {
-                  savePreset({
-                    ...Object.fromEntries(
-                      Object.keys(defaultSettings).map((key) => [
-                        key,
-                        show[key],
-                      ]),
-                    ),
-                    name: presetName.trim(),
-                    id: selectedPreset,
-                  });
-                  setLibrary(false);
-                }}
-              >
-                Update selected preset
-              </Button>
-            )}
           </div>
         </Modal>
       )}
