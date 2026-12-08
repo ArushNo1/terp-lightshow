@@ -117,3 +117,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .next-label { color: #615953; font-size: .875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
 .show-name { margin-top: 6px !important; font-size: 1.25rem; font-weight: 700; }
 .countdown { margin-top: 10px !important; font-size: clamp(40px, 12vw, 64px); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+
+/* Fallback help on the screen-flash overlay (#175). Colors inherit so it reads on white or black. */
+.light-help { max-height: calc(100dvh - 220px); overflow-y: auto; padding: 0 24px 24px; font: 16px/1.45 system-ui, sans-serif; }
+.light-help p { margin: 0 0 10px; }
+.light-help-title { font-size: 1.15rem; font-weight: 700; }
+.light-help summary { cursor: pointer; font-weight: 650; padding: 6px 0; }
+.light-help ol { margin: 6px 0 14px; padding-left: 22px; }
+.light-help li { margin-bottom: 6px; }
+.light-help button { color: #1f1a17; margin-bottom: 8px; }
