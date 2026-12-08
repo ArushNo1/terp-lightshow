@@ -24,9 +24,14 @@ import {
   soloDraft,
   stepSpanMs,
   toDraft,
+  parseOffset,
+  startPicks,
   toShowBody,
   validateDraft,
   withEnd,
+  zoneName,
+  localInput,
+  PICK_MARGIN_MS,
 } from "./model.js";
 
 function downloadPlan(draft, session) {
@@ -50,6 +55,8 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
   const [seek, setSeek] = useState(0); // bumped when the playhead jumps while playing, to restart the clock
   const [reveal, setReveal] = useState(null); // { index } to scroll a step's editor into view
   const locked = frozen(initial, session, now);
+  const [offsetText, setOffsetText] = useState("");
+  const [offsetError, setOffsetError] = useState("");
   // "Enter a show name." waits for the first save attempt; everything else shows while editing.
   const errors = validateDraft(draft, session, shows, now, { requireName: attempted });
   const result = useMemo(() => compile(draft, session), [draft.steps, draft.start, draft.end, draft.id, session]);
@@ -67,6 +74,20 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
       const next = { ...d, ...value };
       return "start" in value || "steps" in value ? withEnd(next, session) : next;
     });
+  };
+  // Sets start once to an absolute local time (no sliding); end recomputes through patch.
+  const setStartAt = (ms) => {
+    patch({ start: localInput(Math.ceil(ms / 1000) * 1000) });
+    setOffsetError("");
+  };
+  const applyOffset = () => {
+    const ms = parseOffset(offsetText);
+    if (ms === null) return setOffsetError("Enter an offset like 90s, 5m or 1h30m.");
+    const at = Date.now();
+    if (at + ms < at + session.leadTimeS * 1000 + PICK_MARGIN_MS)
+      return setOffsetError(`Inside the ${session.leadTimeS} s publish cutoff. Use at least ${session.leadTimeS + PICK_MARGIN_MS / 1000} s.`);
+    setStartAt(at + ms);
+    setOffsetText("");
   };
   const setSteps = (steps) => patch({ steps });
   const select = (index, scroll = true) => {
@@ -234,16 +255,51 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
                 <input value={draft.name} placeholder="e.g. Opening sweep" maxLength={80} onChange={(e) => patch({ name: e.target.value })} />
               </Field>
               <div className="form-columns">
-                <Field label="Start time · UTC">
+                <Field label="Start time">
                   <input type="datetime-local" step="1" value={draft.start} onChange={(e) => patch({ start: e.target.value })} />
                 </Field>
-                <Field label="End time · UTC">
+                <Field label="End time">
                   <input type="datetime-local" step="1" value={draft.end} readOnly />
                   <small className="field-help">Computed: last light off plus 1 second.</small>
                 </Field>
               </div>
+              {!locked && (
+                <div className="start-picks">
+                  <div className="button-row">
+                    {startPicks(now, session, shows, draft.id).map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        className="button secondary pick"
+                        disabled={p.disabled}
+                        title={p.disabled ? p.reason : `Start at ${localInput(p.ms).slice(11)}`}
+                        onClick={() => setStartAt(p.ms)}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="offset-row">
+                    <input
+                      aria-label="Start in"
+                      value={offsetText}
+                      placeholder="Start in… e.g. 5m or 1h30m"
+                      onChange={(e) => {
+                        setOffsetText(e.target.value);
+                        setOffsetError("");
+                      }}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyOffset())}
+                    />
+                    <button type="button" className="button secondary pick" onClick={applyOffset}>
+                      Apply
+                    </button>
+                  </div>
+                  {offsetError && <p className="error-text">{offsetError}</p>}
+                </div>
+              )}
             </fieldset>
             <p className="field-help">
+              Times are in your time zone ({zoneName(now)}).{" "}
               {durationMs(draft) / 1000} second show · Publish at least {session.leadTimeS} seconds before start.
             </p>
             <button className="text-button preset-shortcut" disabled={locked} onClick={() => setLibrary(true)}>

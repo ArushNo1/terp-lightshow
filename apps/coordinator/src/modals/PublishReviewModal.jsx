@@ -1,5 +1,5 @@
 import { Button, Modal, Notice } from "../components.jsx";
-import { dateLabel, shortTime } from "../model.js";
+import { dateLabel, shortTime, utcLabel } from "../model.js";
 
 export default function PublishReviewModal({ session, show, now, publishing, onClose, onPublish }) {
   const cutoff = Date.parse(show.startUtc) - session.leadTimeS * 1000;
@@ -13,17 +13,18 @@ export default function PublishReviewModal({ session, show, now, publishing, onC
           <dd>{session.name}</dd>
         </div>
         <div>
-          <dt>Starts · UTC</dt>
+          <dt>Starts</dt>
           <dd>
             {dateLabel(show.startUtc)} · {shortTime(show.startUtc)}
+            <small className="mono utc-check">{utcLabel(show.startUtc)}</small>
           </dd>
         </div>
         <div>
-          <dt>Ends · UTC</dt>
+          <dt>Ends</dt>
           <dd>{shortTime(show.endUtc)}</dd>
         </div>
         <div>
-          <dt>Publish by · UTC</dt>
+          <dt>Publish by</dt>
           <dd className="mono">{shortTime(cutoff)}</dd>
         </div>
       </dl>
