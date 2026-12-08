@@ -1,0 +1,20 @@
+{
+  "presets": [
+    {
+      "name": "Row sweep",
+      "steps": [{ "pattern": "rowByRow", "offsetMs": 0, "params": { "direction": "down", "stepMs": 800, "onMs": 400 } }]
+    },
+    {
+      "name": "Column sweep",
+      "steps": [{ "pattern": "colByCol", "offsetMs": 0, "params": { "direction": "right", "stepMs": 800, "onMs": 400 } }]
+    },
+    {
+      "name": "Ripple",
+      "steps": [{ "pattern": "ripple", "offsetMs": 0, "params": { "originSection": "P", "originRow": 2, "originCol": 2, "speed": 0.0012, "ringWidth": 1, "durationMs": 4000 } }]
+    },
+    {
+      "name": "Snake",
+      "steps": [{ "pattern": "snake", "offsetMs": 0, "params": { "durationMs": 10000, "length": 5, "stepMs": 400, "path": "serpentine", "loops": 1 } }]
+    }
+  ]
+}
