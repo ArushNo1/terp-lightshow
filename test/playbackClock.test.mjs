@@ -8,7 +8,7 @@ function run(clockOffset) {
   const jobs = new Map(), events = [];
   const player = createPlayback({ startUtc: new Date(5000).toISOString(), endUtc: new Date(7000).toISOString(),
     events: [{ time: 0, action: 'on' }, { time: 200, action: 'off' }, { time: 1000, action: 'on' }, { time: 1200, action: 'off' }], clockOffset,
-    clock: { wall: () => 0, now: () => now, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) },
+    clock: { wall: () => now, now: () => now, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) },
     setTorch: on => events.push([now, on]) });
   player.start();
   while (now < 10000) { now += 10; const batch = [...jobs.values()]; jobs.clear(); batch.forEach(fn => fn()); }

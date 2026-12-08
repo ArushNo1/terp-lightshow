@@ -12,7 +12,14 @@ import './styles.css';
 // Fan app (docs/DESIGN.md "Fan flow"): the event QR opens ?session=<id>. The schedule and each
 // show's payload are downloaded before the show; playback then needs no network.
 const sessionId = new URLSearchParams(location.search).get('session');
-const clock = createPlaybackClock();
+// Show windows (corrected UTC ms) of playbacks that were started; the clock never resyncs inside one.
+const runningShows = new Map();
+const isPlaybackRunning = () => {
+  const now = Date.now() + clock.clockOffset();
+  return [...runningShows.values()].some(({ start, end }) => now >= start && now < end);
+};
+const clock = createPlaybackClock({ timeUrl: '/api/time', isBusy: isPlaybackRunning });
+const syncTest = new URLSearchParams(location.search).has('sync-test');
 const SCHEDULE_REFRESH_MS = 20000;
 
 async function getJson(url) {
@@ -114,6 +121,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
     for (const url of staleKeys(players.current.keys(), schedule.shows)) {
       players.current.get(url).stop();
       players.current.delete(url);
+      runningShows.delete(url);
     }
     const stale = staleKeys(Object.keys(payloads), schedule.shows);
     if (stale.length) setPayloads(current => Object.fromEntries(Object.entries(current).filter(([url]) => !stale.includes(url))));
@@ -137,6 +145,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
       },
     });
     players.current.set(show.payloadUrl, player);
+    runningShows.set(show.payloadUrl, { start: Date.parse(payload.startUtc), end: Date.parse(payload.endUtc) });
     player.start();
     if (source !== 'seat') setMessage('Your seat is not in this show; you will follow your section.');
   }, [lightOn, state.show?.payloadUrl, payloads]);
@@ -155,6 +164,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
   function turnOff() {
     for (const player of players.current.values()) player.stop();
     players.current.clear();
+    runningShows.clear();
     void light.stop();
     setLightOn(false);
   }
@@ -298,7 +308,93 @@ function Header() {
 
 const root = createRoot(document.getElementById('root'));
 
+/** Sync-test page (?sync-test): every corrected-UTC whole second the light flashes for 200 ms. Film phones side by side. */
+function SyncTest() {
+  const [running, setRunning] = useState(false);
+  const [lit, setLit] = useState(false);
+  const [mode, setMode] = useState(null);
+  const [message, setMessage] = useState('');
+  const [info, setInfo] = useState(() => clock.info());
+  const [syncing, setSyncing] = useState(false);
+  const light = useMemo(
+    () => createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => setLit(false) }) }),
+    [],
+  );
+  const wakeLock = useRef(null);
+
+  useEffect(() => {
+    if (!running) return;
+    let timer, off, lastSecond = Math.floor((Date.now() + clock.clockOffset()) / 1000);
+    let stopped = false;
+    const set = on => { setLit(on); light.set(on).catch(error => setMessage(error.message)); };
+    function tick() {
+      if (stopped) return;
+      const now = Date.now() + clock.clockOffset();
+      const second = Math.floor(now / 1000);
+      if (second !== lastSecond) {
+        lastSecond = second;
+        set(true);
+        clearTimeout(off);
+        off = setTimeout(() => set(false), 200);
+      }
+      const untilNext = 1000 - (now % 1000);
+      timer = setTimeout(tick, untilNext > 40 ? Math.min(untilNext - 30, 250) : 2);
+    }
+    tick();
+    return () => { stopped = true; clearTimeout(timer); clearTimeout(off); };
+  }, [running, light]);
+  useEffect(() => () => { void light.stop(); wakeLock.current?.release?.().catch(() => {}); }, [light]);
+  useEffect(() => {
+    const id = setInterval(() => setInfo(clock.info()), 500);
+    return () => clearInterval(id);
+  }, []);
+
+  async function start() {
+    setMessage('');
+    try {
+      await clock.ready;
+      await light.start();
+      setMode(light.mode);
+      try { wakeLock.current = await navigator.wakeLock?.request('screen'); } catch { /* Best effort. */ }
+      setRunning(true);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+  async function resync() {
+    setSyncing(true);
+    await clock.resync();
+    setInfo(clock.info());
+    setSyncing(false);
+  }
+  const rtt = info.rttMs == null ? 'n/a' : `${info.rttMs} ms`;
+  return (
+    <>
+      <Header />
+      <main className="sync-test">
+        <h1 tabIndex={-1}>Sync test</h1>
+        <div className="sync-light" data-testid="sync-light" data-on={lit} aria-hidden="true" />
+        <dl className="sync-readout" aria-live="polite">
+          <dt>Offset</dt><dd data-testid="sync-offset">{info.offsetMs} ms</dd>
+          <dt>Round trip</dt><dd data-testid="sync-rtt">{rtt}</dd>
+          <dt>Method</dt><dd data-testid="sync-method">{info.method}</dd>
+        </dl>
+        <div className="actions">
+          <button onClick={resync} disabled={syncing}>Resync</button>
+          {!running && <button className="primary" onClick={start}>Start sync test</button>}
+        </div>
+        {running && <p className="selection">{mode === 'torch' ? 'Flashing your flashlight' : 'Flashing your screen'} on every whole second. Keep this page open.</p>}
+        {message && <p className="selection" role="status">{message}</p>}
+      </main>
+    </>
+  );
+}
+
 async function render() {
+  if (syncTest) {
+    root.render(<SyncTest />);
+    return;
+  }
   if (!sessionId) {
     root.render(
       <>
