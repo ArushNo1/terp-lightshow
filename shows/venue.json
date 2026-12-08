@@ -7,6 +7,6 @@
     "D": {"label": "Demo South A", "shape": {"type": "rectangle", "aspectRatio": 2}, "rows": 10, "cols": 20},
     "E": {"label": "Demo South B", "shape": {"type": "rectangle", "aspectRatio": 2.5}, "rows": 8, "cols": 20},
     "F": {"label": "Demo West", "shape": {"type": "rectangle", "aspectRatio": 1.5}, "rows": 12, "cols": 18},
-    "P": {"label": "Physics Demo Room (placeholder 4x5)", "shape": {"type": "rectangle", "aspectRatio": 1.25}, "rows": 4, "cols": 5}
+    "P": {"label": "Physics Demo Room (5x5)", "shape": {"type": "rectangle", "aspectRatio": 1}, "rows": 5, "cols": 5}
   }
 }

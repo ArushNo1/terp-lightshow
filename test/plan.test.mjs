@@ -71,6 +71,15 @@ test('pulses closer than the minimum ON gap coalesce; pulses at the gap stay apa
   assert.deepEqual(flat(mergePulses([[300, 320], [0, 500], [100, 120]])), ['on@0', 'off@500']);
 });
 
+test('overlapping or touching pulses union even when their ON times are at least the gap apart', () => {
+  // Long sweeps overlap: [0, 1800] and [900, 2700] start 900 ms apart but share [900, 1800].
+  assert.deepEqual(flat(mergePulses([[0, 1800], [900, 2700]])), ['on@0', 'off@2700']);
+  // Touching at 1000 ms is one continuous ON.
+  assert.deepEqual(flat(mergePulses([[0, 1000], [1000, 1500]])), ['on@0', 'off@1500']);
+  // A gap of 1 ms after the OFF keeps them apart (ONs are 1001 ms apart).
+  assert.deepEqual(flat(mergePulses([[0, 1000], [1001, 1500]])), ['on@0', 'off@1000', 'on@1001', 'off@1500']);
+});
+
 test('sections missing from the layout are excluded from the show', () => {
   const extra = { ...venue, sections: { ...venue.sections, P: { label: 'Extra', rows: 4, cols: 5 } } };
   const payload = buildPayload(plan(sweep(0), ripple(1000)), extra);
