@@ -2017,6 +2017,131 @@ fieldset {
   border: 2px solid #f5a524;
   box-sizing: border-box;
 }
+.frames-editor:focus {
+  outline: none;
+}
+.frames-stage-bar .icon-button {
+  color: #e6e7ec;
+}
+.frames-stage-bar .icon-button:hover:not(:disabled) {
+  background: #ffffff1f;
+}
+.frames-stage-bar .icon-button:disabled {
+  opacity: 0.35;
+}
+.frames-toggle input {
+  margin: 0;
+}
+/* Drawing tools (#164) */
+.frames-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.frames-tools-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.frames-tools .frames-toggle {
+  margin-right: 0;
+}
+.frames-editor .icon-button.on,
+.frames-editor .frames-tools .frames-tool.on {
+  background: #f0f0f2;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.frames-tools .frames-tool,
+.frames-panel .frames-tool {
+  border-color: var(--line-strong);
+  background: #fff;
+  color: var(--ink);
+}
+.frames-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  font-size: 0.75rem;
+}
+.frames-segment > span {
+  margin-right: 8px;
+  color: #6c6d75;
+}
+.frames-segment button {
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+}
+.frames-segment button + button {
+  margin-left: -1px;
+}
+.frames-segment button.on {
+  background: #17181c;
+  border-color: #17181c;
+  color: #fff;
+}
+.frames-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafafb;
+}
+.frames-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: #6c6d75;
+}
+.frames-field input {
+  width: 15rem;
+  max-width: 100%;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+}
+.frames-field input[type="number"] {
+  width: 5rem;
+}
+.frames-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #6c6d75;
+}
+.frames-panel > .frames-hint {
+  flex: 1 1 100%;
+}
+.frames-panel-actions {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 12px;
+}
+.frames-panel-actions .icon-button {
+  margin-left: auto;
+}
+.frames-insert {
+  border: 0;
+  background: #17181c;
+  color: #fff;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.frames-insert:disabled {
+  opacity: 0.4;
+}
+.frames-error {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #b61229;
+}
 @media (max-width: 640px) {
   .frames-stage {
     padding: 14px 8px 10px;
