@@ -3,6 +3,7 @@
 // Coordinator API (api.js); see docs/DESIGN.md "Coordinator API".
 import { buildPayload } from "../../../lib/compiler/compile.mjs";
 import { seatcode } from "../../../lib/runtime/seatcode.js";
+import { blankFrame, sharedGrid } from "./frames-model.js";
 import defaults from "../../../shows/presets.json" with { type: "json" };
 
 export const patterns = [
@@ -12,7 +13,7 @@ export const patterns = [
   { id: "snake", name: "Snake", description: "A band of lit seats weaving through the rows." },
   { id: "strobe", name: "Strobe", description: "Every seat flashes together. Good for testing one phone." },
   { id: "morse", name: "Morse code", description: "Every seat blinks a message in Morse code." },
-  { id: "frames", name: "Custom frames", description: "A painted flipbook: each frame lights the seats you drew.", paintOnly: true },
+  { id: "frames", name: "Custom frames", description: "A painted flipbook: each frame lights the seats you drew." },
 ];
 export const patternName = (id) => patterns.find((p) => p.id === id)?.name ?? id;
 
@@ -62,7 +63,11 @@ export const stepFields = {
 };
 
 /** A new step of `pattern` with the default preset's parameters (shows/presets.json). */
-export function defaultStep(pattern, offsetMs = 0, sections = {}) {
+export function defaultStep(pattern, offsetMs = 0, sections = {}, layout) {
+  if (pattern === "frames") {
+    const grid = sharedGrid({ sections: Object.keys(sections).length ? sections : { P: { rows: 5, cols: 5 } }, layout });
+    return { pattern, offsetMs, params: { frameMs: 500, loops: 1, frames: [blankFrame(grid)] } };
+  }
   const preset = defaults.presets.find((p) => p.steps[0].pattern === pattern);
   const step = structuredClone(preset.steps[0]);
   if (pattern === "ripple") {
