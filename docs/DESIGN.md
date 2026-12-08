@@ -36,7 +36,7 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 
 - **Choice:** Vercel hosts `site` (static, from `scripts/build-site.sh`), `api` (FastAPI, `backend/`) and `compiler` (private Node, `compiler/`) per `vercel.json` (#119, #128). Coordinator state and published payloads live in MongoDB (Atlas free tier; any MongoDB reachable through `MONGODB_URI`). Fans download a published payload once from `GET /api/shows/{id}/payload`, which is immutable and sent with long-lived CDN cache headers, so the API is in the pre-show download path but never in the show-time path. Contract: [Coordinator API](#coordinator-api).
 - **Alternatives:** payloads in Vercel Blob with metadata in MongoDB (truly static payloads, but a second store and token); MongoDB for drafts with payloads still committed to git (no live publishing: every show needs a commit and redeploy, which the 15 s classroom cutoff cannot accommodate); a file or SQLite store (Vercel functions have no persistent disk); GitHub Pages plus a separate API host (dropped in #123); Cloudflare (#58).
-- **Evidence:** backend tests run against mongomock: `python -m pytest backend` (#105 onward). `npm run build:site` produces the static output.
+- **Evidence:** backend tests run against mongomock: `python -m unittest discover -s backend -t .` (#105 onward). `npm run build:site` produces the static output.
 - **Weakness:** a fan who opens the site while the API is down cannot fetch a schedule or payload; a phone that already downloaded keeps playing. Atlas free tier limits (512 MB, shared CPU) and load on `/api/*` are unmeasured (#90).
 
 ### D4. One QR for everyone
@@ -141,18 +141,18 @@ A show's payload `showId` is its `_id`. Preview and publish build the plan `{sho
 Coordinator (header `Authorization: Bearer <COORDINATOR_TOKEN>`; missing or wrong is 401 `unauthorized`):
 
 - `GET`, `POST /api/presets`; `PATCH`, `DELETE /api/presets/{id}`. Shows copy a preset's steps; later preset edits do not change existing shows.
-- `GET`, `POST /api/sessions`; `GET /api/sessions/{id}`; `POST /api/sessions/{id}/activate` (repeat returns the active session).
+- `GET`, `POST /api/sessions` (name, section codes, `leadTimeS`; sections sit left to right on one shared grid; the response's `joinUrl` is `/app/mockup/?session=<id>`); `GET /api/sessions/{id}`; `POST /api/sessions/{id}/activate` (repeat returns the active session).
 - `GET`, `POST /api/sessions/{id}/shows`; `PATCH`, `DELETE /api/shows/{id}` (drafts only).
 - `POST /api/shows/{id}/preview`: `{payload}`, compiled but not stored.
 - `POST /api/shows/{id}/publish`: the published show. Publishing again returns the same show.
 
-**Rules.** Creating, editing, deleting or publishing a show is allowed only while server UTC is at or before `startUtc - leadTimeS`; an edit checks both the stored and the proposed start (409 `cutoff_passed`). Publishing needs an active session (409 `session_inactive`) and no time overlap with another published show in the session (409 `overlap`). Published shows cannot be edited or deleted (409 `published_locked`). Bad fields or `endUtc <= startUtc` are 422 `invalid_show`; a plan the compiler rejects, including the flash check, is 422 `invalid_plan`. Unknown ids are 404 `not_found`; an unreachable compiler is 502 `compiler_unavailable`; a server without `COORDINATOR_TOKEN` rejects coordinator calls with 503 `token_not_configured`.
+**Rules.** Creating, editing, deleting or publishing a show is allowed only while server UTC is at or before `startUtc - leadTimeS`; an edit checks both the stored and the proposed start (409 `cutoff_passed`). Publishing needs an active session (409 `session_inactive`) and no time overlap with another published show in the session (409 `overlap`). Published shows cannot be edited or deleted (409 `published_locked`). Bad fields or `endUtc <= startUtc` are 422 `invalid_show` (`invalid_preset`, `invalid_session` for those bodies; a body that is not JSON is `invalid_request`); a plan the compiler rejects, including the flash check, is 422 `invalid_plan`. Unknown ids are 404 `not_found`; an unreachable compiler is 502 `compiler_unavailable`; a server without `COORDINATOR_TOKEN` rejects coordinator calls with 503 `token_not_configured`, and one without `MONGODB_URI` answers 503 `database_not_configured`.
 
 **Compiler service** (`compiler/`, private, no public route): `POST /compile` with `{plan, venue: {sections}}` returns `{payload}` or 422 `{code: "invalid_plan", message}`. `api` reaches it through the Vercel binding that injects `COMPILER_URL`.
 
 **Not stored:** which phones joined or where they sit. Fans only read.
 
-**Environment variables:** `MONGODB_URI`, `MONGODB_DB` (optional), `COORDINATOR_TOKEN` (`api`); `COMPILER_URL` (injected on Vercel, set by hand locally). `python -m backend.seed` adds the default presets to an empty database.
+**Environment variables:** `MONGODB_URI`, `MONGODB_DB` (optional), `COORDINATOR_TOKEN` (`api`); `COMPILER_URL` (injected on Vercel, set by hand locally). `python -m backend.seed` adds the default presets (`shows/presets.json`) to an empty database.
 
 ## Show payload
 
