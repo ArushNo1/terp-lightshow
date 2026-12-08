@@ -60,3 +60,8 @@ __pycache__/
 
 # Copied from shows/venue.json by the Vercel api service build
 /backend/venue.json
+
+# compile service build copies (compiler/build.sh)
+/compiler/lib
+/compiler/schema
+/compiler/node_modules
