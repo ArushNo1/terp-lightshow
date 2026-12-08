@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   buildPlan, compile, defaultStep, frozen, joinUrl, litAt, patterns, stepFields, toDraft, toShowBody, validateDraft,
+  contentLengthMs, deriveEnd, withEnd, parseUtc,
 } from '../apps/coordinator/src/model.js';
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
@@ -94,6 +95,44 @@ test('join URL points fans at the session on the fan app', () => {
   const location = { origin: 'https://lights.example', protocol: 'https:', hostname: 'lights.example' };
   assert.equal(joinUrl('abc', location), 'https://lights.example/app/mockup/?session=abc');
   assert.equal(joinUrl('abc', { protocol: 'http:', hostname: '127.0.0.1' }, true), 'http://127.0.0.1:5174/?session=abc');
+});
+
+test('end is derived: start + last OFF + 1 s, rounded up to a whole second', () => {
+  const start = '2026-12-09T23:10:00';
+  const steps = [defaultStep('rowByRow', 0, session.sections)];
+  const last = contentLengthMs(steps, session, start);
+  assert.ok(last > 0);
+  const end = deriveEnd(steps, session, start);
+  assert.equal(parseUtc(end) - parseUtc(start), Math.ceil((last + 1000) / 1000) * 1000);
+  assert.equal((parseUtc(end) - parseUtc(start)) % 1000, 0);
+  // Later step offsets lengthen the show; a later start only shifts it.
+  const longer = [...steps, defaultStep('colByCol', 20000, session.sections)];
+  assert.ok(parseUtc(deriveEnd(longer, session, start)) > parseUtc(end));
+  const shifted = deriveEnd(steps, session, '2026-12-09T23:20:00');
+  assert.equal(parseUtc(shifted) - parseUtc('2026-12-09T23:20:00'), parseUtc(end) - parseUtc(start));
+  const d = withEnd(draft({ start }), session);
+  assert.equal(d.end, end);
+  assert.deepEqual(validateDraft(d, session, [], now), []);
+});
+
+test('every pattern default step compiles and validates with the derived end', () => {
+  for (const { id } of patterns) {
+    const d = withEnd(draft({ steps: [defaultStep(id, 0, session.sections)] }), session);
+    const result = compile(d, session);
+    assert.equal(result.error, undefined, `${id}: ${result.error}`);
+    validatePayload(result.payload);
+  }
+});
+
+test('withEnd keeps the last valid end when the steps do not compile', () => {
+  const bad = draft({ end: '2026-12-09T23:11:00', steps: [{ pattern: 'nope', offsetMs: 0, params: {} }] });
+  assert.equal(withEnd(bad, session).end, '2026-12-09T23:11:00');
+});
+
+test('deleting is not tied to the cutoff, editing is', () => {
+  const pastCutoff = draft({ start: '2026-12-09T23:00:14' });
+  assert.equal(frozen(pastCutoff, session, now), true);
+  assert.equal(pastCutoff.state, 'draft'); // the UI offers Delete for any draft
 });
 
 test('strobe and morse have editor fields, and the morse message is a text field', () => {

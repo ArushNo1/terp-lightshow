@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Download, Library, Pause, Play, Plus, RotateCcw, Save, Trash2, Check, LockKeyhole } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Library, Pause, Play, Plus, RotateCcw, Save, Trash2, Check, LockKeyhole, Undo2 } from "lucide-react";
 import { Badge, Button, Field, Modal, Notice, SeatGrid, SectionHead } from "./components.jsx";
 import {
   buildPlan,
@@ -11,8 +11,10 @@ import {
   patternName,
   patterns,
   stepFields,
+  toDraft,
   toShowBody,
   validateDraft,
+  withEnd,
 } from "./model.js";
 
 function StepEditor({ step, index, count, sections, disabled, onChange, onMove, onRemove }) {
@@ -104,8 +106,8 @@ function downloadPlan(draft, session) {
   URL.revokeObjectURL(url);
 }
 
-export default function ShowEditor({ initial, session, shows, presets, now, save, publish, duplicate, savePreset }) {
-  const [draft, setDraft] = useState(initial);
+export default function ShowEditor({ initial, session, shows, presets, now, save, publish, duplicate, unpublish, savePreset }) {
+  const [draft, setDraft] = useState(() => (initial.state === "published" || initial.id ? initial : withEnd(initial, session)));
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [attempted, setAttempted] = useState(false);
@@ -117,7 +119,11 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
   const result = useMemo(() => compile(draft, session), [draft.steps, draft.start, draft.end, draft.id, session]);
   const total = Math.max(1000, durationMs(draft) || 30000);
   const patch = (value) => {
-    setDraft((d) => ({ ...d, ...value }));
+    // end is always derived from start and steps (only name edits leave it alone).
+    setDraft((d) => {
+      const next = { ...d, ...value };
+      return "start" in value || "steps" in value ? withEnd(next, session) : next;
+    });
     setRunning(false);
     setElapsed(0);
   };
@@ -140,6 +146,18 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [running, total]);
+
+  async function doUnpublish() {
+    if (!window.confirm("Unpublish this show? Phones stop it within about 20 seconds.")) return;
+    setBusy(true);
+    try {
+      setDraft(toDraft(await unpublish(draft.id)));
+    } catch {
+      /* The hook already reported the error. */
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(andPublish) {
     setAttempted(true);
@@ -169,9 +187,16 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
             Download plan
           </Button>
           {locked ? (
-            <Button icon={Plus} onClick={() => duplicate(draft)}>
-              Duplicate show
-            </Button>
+            <>
+              {draft.state === "published" && (
+                <Button variant="primary" icon={Undo2} disabled={busy} onClick={doUnpublish}>
+                  Unpublish
+                </Button>
+              )}
+              <Button icon={Plus} onClick={() => duplicate(draft)}>
+                Duplicate show
+              </Button>
+            </>
           ) : (
             <>
               <Button icon={Save} disabled={busy} onClick={() => submit(false)}>
@@ -187,7 +212,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
       {locked && (
         <Notice>
           {draft.state === "published"
-            ? "This show is published and locked. Duplicate it to make a new show."
+            ? "This show is published and locked. Unpublish it to edit or delete it, or duplicate it to make a new show."
             : "This draft has passed its publish cutoff. Duplicate it and choose a later start."}
         </Notice>
       )}
@@ -216,7 +241,8 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
                   <input type="datetime-local" step="1" value={draft.start} onChange={(e) => patch({ start: e.target.value })} />
                 </Field>
                 <Field label="End time · UTC">
-                  <input type="datetime-local" step="1" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />
+                  <input type="datetime-local" step="1" value={draft.end} readOnly />
+                  <small className="field-help">Computed: last light off plus 1 second.</small>
                 </Field>
               </div>
             </fieldset>

@@ -170,6 +170,11 @@ export default function App() {
               }}
               publish={setReviewing}
               duplicate={duplicate}
+              unpublish={async (id) => {
+                const draft = await c.unpublish(id);
+                notify("Show unpublished. Phones stop it within about 20 seconds.");
+                return draft;
+              }}
               savePreset={async (id, body) => {
                 const saved = await c.savePreset(id, body);
                 notify("Preset saved. Existing shows keep their steps.");

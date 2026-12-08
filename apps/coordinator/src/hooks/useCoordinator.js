@@ -110,6 +110,11 @@ export function useCoordinator({ notify }) {
     await reloadShows();
     return published;
   }
+  async function unpublish(id) {
+    const draft = await api.unpublish(id).catch(fail);
+    await reloadShows();
+    return draft;
+  }
   async function savePreset(id, body) {
     const saved = await (id ? api.updatePreset(id, body) : api.createPreset(body)).catch(fail);
     setPresets(await api.presets().catch(fail));
@@ -119,6 +124,6 @@ export function useCoordinator({ notify }) {
   return {
     token, setToken, authError, loading, loadError, refresh,
     sessions, session, selectSession, createSession, activate, venues,
-    shows, saveShow, deleteShow, publish, presets, savePreset,
+    shows, saveShow, deleteShow, publish, unpublish, presets, savePreset,
   };
 }

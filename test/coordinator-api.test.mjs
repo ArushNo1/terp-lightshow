@@ -39,3 +39,11 @@ test('API errors become ApiError with the code and a readable message', async ()
   assert.equal(describe(new ApiError(409, 'cutoff_passed')), 'The publish cutoff for this show has passed. Duplicate it with a later start.');
   assert.equal(describe(new TypeError('fetch failed')), 'The coordinator API could not be reached.');
 });
+
+test('unpublish posts to the show unpublish path and returns the draft', async () => {
+  const { fetch, calls } = fakeFetch([[200, { id: 'x', state: 'draft' }]]);
+  const api = createApi({ fetch, getToken: () => 't' });
+  assert.deepEqual(await api.unpublish('x'), { id: 'x', state: 'draft' });
+  assert.deepEqual([calls[0].method, calls[0].url], ['POST', '/api/shows/x/unpublish']);
+  assert.match(describe(new ApiError(409, 'published_locked')), /Unpublish/);
+});
