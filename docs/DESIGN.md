@@ -8,9 +8,9 @@ Every phone in a stadium section becomes one pixel of a light show. An event coo
 
 ## Core design decisions
 
-1. **Download once, play local** ([D1](#d1-download-once-play-local)). Today the player consumes one whole-show JSON file. The planned coordinator publisher generates one immutable timeline per seat before fan download. Each phone plays against the published UTC start and end times.
+1. **Download once, play local** ([D1](#d1-download-once-play-local)). The player downloads one whole-show JSON payload before the show and plays it from memory against the published UTC start and end times.
 2. **Pre-scheduled shows** ([D2](#d2-pre-scheduled-shows)). Activating a game opens the session. Publishing commits a fixed schedule. The cutoff for adding or editing a show is two minutes before start, shortened to 15 seconds for the classroom.
-3. **Hybrid classroom demo** ([D3](#d3-static-site-on-vercel-plus-a-fastapi-api-service-outside-the-show-time-path), [D10](#d10-file-based-compiler-plan-to-immutable-payload)). Vercel deploys the repo as two services: `site` (the static build of `scripts/build-site.sh`) and `api` (FastAPI in `backend/`, public at `/api/*`). Today the API only lists demo venues (`GET /api/venues`). The proposed service adds the coordinator editor, session activation, publishing and anonymous seat coverage. The static host serves finalized timelines. Once cached, playback works through a service or network outage. The existing file-based compiler and static hosting flow remain available.
+3. **Coordinator API on MongoDB** ([D3](#d3-static-site-plus-a-fastapi-coordinator-api-on-mongodb), [D10](#d10-one-compiler-cli-browser-and-a-private-compile-service)). Vercel deploys three services: `site` (the static build of `scripts/build-site.sh`), `api` (FastAPI in `backend/`, public at `/api/*`, data in MongoDB) and `compiler` (a private Node service that runs `lib/compiler`). The coordinator creates sessions, edits and publishes shows through the API; fans fetch the schedule and an immutable, CDN-cached payload before the show. Once downloaded, playback works through an API or network outage. The file-based compiler CLI remains for checked-in shows.
 4. **One QR for everyone** ([D4](#d4-one-qr-for-everyone), [D5](#d5-seat-tap-grid-with-fallback)). A single QR code for the whole venue. The fan tells the site where they sit; the site does the rest.
 5. **Also recorded:** payload v2 events ([D6](#d6-payload-v2-explicit-per-seatcode-events)), torch with screen fallback ([D7](#d7-torch-with-screen-flash-fallback)), the 3 flashes per second validator cap ([D8](#d8-3-flashes-per-second-enforced-only-by-the-validator)) and the optional clock offset ([D9](#d9-optional-date-header-clock-offset)).
 
@@ -29,15 +29,15 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 
 - **Choice:** a show is committed to a fixed schedule before fans download it; the edit cutoff is two minutes before start (15 seconds in the classroom).
 - **Alternatives:** a live "go" button that triggers all phones; an operator editing patterns during the show.
-- **Evidence:** the plan-to-payload flow is `npm run publish:show` (#94, #103); scheduling tests are in `test/coordinator-schedule.test.mjs`. The API contract is planned in #97.
+- **Evidence:** the plan-to-payload flow is `npm run publish:show` (#94, #103); scheduling tests are in `test/coordinator-schedule.test.mjs`. The API enforces the cutoff on create, edit and publish (#108, [Coordinator API](#coordinator-api)).
 - **Weakness:** no last-second changes; a late reschedule needs fans to refetch. The cutoff values are decisions, not measurements; show-day behavior is checked in #90.
 
-### D3. Static site on Vercel plus a FastAPI `api` service outside the show-time path
+### D3. Static site plus a FastAPI coordinator API on MongoDB
 
-- **Choice:** Vercel hosts two services, `site` (static, from `scripts/build-site.sh`) and `api` (`backend/`), per `vercel.json` (#119). Show payloads are static files, so the API is not needed during a show.
-- **Alternatives:** one backend serving payloads; GitHub Pages plus a separate API host (Pages dropped in #123); Cloudflare (closed as not pursued, #58).
-- **Evidence:** `npm run build:site` produces the static output; the API today is `GET /api/venues` (#104). Coordinator storage is undecided in #128 because Vercel functions have no persistent disk.
-- **Weakness:** the coordinator API has no storage yet (#128, #91). Load on `/api/*` is unmeasured (#90).
+- **Choice:** Vercel hosts `site` (static, from `scripts/build-site.sh`), `api` (FastAPI, `backend/`) and `compiler` (private Node, `compiler/`) per `vercel.json` (#119, #128). Coordinator state and published payloads live in MongoDB (Atlas free tier; any MongoDB reachable through `MONGODB_URI`). Fans download a published payload once from `GET /api/shows/{id}/payload`, which is immutable and sent with long-lived CDN cache headers, so the API is in the pre-show download path but never in the show-time path. Contract: [Coordinator API](#coordinator-api).
+- **Alternatives:** payloads in Vercel Blob with metadata in MongoDB (truly static payloads, but a second store and token); MongoDB for drafts with payloads still committed to git (no live publishing: every show needs a commit and redeploy, which the 15 s classroom cutoff cannot accommodate); a file or SQLite store (Vercel functions have no persistent disk); GitHub Pages plus a separate API host (dropped in #123); Cloudflare (#58).
+- **Evidence:** backend tests run against mongomock: `python -m unittest discover -s backend -t .` (#105 onward). `npm run build:site` produces the static output.
+- **Weakness:** a fan who opens the site while the API is down cannot fetch a schedule or payload; a phone that already downloaded keeps playing. Atlas free tier limits (512 MB, shared CPU) and load on `/api/*` are unmeasured (#90).
 
 ### D4. One QR for everyone
 
@@ -81,40 +81,78 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 - **Evidence:** `node --test test/clock.test.mjs test/playbackClock.test.mjs`. Real-phone clock error is not measured yet; see #33 and #90.
 - **Weakness:** the `Date` header has one-second resolution and one sample includes network latency. Accuracy on real phones is unmeasured.
 
-### D10. File-based compiler: plan to immutable payload
+### D10. One compiler: CLI, browser and a private compile service
 
-- **Choice:** a show plan (`shows/plans/`) compiles through the pattern generators into one validated payload (`shows/payloads/`) under a stable show ID (`lib/compiler/build-show.mjs`; #94, #103). Overlapping pulses merge per seat and the result is validated before writing.
-- **Alternatives:** compute patterns on the phone at show time; hand-author payload JSON; compile on the server per request.
+- **Choice:** a show plan compiles through the pattern generators into one validated payload. The same JavaScript module runs in three places: the CLI (`npm run publish:show`, `shows/plans/` to `shows/payloads/`; #94, #103), the coordinator browser bundle (instant preview while editing), and the private `compiler` service, which `api` calls over a Vercel service binding (`COMPILER_URL`) to compile and validate on preview and publish. Overlapping pulses merge per seat and the result is validated before it is stored or written.
+- **Alternatives:** call `node` as a subprocess from FastAPI (Vercel's Python runtime has no Node); port the compiler and validator to Python (two implementations of the flash check, against D8); trust a payload compiled in the browser (an API client could store an unvalidated payload); compute patterns on the phone at show time.
 - **Evidence:** `node --test test/build-show.test.mjs test/ripple.test.mjs test/rowByRow.test.mjs test/colByCol.test.mjs test/snake.test.mjs`. Payload size for a full show is measured in #80.
-- **Weakness:** the compiler emits only v1 and the snake is not wired in (#80, #85). The React coordinator does not publish through this path yet (#128).
+- **Weakness:** publishing depends on two services being up (`api` and `compiler`); the browser preview and the stored payload come from the same code but separate runs.
 
 ## Release stages
 
 - **v0, one phone blinks (#78):** one static host, one hardcoded payload, one phone. Open the URL, tap Join, and the phone plays the sample show (#79). Reuses the finished playback, torch and screen-flash code. No seat tap, compiler, coordinator UI or audio.
-- **v1, the full classroom:** the whole pipeline running in a Physics building room (#81): seat tap, compiler, publish, coordinator UI, an authored show (#86) and the snake pattern (#85). The proposed classroom editor supports flashlight and screen-color shows.
+- **v1, the full classroom:** the whole pipeline running in a Physics building room (#81): seat tap, compiler, publish, coordinator UI, an authored show (#86) and the snake pattern (#85). Classroom shows are flashlight only.
 - **v2:** extras (#5) including the Maryland flag and color screen mode (#67), plus shared pattern management across coordinators (#91).
 
 Each stage is the parent of the one before it in the issue tree (v1 is the parent of v0, v2 of v1), matching the existing #5 and #1 convention.
 
 ## Fan flow (user side)
 
-The static fan mockup at `/app/mockup/` loads a whole mock game in one request to `/data/game.json`. The static build publishes the fixture from the repository’s `data/game.json`. A game contains a name, UTC start and end times, a venue with named section grids, and show payloads ordered by start time. The classroom fixture has one section. Selecting it opens a grid of individual seats, and choosing a seat confirms its row and column in the browser.
+The fan app at `/app/mockup/` opens with `?session=<id>` from the event QR code and loads `GET /api/sessions/{id}/schedule`: the session name, its section grids and the published shows that have not ended. Selecting a section opens a grid of individual seats, and choosing a seat confirms its row and column in the browser. `apps/phone/` stays a device-test page for one payload and one seat.
 
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
 3. Seat tap: the site shows a rectangle representing the section; the fan taps roughly where their seat is. That point maps to a (row, col) estimate in the section's grid. This is what lets ripples originate from the right place instead of flashing a whole section as one blob.
-4. In the planned classroom flow, confirming the seat opens the final button page. It looks up the next shows and caches the selected seat’s published timelines.
+4. Confirming the seat opens the final button page. The fan taps it to enable the light (camera permission needs a tap), and the app downloads the next show's payload once and resolves the seat's timeline (`resolveTimeline`, with fallbacks).
 5. Waiting screen with a countdown to the show start, then playback, then an ended screen.
 
 ## Coordinator flow (event coord side)
 
-A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the proposed classroom workflow at `/apps/coordinator/`: an overview with current-show seat check-ins first and presets at the bottom (or a create-show prompt when empty), show editing with UTC times and local publication, and event setup. One header button opens a full-page event QR code; there is no separate schedule or activity feed. Its show-specific check-in counts are browser-local mock data and do not change the proposed API’s event-level coverage contract. It seeds fresh sessions and demo resets from the shared mock game and stores subsequent edits and check-ins in the browser. The fixture is a read-only source for both apps. Screen color is represented only in the mockup preview; production color delivery remains a v2 feature.
+The React coordinator (`apps/coordinator/`, at `/apps/coordinator/`) works against the [Coordinator API](#coordinator-api): an overview of the session's shows and presets (or a create-show prompt when empty), a show editor that composes plan steps and previews them, publishing, and event setup (create and activate a session). One header button opens a full-page event QR code that links fans to the session. There is no activity feed and no seat check-in tracking: at stadium scale the system does not count or track individual phones. Screen color is a v2 feature (#67); shows are flashlight only.
 
-- Owns the **pattern library** (`lib/patterns/`): ripples, row-by-row sweeps, column-by-column sweeps and the snake. The compiler registers `rowByRow`, `colByCol` and `ripple`; the snake generator is not wired into it yet. The ripple generator (`lib/patterns/ripple.js`) uses section offsets on a shared grid to produce one pulse per reached seat. The row and column sweeps light successive rows or columns in each section. The snake walks a lit segment along a serpentine path through the shared grid. The proposed coordinator service also persists venue layouts, game activity and publication records (decision #3).
+- Owns the **pattern library** (`lib/patterns/`): ripples, row-by-row sweeps, column-by-column sweeps and the snake. The compiler registers `rowByRow`, `colByCol` and `ripple`; the snake generator is not wired into it yet. The ripple generator (`lib/patterns/ripple.js`) uses section offsets on a shared grid to produce one pulse per reached seat. The row and column sweeps light successive rows or columns in each section. The snake walks a lit segment along a serpentine path through the shared grid.
 
-- Uses the **pattern editor** to compose a show; the show compiler (`lib/compiler/build-show.mjs`) builds the payload from a show plan and the seat model. It merges overlapping pulses per seat and validates the resulting payload before writing it.
-- **Previews** a payload in the laptop simulator (`apps/sim/`, #30): every seat is a dot on a shared grid, driven by one `createPlayback` instance per seat on a fake clock so play, pause and scrub are deterministic. Preview only; it sends nothing.
-- **Schedules** shows through the file-based form at `/apps/plan-editor/`, which converts Eastern Time to UTC and downloads a show plan. The form edits, reorders, and previews pattern steps in the plan JSON. `npm run publish:show -- <id>` compiles `shows/plans/<id>.plan.json` into `shows/payloads/<id>.json` under a stable show ID. Merging adds the new payload to static hosting alongside earlier shows.
+- **Composes** a show in the ShowEditor as ordered plan steps (`pattern`, `offsetMs`, `params`, see Show plan), the same shape the compiler reads; the separate `/apps/plan-editor/` form folds into it (#130).
+- **Previews** by compiling in the browser with the shared compiler module and playing the result through the simulator model (`apps/sim/model.js`, #30): one `createPlayback` per seat on a fake clock, so play, pause and scrub are deterministic. Validation errors, including the flash check, show before publishing.
+- **Publishes** through `POST /api/shows/{id}/publish`: the API compiles the stored draft with the `compiler` service, validates it, stores the immutable payload and adds the show to the session schedule.
+- Checked-in shows still compile with `npm run publish:show -- <id>` (`shows/plans/<id>.plan.json` to `shows/payloads/<id>.json`).
+
+## Coordinator API
+
+FastAPI in `backend/`, public at `/api/*` (decision #3, #91, #105–#110, #112). JSON in and out; every error is `{"code": "<reason>"}` (plus `message` for validation errors) with the status below.
+
+**Storage (MongoDB, database `MONGODB_DB`, default `terp_lightshow`):**
+
+| Collection | Document |
+|---|---|
+| `presets` | `{_id, name, steps, createdAt, updatedAt}`: a reusable list of plan steps |
+| `sessions` | `{_id, name, sections, layout, leadTimeS, state, createdAt, activatedAt}`: `sections` and `layout` are snapshotted from `shows/venue.json` at creation; `state` is `draft` or `active`; `leadTimeS` is 15 (classroom) or 120 |
+| `shows` | `{_id, sessionId, name, startUtc, endUtc, steps, state, createdAt, updatedAt, publishedAt}`: `state` is `draft` or `published` |
+| `payloads` | `{_id: showId, payload}`: written once at publish, never updated |
+
+A show's payload `showId` is its `_id`. Preview and publish build the plan `{showId, startUtc, endUtc, layout, steps}` from the show and its session and send it with `{sections}` to the compiler. The venue itself stays in `shows/venue.json`; it is not edited at runtime.
+
+**Endpoints.** Public (fan app, no token):
+
+- `GET /api/venues`: demo sections.
+- `GET /api/sessions/{id}/schedule`: `{session: {id, name, state}, sections, shows: [{id, name, startUtc, endUtc, payloadUrl}]}`, published shows that have not ended, by start. `Cache-Control: public, s-maxage=5`.
+- `GET /api/shows/{id}/payload`: the stored payload v2. `Cache-Control: public, max-age=31536000, immutable`. 404 until published.
+
+Coordinator (header `Authorization: Bearer <COORDINATOR_TOKEN>`; missing or wrong is 401 `unauthorized`):
+
+- `GET`, `POST /api/presets`; `PATCH`, `DELETE /api/presets/{id}`. Shows copy a preset's steps; later preset edits do not change existing shows.
+- `GET`, `POST /api/sessions` (name, section codes, `leadTimeS`; sections sit left to right on one shared grid; the response's `joinUrl` is `/app/mockup/?session=<id>`); `GET /api/sessions/{id}`; `POST /api/sessions/{id}/activate` (repeat returns the active session).
+- `GET`, `POST /api/sessions/{id}/shows`; `PATCH`, `DELETE /api/shows/{id}` (drafts only).
+- `POST /api/shows/{id}/preview`: `{payload}`, compiled but not stored.
+- `POST /api/shows/{id}/publish`: the published show. Publishing again returns the same show.
+
+**Rules.** Creating, editing, deleting or publishing a show is allowed only while server UTC is at or before `startUtc - leadTimeS`; an edit checks both the stored and the proposed start (409 `cutoff_passed`). Publishing needs an active session (409 `session_inactive`) and no time overlap with another published show in the session (409 `overlap`). Published shows cannot be edited or deleted (409 `published_locked`). Bad fields or `endUtc <= startUtc` are 422 `invalid_show` (`invalid_preset`, `invalid_session` for those bodies; a body that is not JSON is `invalid_request`); a plan the compiler rejects, including the flash check, is 422 `invalid_plan`. Unknown ids are 404 `not_found`; an unreachable compiler is 502 `compiler_unavailable`; a server without `COORDINATOR_TOKEN` rejects coordinator calls with 503 `token_not_configured`, and one without `MONGODB_URI` answers 503 `database_not_configured`.
+
+**Compiler service** (`compiler/`, private, no public route): `POST /compile` with `{plan, venue: {sections}}` returns `{payload}` or 422 `{code: "invalid_plan", message}`. `api` reaches it through the Vercel binding that injects `COMPILER_URL`.
+
+**Not stored:** which phones joined or where they sit. Fans only read.
+
+**Environment variables:** `MONGODB_URI`, `MONGODB_DB` (optional), `COORDINATOR_TOKEN` (`api`); `COMPILER_URL` (injected on Vercel, set by hand locally). `python -m backend.seed` adds the default presets (`shows/presets.json`) to an empty database.
 
 ## Show payload
 
