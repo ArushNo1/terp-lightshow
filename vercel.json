@@ -11,7 +11,21 @@
       "root": "backend",
       "framework": "fastapi",
       "entrypoint": "main:app",
-      "buildCommand": "cp ../shows/venue.json venue.json"
+      "buildCommand": "cp ../shows/venue.json venue.json",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "compiler",
+          "format": "url",
+          "env": "COMPILER_URL"
+        }
+      ]
+    },
+    "compiler": {
+      "root": "compiler",
+      "framework": "express",
+      "entrypoint": "server.mjs",
+      "buildCommand": "sh build.sh"
     }
   },
   "redirects": [
@@ -29,11 +43,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": { "service": "api" }
+      "destination": {
+        "service": "api"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": { "service": "site" }
+      "destination": {
+        "service": "site"
+      }
     }
   ]
 }

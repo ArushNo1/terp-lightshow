@@ -69,7 +69,7 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 
 ### D8. 3 flashes per second, enforced only by the validator
 
-- **Choice:** the payload validator rejects ON transitions under 334 ms apart (`MIN_ON_GAP_MS` in `lib/compiler/validate-payload.mjs`), so a phone turns on at most 3 times per second (1000 / 334). It runs in the compiler and in `npm run validate`. There are no runtime clamps, consent gates or warnings (#118, #122, #127).
+- **Choice:** the payload validator rejects ON transitions under 334 ms apart (`MIN_ON_GAP_MS` in `lib/compiler/check-payload.mjs`, run by the CLI `lib/compiler/validate-payload.mjs`), so a phone turns on at most 3 times per second (1000 / 334). It runs in the compiler and in `npm run validate`. There are no runtime clamps, consent gates or warnings (#118, #122, #127).
 - **Alternatives:** also clamp at runtime in playback; a consent modal; coordinator-side minimums. Earlier versions had these (#62) and they were removed so the rule lives in one place.
 - **Evidence:** `node --test test/validate-payload.test.mjs test/snake.test.mjs`; CI runs `npm run validate` on every PR (#36, #49).
 - **Weakness:** a payload that bypasses the validator is not checked on the phone. The 3 per second figure is a project choice, not derived from a measurement here.
@@ -172,7 +172,7 @@ The browser engine in `lib/runtime/playback.js` anchors corrected UTC to a monot
 
 ## Safety
 
-The payload validator (`lib/compiler/validate-payload.mjs`) rejects ON transitions less than 334 ms apart, which caps every phone at 3 flashes per second. It runs when the compiler builds a payload and in `npm run validate`; it is the only flash check. CI (#36) runs lint, unit tests, the coordinator build and `npm run validate` on every PR.
+The payload validator (`lib/compiler/check-payload.mjs`; CLI `lib/compiler/validate-payload.mjs`) rejects ON transitions less than 334 ms apart, which caps every phone at 3 flashes per second. It runs when the compiler builds a payload and in `npm run validate`; it is the only flash check. CI (#36) runs lint, unit tests, the coordinator build and `npm run validate` on every PR.
 
 ## Progress tracker
 

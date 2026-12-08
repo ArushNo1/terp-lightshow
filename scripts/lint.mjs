@@ -4,6 +4,8 @@
 // - Markdown allowlist: no tracked .md files beyond MARKDOWN_ALLOWED. New rules
 //   belong in this script, tests or CI, not in new prose files.
 // - Every relative markdown link in tracked .md files points at an existing file.
+// - Browser-shared modules (lib/runtime, lib/patterns, the pure compiler) use no Node-only APIs,
+//   because the coordinator bundle, the static pages and the compile service import them.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -17,6 +19,8 @@ const MARKDOWN_ALLOWED = [
   /^shows\/plans\/[^/]+\.storyboard\.md$/,
 ];
 const jsExts = new Set(['.js', '.mjs', '.cjs']);
+const BROWSER_SHARED = [/^lib\/runtime\/[^/]+\.js$/, /^lib\/patterns\/[^/]+\.js$/, /^lib\/compiler\/(check-payload|check-plan|compile)\.mjs$/];
+const NODE_ONLY = /(?:from|import)\s+['"]node:|import\(\s*['"]node:|\bprocess\.|\brequire\(/;
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -40,6 +44,9 @@ for (const file of walk(root)) {
       execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
     } catch (err) {
       failures.push(`${rel}: ${String(err.stderr || err.message).trim()}`);
+    }
+    if (BROWSER_SHARED.some(pattern => pattern.test(rel)) && NODE_ONLY.test(readFileSync(file, 'utf8'))) {
+      failures.push(`${rel}: browser-shared module uses a Node-only API (node: import, process or require)`);
     }
   } else if (ext === '.json') {
     checked++;

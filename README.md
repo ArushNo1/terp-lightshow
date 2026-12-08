@@ -26,7 +26,8 @@ apps/sim/             laptop simulator: payload as a seat grid
 apps/index.html       site landing page
 lib/runtime/          phone-side modules: playback, torch, screen, clock, seat
 lib/patterns/         pattern generators (row/col sweep, ripple, snake)
-lib/compiler/         plan -> payload compiler and payload validator
+lib/compiler/         plan -> payload compiler and validators (compile.mjs and check-*.mjs have no Node imports; build-show.mjs and validate-payload.mjs are the CLIs)
+compiler/             private Node compile service the API calls (POST /compile)
 shows/venue.json      venue sections and grid sizes
 shows/plans/          authored show plans (compiler input)
 shows/payloads/       compiled payloads phones download (compiler output)
@@ -53,11 +54,14 @@ npm run dev
 # Fan mockup at http://127.0.0.1:5174/
 npm run dev:mockup
 
+# Compile service at http://127.0.0.1:8002/compile (the API calls it for preview and publish)
+npm run dev:compiler
+
 # Coordinator API at http://127.0.0.1:8001/api/venues
 # Needs a MongoDB: a free Atlas cluster, or a local one (mongodb://127.0.0.1:27017).
 python3 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements-dev.txt
-export MONGODB_URI='<connection string>' COORDINATOR_TOKEN='<any secret>'
+export MONGODB_URI='<connection string>' COORDINATOR_TOKEN='<any secret>' COMPILER_URL='http://127.0.0.1:8002'
 .venv/bin/python -m backend.seed      # default presets into an empty database
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 .venv/bin/python -m unittest discover -s backend -t .   # tests use mongomock, no database needed
@@ -84,7 +88,7 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 
 ## Deploy
 
-Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. Env vars for `api` (set in the Vercel project, never committed): `MONGODB_URI` (MongoDB connection string; the Vercel MongoDB Atlas integration sets it), `MONGODB_DB` (optional, default `terp_lightshow`) and `COORDINATOR_TOKEN` (shared secret the coordinator sends as `Authorization: Bearer`). Run `python -m backend.seed` once against a new database. Contract: [Coordinator API](docs/DESIGN.md#coordinator-api).
+Vercel deploys the repo as one project with three services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. `compiler` (Express, `compiler/server.mjs`) has no public route; its build (`compiler/build.sh`) copies `lib/` and `schema/` into the service root, and `api` reaches it through a service binding that injects `COMPILER_URL`. Run them locally with `vercel dev`. Env vars for `api` (set in the Vercel project, never committed): `MONGODB_URI` (MongoDB connection string; the Vercel MongoDB Atlas integration sets it), `MONGODB_DB` (optional, default `terp_lightshow`) and `COORDINATOR_TOKEN` (shared secret the coordinator sends as `Authorization: Bearer`). Run `python -m backend.seed` once against a new database. Contract: [Coordinator API](docs/DESIGN.md#coordinator-api).
 
 The index’s Phone link opens `/app/mockup/`. Both apps load `data/game.json` from the site’s `/data/game.json` URL in local development and in the static build. Edit the file in the repository to change the shared mock game. The phone uses it for section and seat selection. The coordinator uses it in a fresh browser and when you choose **Reset demo**. Coordinator edits stay in browser storage. The previous `/apps/mockup/` URL also serves the mockup.
 
