@@ -50,8 +50,8 @@ One entry per core decision. Evidence is a file, test, command or merged PR in t
 
 - **Choice:** a section is a rectangle on a rows x cols grid; the fan's tap maps to a cell (`lib/runtime/seat.js`, `shows/venue.json`, #7, #59). Phones with no usable seat get a per-section or global fallback timeline (#83).
 - **Alternatives:** GPS or Bluetooth positioning; typed seat numbers; no position (a whole section as one blob).
-- **Evidence:** mapping edge cases are tested: `node --test test/seat.test.mjs`. The fallback is not built yet: #83.
-- **Weakness:** a tap is an estimate, so ripples are approximate. Until #83 lands, a phone without seat data stays dark. Bitmap patterns (#67) cannot tolerate wrong cells.
+- **Evidence:** mapping edge cases are tested: `node --test test/seat.test.mjs`. Fallback payload, compiler, validator and lookup: `node --test test/fallback.test.mjs`; the phone UI for it follows #18.
+- **Weakness:** a tap is an estimate, so ripples are approximate. A fallback phone plays its section centre's timeline. Bitmap patterns (#67) cannot tolerate wrong cells.
 
 ### D6. Payload v2: explicit per-seatcode events
 
@@ -118,7 +118,7 @@ A browser-only React coordinator mockup (`apps/coordinator/`) demonstrates the p
 
 ## Show payload
 
-One immutable JSON file per show (payload version 2, #80) uses `version`, `showId`, `startUtc`, `endUtc`, `sections` and `seats`. Each section has only `rows` and `cols`. `seats` maps a seatcode `<section>-<row>-<col>` (zero-based row and col, built and parsed only by `seatcode()` / `parseSeatcode()` in `lib/runtime/seatcode.js`, see Seat model) to an ordered list of events `{ "time": ms from show start, "action": "on" | "off" }`. Times strictly increase, actions alternate starting with `on`, and the last action is `off`. A seat missing from `seats` stays OFF.
+One immutable JSON file per show (payload version 2, #80) uses `version`, `showId`, `startUtc`, `endUtc`, `sections`, `seats` and an optional global `fallback`. Each section has `rows`, `cols` and an optional `fallback` (#83, below). `seats` maps a seatcode `<section>-<row>-<col>` (zero-based row and col, built and parsed only by `seatcode()` / `parseSeatcode()` in `lib/runtime/seatcode.js`, see Seat model) to an ordered list of events `{ "time": ms from show start, "action": "on" | "off" }`. Times strictly increase, actions alternate starting with `on`, and the last action is `off`. A seat missing from `seats` stays OFF.
 
 The structural schema is `schema/payload-v2.schema.json` and a two-section fixture in `fixtures/sample-show.json`. `lib/compiler/validate-payload.mjs` enforces ordering, alternation, the final OFF, valid coordinates, duration, and ON spacing beyond the structural schema. Version 1 payloads (per-cell toggle arrays) are no longer accepted.
 
@@ -126,7 +126,7 @@ The structural schema is `schema/payload-v2.schema.json` and a two-section fixtu
 
 **Payload v2 (#80):** the compiler (`lib/compiler/build-show.mjs`) emits v2: patterns return a flat `{ [seatcode]: events }` map (each pulse is an `on`/`off` pair), and the compiler merges overlapping pulses per seat and validates before writing. The compiler's pattern table is ripple, rowByRow, colByCol and snake. The phone app, simulator and `lib/runtime/playback.js` read a seat's events through `getTimeline(payload, seat)` in `lib/runtime/timeline.js`; `shows/payloads/` and `fixtures/` are v2. Tradeoff: explicit actions make the file larger than bare timestamps; the example full-venue show went from 42074 to 206760 raw bytes (12842 gzip), still under the 500 KB target.
 
-**Phones without usable seat data (#83):** a missing seat tap, a wrong tap or a section with no data currently leaves the phone dark. The payload will carry a per-section fallback timeline and a global default, so these fans take part in the show. Sweeps and ripples tolerate such gaps; bitmap patterns (#67) do not.
+**Phones without usable seat data (#83):** each section may carry an optional `fallback` timeline (`sections.<code>.fallback`) and the payload an optional global default (top-level `fallback`), both in the seat event format. `resolveTimeline(payload, seat)` in `lib/runtime/timeline.js` returns `{ events, source }`: the seat's events (`source: 'seat'`) when `seat` is a cell of a section in the payload, else the section `fallback` (`'section'`) when the section is in the payload but the seat is missing or off the grid, else the global `fallback` (`'default'`), else `[]` (`'none'`, for a clear "not in a seated section" state). `seat` may be a seatcode, `{ section, row, col }`, `{ section }` or null. A cell inside the grid that the show leaves dark stays OFF; fallbacks never override a pattern's darkness. `getTimeline` returns `resolveTimeline(...).events`. The validator holds both kinds of fallback to the same structural and 334 ms ON-spacing checks as seat timelines. Gap filling is **nearest-cell**: the compiler copies the nonempty timeline of the cell nearest the section centre (ties row-major) as the section fallback, and of the cell nearest the centre of the shared `layout` grid as the global default (without a layout, the first section fallback); a section with no lit cell gets no fallback. Rejected: a section-wide pattern (the union of every cell's pulses), which turns a sweep or ripple into one long ON per section and loses the pulse shape, and needs re-merging to stay under the flash cap, whereas a copied cell timeline already passed it. Tradeoff: an unlocated phone lights with its section centre, off by up to half a section; the fallbacks took `shows/payloads/example.json` from 206760 to 208034 raw bytes (12842 to 12986 gzip). Sweeps and ripples tolerate this; bitmap patterns (#67) do not (a centre cell's pixel is wrong for the rest of the section), so #67 must decide whether a bitmap show omits fallbacks. The plan's `fallback` field stays reserved. Phone-side use (no-seat and no-section states in the seat picker) follows #18.
 
 ## Show plan
 
@@ -135,7 +135,7 @@ The compiler input (#84), validated by `schema/plan.schema.json` before compilin
 - `showId`: letters, digits, hyphens, underscores. `startUtc`, `endUtc`: RFC 3339 date-times; the show lasts `endUtc - startUtc`.
 - `layout` (optional): section code to `{ row, col }`, the section's top-left on the shared grid used by ripple and snake. It also declares the participating sections: venue sections missing from `layout` are excluded from the show (no events, absent from the payload's `sections`), and naming a section the venue lacks is an error. Without `layout`, every venue section takes part.
 - `steps`: ordered, nonempty. Each is `{ pattern, offsetMs, params }` with `pattern` one of `ripple`, `rowByRow`, `colByCol`, `snake`, `offsetMs` an integer >= 0 (ms from show start), and `params` exactly the fields that pattern accepts (the schema lists them; unknown fields are rejected).
-- `fallback` (optional): placeholder object. #83 defines its shape and behavior.
+- `fallback` (optional): reserved object; the compiler ignores it and builds payload fallbacks for every show (#83, see Show payload).
 
 **Merge rule.** Each step yields `[on, off]` pulses per seatcode. Overlapping or touching pulses on a seat combine as OR (the union of ON intervals), independent of step order. Alternatives rejected: override or last-writer-wins would let a later step erase an earlier step's light, so reordering steps would change the show; dropping the later pulse loses content silently.
 

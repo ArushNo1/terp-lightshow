@@ -41,7 +41,7 @@ test('compiles the example using all three patterns into a v2 payload', context 
   const payload = readJson(output);
   assert.equal(payload.showId, plan.showId);
   assert.equal(payload.version, 2);
-  assert.deepEqual(payload.sections.A, { rows: 10, cols: 20 });
+  assert.deepEqual(payload.sections.A, { rows: 10, cols: 20, fallback: payload.seats['A-4-9'] });
   assert.deepEqual(times(payload.seats['A-0-0'].slice(0, 4)), [0, 100, 2000, 2100]);
   assert.deepEqual(actions(payload.seats['A-0-0'].slice(0, 4)), ['on', 'off', 'on', 'off']);
   assert.deepEqual(payload.seats['A-5-10'].slice(-2), [{ time: 4000, action: 'on' }, { time: 4080, action: 'off' }]);
