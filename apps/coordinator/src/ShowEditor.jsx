@@ -63,7 +63,7 @@ function StepEditor({ step, index, count, sections, disabled, onChange, onMove, 
             onChange={(e) => onChange({ ...step, offsetMs: Math.max(0, Math.round(+e.target.value || 0)) })}
           />
         </Field>
-        {fields.map(({ key, label, choices, min, step: increment = 1, scale = 1 }) => (
+        {fields.map(({ key, label, type, choices, min, step: increment = 1, scale = 1 }) => (
           <Field label={label} key={key}>
             {choices ? (
               <select
@@ -76,6 +76,8 @@ function StepEditor({ step, index, count, sections, disabled, onChange, onMove, 
                   </option>
                 ))}
               </select>
+            ) : type === "text" ? (
+              <input type="text" value={step.params[key] ?? ""} onChange={(e) => setParam(key, e.target.value)} />
             ) : (
               <input
                 type="number"

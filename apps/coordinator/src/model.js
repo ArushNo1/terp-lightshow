@@ -10,11 +10,14 @@ export const patterns = [
   { id: "colByCol", name: "Column sweep", description: "One column at a time, across the room." },
   { id: "ripple", name: "Ripple", description: "A ring of light growing out from one seat." },
   { id: "snake", name: "Snake", description: "A band of lit seats weaving through the rows." },
+  { id: "strobe", name: "Strobe", description: "Every seat flashes together. Good for testing one phone." },
+  { id: "morse", name: "Morse code", description: "Every seat blinks a message in Morse code." },
 ];
 export const patternName = (id) => patterns.find((p) => p.id === id)?.name ?? id;
 
-// Editable fields per pattern, in the order the step editor shows them. `scale` converts between
-// the plan value and the value shown (ripple speed is cells per ms in the plan, cells per second here).
+// Editable fields per pattern, in the order the step editor shows them. `type: "text"` fields are
+// stored as strings. `scale` converts between the plan value and the value shown (ripple speed is
+// cells per ms in the plan, cells per second here).
 export const stepFields = {
   rowByRow: [
     { key: "direction", label: "Direction", choices: [["down", "Front to back"], ["up", "Back to front"]] },
@@ -39,6 +42,16 @@ export const stepFields = {
     { key: "stepMs", label: "Time per move (ms)", min: 1 },
     { key: "durationMs", label: "Duration (ms)", min: 1 },
     { key: "path", label: "Path", choices: [["serpentine", "Back and forth"], ["row-major", "Row by row"]] },
+    { key: "loops", label: "Loops", min: 1 },
+  ],
+  strobe: [
+    { key: "periodMs", label: "Time between flashes (ms)", min: 334 },
+    { key: "onMs", label: "Each flash lit for (ms)", min: 1 },
+    { key: "durationMs", label: "Duration (ms)", min: 1 },
+  ],
+  morse: [
+    { key: "text", label: "Message", type: "text" },
+    { key: "unitMs", label: "Dot length (ms)", min: 167 },
     { key: "loops", label: "Loops", min: 1 },
   ],
 };

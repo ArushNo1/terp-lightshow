@@ -55,7 +55,7 @@ class DatabaseConfigTest(unittest.TestCase):
 
 class SeedTest(ApiTest):
     def test_seed_adds_the_default_presets_once(self):
-        self.assertEqual(seed(self.db, self.now), 4)
+        self.assertEqual(seed(self.db, self.now), 6)
         self.assertEqual(seed(self.db, self.now), 0)
         names = [preset["name"] for preset in self.call("GET", "/api/presets").json()]
-        self.assertEqual(names, ["Row sweep", "Column sweep", "Ripple", "Snake"])
+        self.assertEqual(names, ["Row sweep", "Column sweep", "Ripple", "Snake", "Strobe", "Morse"])

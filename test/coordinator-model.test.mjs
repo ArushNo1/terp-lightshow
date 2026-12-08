@@ -50,8 +50,8 @@ test('the downloaded plan compiles with npm run publish:show', context => {
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, 'shows', 'plans'), { recursive: true });
   copyFileSync(new URL('../shows/venue.json', import.meta.url), join(cwd, 'shows', 'venue.json'));
-  const steps = patterns.map(({ id }, index) => defaultStep(id, index * 12000, session.sections));
-  const plan = buildPlan(draft({ id: 'coordinator-plan', end: '2026-12-09T23:11:00', start: '2026-12-09T23:10:00', steps }), session);
+  const steps = patterns.map(({ id }, index) => defaultStep(id, index * 9000, session.sections));
+  const plan = buildPlan(draft({ id: 'coordinator-plan', end: '2026-12-09T23:12:00', start: '2026-12-09T23:10:00', steps }), session);
   writeFileSync(join(cwd, 'shows', 'plans', 'coordinator-plan.plan.json'), JSON.stringify(plan));
   const cli = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [cli, '--publish', 'coordinator-plan'], { cwd, encoding: 'utf8' });
@@ -133,4 +133,10 @@ test('deleting is not tied to the cutoff, editing is', () => {
   const pastCutoff = draft({ start: '2026-12-09T23:00:14' });
   assert.equal(frozen(pastCutoff, session, now), true);
   assert.equal(pastCutoff.state, 'draft'); // the UI offers Delete for any draft
+test('strobe and morse have editor fields, and the morse message is a text field', () => {
+  assert.deepEqual(stepFields.strobe.map((f) => f.key), ['periodMs', 'onMs', 'durationMs']);
+  assert.equal(stepFields.strobe[0].min, 334);
+  const text = stepFields.morse.find((f) => f.key === 'text');
+  assert.equal(text.type, 'text');
+  assert.equal(typeof defaultStep('morse').params.text, 'string');
 });
