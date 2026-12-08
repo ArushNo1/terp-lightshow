@@ -100,8 +100,9 @@ export function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
-// One section's seats as a preview grid. `lit(row, col)` says whether a seat is ON.
-export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false }) {
+// One section's seats as a preview grid. `lit(row, col)` says whether a seat is ON. With `onSelect`
+// each seat is a button that calls `onSelect(row, col)`; `selected` is the `[row, col]` to mark.
+export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false, onSelect, selected }) {
   return (
     <div className={`seat-map ${compact ? "compact" : ""}`}>
       <div className="room-front">
@@ -126,12 +127,22 @@ export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false 
             <span className="grid-label">{String.fromCharCode(65 + r)}</span>
             {Array.from({ length: cols }, (_, c) => {
               const on = Boolean(lit?.(r, c));
-              return (
-                <div
+              const name = `Seat ${String.fromCharCode(65 + r)}${c + 1}`;
+              const chosen = selected?.[0] === r && selected?.[1] === c;
+              const className = `seat ${on ? "occupied" : ""} ${chosen ? "selected" : ""}`;
+              return onSelect ? (
+                <button
+                  type="button"
                   key={c}
-                  className={`seat ${on ? "occupied" : ""}`}
-                  aria-label={`Seat ${String.fromCharCode(65 + r)}${c + 1}, ${on ? "lit" : "dark"}`}
+                  className={className}
+                  aria-label={chosen ? `${name}, selected` : name}
+                  aria-pressed={chosen}
+                  onClick={() => onSelect(r, c)}
                 >
+                  <span className="seat-center" />
+                </button>
+              ) : (
+                <div key={c} className={className} aria-label={`${name}, ${on ? "lit" : "dark"}`}>
                   <span className="seat-center" />
                 </div>
               );
@@ -139,7 +150,7 @@ export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false 
           </div>
         ))}
       </div>
-      <div className="grid-legend">
+      <div className="grid-legend" hidden={Boolean(onSelect)}>
         <span>
           <i className="legend-box filled" />
           Light on

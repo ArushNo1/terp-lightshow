@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Download, Library, Pause, Play, Plus, RotateCcw, Save, Trash2, Check, LockKeyhole, Undo2 } from "lucide-react";
-import FramesEditor from "./FramesEditor.jsx";
+import { Download, Eye, Library, Pause, Play, Plus, RotateCcw, Save, Check, LockKeyhole, Undo2 } from "lucide-react";
 import { Badge, Button, Field, Modal, Notice, SeatGrid, SectionHead } from "./components.jsx";
+import StepEditor from "./StepEditor.jsx";
+import Timeline from "./Timeline.jsx";
+import {
+  initialView,
+  soloAfterMove,
+  soloAfterRemove,
+  viewAfterAdd,
+  viewAfterMove,
+  viewAfterRemove,
+  viewSelect,
+  viewToggle,
+} from "./editor-model.js";
 import {
   buildPlan,
   compile,
@@ -10,95 +21,13 @@ import {
   frozen,
   litAt,
   patternName,
-  patterns,
-  stepFields,
+  soloDraft,
+  stepSpanMs,
   toDraft,
   toShowBody,
   validateDraft,
   withEnd,
 } from "./model.js";
-
-function StepEditor({ step, index, count, sections, session, disabled, onChange, onMove, onRemove }) {
-  const fields = stepFields[step.pattern];
-  const grid = sections[step.params.originSection] ?? Object.values(sections)[0] ?? { rows: 1, cols: 1 };
-  const options = (choices) =>
-    choices === "sections"
-      ? Object.entries(sections).map(([code, s]) => [code, `${code} · ${s.label}`])
-      : choices === "rows"
-        ? Array.from({ length: grid.rows }, (_, i) => [i, String.fromCharCode(65 + i)])
-        : choices === "cols"
-          ? Array.from({ length: grid.cols }, (_, i) => [i, String(i + 1)])
-          : choices;
-  const setParam = (key, value) => onChange({ ...step, params: { ...step.params, [key]: value } });
-  return (
-    <fieldset className="panel form-panel step-editor" disabled={disabled}>
-      <SectionHead title={`${index + 1}. ${patternName(step.pattern)}`}>
-        <div className="button-row">
-          <button type="button" className="icon-button" aria-label="Move step up" disabled={index === 0} onClick={() => onMove(-1)}>
-            <ArrowUp size={16} />
-          </button>
-          <button type="button" className="icon-button" aria-label="Move step down" disabled={index === count - 1} onClick={() => onMove(1)}>
-            <ArrowDown size={16} />
-          </button>
-          <button type="button" className="icon-button" aria-label="Remove step" disabled={count === 1} onClick={onRemove}>
-            <Trash2 size={16} />
-          </button>
-        </div>
-      </SectionHead>
-      <div className="form-columns">
-        <Field label="Pattern">
-          <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections, session.layout))}>
-            {patterns.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Starts at (ms into the show)">
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={step.offsetMs}
-            onChange={(e) => onChange({ ...step, offsetMs: Math.max(0, Math.round(+e.target.value || 0)) })}
-          />
-        </Field>
-        {fields.map(({ key, label, type, choices, min, step: increment = 1, scale = 1 }) => (
-          <Field label={label} key={key}>
-            {choices ? (
-              <select
-                value={step.params[key]}
-                onChange={(e) => setParam(key, typeof step.params[key] === "number" ? +e.target.value : e.target.value)}
-              >
-                {options(choices).map(([value, text]) => (
-                  <option key={value} value={value}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            ) : type === "text" ? (
-              <input type="text" value={step.params[key] ?? ""} onChange={(e) => setParam(key, e.target.value)} />
-            ) : (
-              <input
-                type="number"
-                min={min}
-                step={increment}
-                value={+(step.params[key] * scale).toFixed(4)}
-                onChange={(e) => {
-                  const value = +e.target.value / scale;
-                  setParam(key, increment === "any" ? value : Math.round(value));
-                }}
-              />
-            )}
-          </Field>
-        ))}
-      </div>
-      {step.pattern === "frames" && <FramesEditor step={step} session={session} disabled={disabled} onChange={onChange} />}
-      <small className="field-help">{patterns.find((p) => p.id === step.pattern)?.description}</small>
-    </fieldset>
-  );
-}
 
 function downloadPlan(draft, session) {
   const plan = buildPlan(draft, session);
@@ -116,20 +45,72 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
   const [presetName, setPresetName] = useState("");
+  const [view, setView] = useState(() => initialView(draft.steps.length));
+  const [solo, setSolo] = useState(null); // index of the step previewed alone
+  const [seek, setSeek] = useState(0); // bumped when the playhead jumps while playing, to restart the clock
+  const [reveal, setReveal] = useState(null); // { index } to scroll a step's editor into view
   const locked = frozen(initial, session, now);
-  const errors = validateDraft(draft, session, shows, now);
+  // "Enter a show name." waits for the first save attempt; everything else shows while editing.
+  const errors = validateDraft(draft, session, shows, now, { requireName: attempted });
   const result = useMemo(() => compile(draft, session), [draft.steps, draft.start, draft.end, draft.id, session]);
+  const soloIndex = solo !== null && solo < draft.steps.length ? solo : null;
+  const soloResult = useMemo(
+    () => (soloIndex === null ? result : compile(soloDraft(draft, soloIndex), session)),
+    [result, soloIndex, draft.steps, draft.start, draft.end, draft.id, session],
+  );
+  const spans = draft.steps.map((step) => stepSpanMs(step, session));
   const total = Math.max(1000, durationMs(draft) || 30000);
   const patch = (value) => {
-    // end is always derived from start and steps (only name edits leave it alone).
+    // end is always derived from start and steps (only name edits leave it alone). The preview
+    // keeps its position and keeps playing; only the reset button rewinds it.
     setDraft((d) => {
       const next = { ...d, ...value };
       return "start" in value || "steps" in value ? withEnd(next, session) : next;
     });
-    setRunning(false);
-    setElapsed(0);
   };
   const setSteps = (steps) => patch({ steps });
+  const select = (index, scroll = true) => {
+    setView((v) => viewSelect(v, index));
+    if (scroll) setReveal({ index });
+  };
+  const soloStep = (index) => {
+    if (soloIndex === index) return setSolo(null);
+    setSolo(index);
+    setElapsed(draft.steps[index].offsetMs);
+    setSeek((n) => n + 1);
+    setRunning(true);
+  };
+  const moveStep = (index, delta) => {
+    const steps = [...draft.steps];
+    [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
+    setSteps(steps);
+    setView((v) => viewAfterMove(v, index, delta));
+    setSolo((s) => soloAfterMove(s, index, delta));
+  };
+  const removeStep = (index) => {
+    setSteps(draft.steps.filter((_, i) => i !== index));
+    setView((v) => viewAfterRemove(v, index, draft.steps.length - 1));
+    setSolo((s) => soloAfterRemove(s, index));
+  };
+  const addStep = () => {
+    // Start the new step after the last one's offset plus a few seconds.
+    const last = Math.max(0, ...draft.steps.map((s) => s.offsetMs));
+    setSteps([...draft.steps, defaultStep("colByCol", last + 5000, session.sections)]);
+    setView((v) => viewAfterAdd(v, draft.steps.length + 1));
+    setReveal({ index: draft.steps.length });
+  };
+  const replaceSteps = (steps) => {
+    setSteps(steps);
+    setView(initialView(steps.length));
+    setSolo(null);
+  };
+
+  useEffect(() => {
+    if (elapsed > total) setElapsed(total);
+  }, [total, elapsed]);
+  useEffect(() => {
+    if (reveal) document.getElementById(`step-${reveal.index}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [reveal]);
 
   useEffect(() => {
     if (!running) return;
@@ -147,7 +128,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [running, total]);
+  }, [running, total, seek]);
 
   async function doUnpublish() {
     if (!window.confirm("Unpublish this show? Phones stop it within about 20 seconds.")) return;
@@ -163,7 +144,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
 
   async function submit(andPublish) {
     setAttempted(true);
-    if (errors.length || result.error) return;
+    if (validateDraft(draft, session, shows, now).length || result.error) return;
     setBusy(true);
     try {
       const saved = await save(draft.id, toShowBody(draft));
@@ -228,6 +209,20 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
           </ul>
         </Notice>
       )}
+      <Timeline
+        steps={draft.steps}
+        spans={spans}
+        totalMs={total}
+        elapsed={elapsed}
+        selected={view.selected}
+        readOnly={locked}
+        onSelect={select}
+        onMove={(index, offsetMs) => setSteps(draft.steps.map((s, i) => (i === index ? { ...s, offsetMs } : s)))}
+        onScrub={(ms) => {
+          setRunning(false);
+          setElapsed(ms);
+        }}
+      />
       <div className="editor-layout">
         <div className="editor-fields">
           <section className="panel form-panel">
@@ -265,24 +260,20 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
               sections={session.sections}
               session={session}
               disabled={locked}
+              expanded={view.expanded.includes(index)}
+              selected={view.selected === index}
+              solo={soloIndex === index}
+              spanMs={spans[index]}
+              onToggle={() => setView((v) => viewToggle(v, index))}
+              onSelect={() => view.selected !== index && select(index, false)}
+              onSolo={() => soloStep(index)}
               onChange={(next) => setSteps(draft.steps.map((s, i) => (i === index ? next : s)))}
-              onMove={(delta) => {
-                const steps = [...draft.steps];
-                [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
-                setSteps(steps);
-              }}
-              onRemove={() => setSteps(draft.steps.filter((_, i) => i !== index))}
+              onMove={(delta) => moveStep(index, delta)}
+              onRemove={() => removeStep(index)}
             />
           ))}
           {!locked && (
-            <Button
-              icon={Plus}
-              onClick={() => {
-                // Start the new step after the last one's offset plus a few seconds.
-                const last = Math.max(0, ...draft.steps.map((s) => s.offsetMs));
-                setSteps([...draft.steps, defaultStep("colByCol", last + 5000, session.sections)]);
-              }}
-            >
+            <Button icon={Plus} onClick={addStep}>
               Add pattern step
             </Button>
           )}
@@ -290,13 +281,22 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
         <div className="editor-preview">
           <section className="panel">
             <SectionHead title="Room preview" subtitle="Compiled in the browser with the same compiler the server publishes with." />
+            {soloIndex !== null && (
+              <div className="solo-chip">
+                <Eye size={15} aria-hidden="true" />
+                <span>Previewing step {soloIndex + 1} only</span>
+                <button type="button" onClick={() => setSolo(null)}>
+                  Show all steps
+                </button>
+              </div>
+            )}
             {Object.entries(session.sections).map(([code, grid]) => (
               <SeatGrid
                 key={code}
                 rows={grid.rows}
                 cols={grid.cols}
                 label={grid.label}
-                lit={(row, col) => litAt(result.payload, code, row, col, elapsed)}
+                lit={(row, col) => litAt(soloResult.payload, code, row, col, elapsed)}
               />
             ))}
             <div className="preview-controls">
@@ -304,7 +304,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
                 <Button
                   variant="primary"
                   icon={running ? Pause : Play}
-                  disabled={!result.payload}
+                  disabled={!soloResult.payload}
                   onClick={() => {
                     if (elapsed >= total) setElapsed(0);
                     setRunning(!running);
@@ -359,7 +359,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
               <button
                 key={preset.id}
                 onClick={() => {
-                  setSteps(structuredClone(preset.steps));
+                  replaceSteps(structuredClone(preset.steps));
                   setLibrary(false);
                 }}
               >

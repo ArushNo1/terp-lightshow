@@ -18,18 +18,19 @@ export const patterns = [
 export const patternName = (id) => patterns.find((p) => p.id === id)?.name ?? id;
 
 // Editable fields per pattern, in the order the step editor shows them. `type: "text"` fields are
-// stored as strings. `scale` converts between the plan value and the value shown (ripple speed is
-// cells per ms in the plan, cells per second here).
+// stored as strings. `scale` converts between the plan value and the value shown: times are integer
+// ms in the plan and seconds here (0.001), ripple speed is cells per ms in the plan, cells per
+// second here. `min` is in plan units.
 export const stepFields = {
   rowByRow: [
     { key: "direction", label: "Direction", choices: [["down", "Front to back"], ["up", "Back to front"]] },
-    { key: "stepMs", label: "Time between rows (ms)", min: 1 },
-    { key: "onMs", label: "Each row lit for (ms)", min: 1 },
+    { key: "stepMs", label: "Time between rows (s)", min: 1, scale: 0.001, step: 0.1 },
+    { key: "onMs", label: "Each row lit for (s)", min: 1, scale: 0.001, step: 0.1 },
   ],
   colByCol: [
     { key: "direction", label: "Direction", choices: [["right", "Left to right"], ["left", "Right to left"]] },
-    { key: "stepMs", label: "Time between columns (ms)", min: 1 },
-    { key: "onMs", label: "Each column lit for (ms)", min: 1 },
+    { key: "stepMs", label: "Time between columns (s)", min: 1, scale: 0.001, step: 0.1 },
+    { key: "onMs", label: "Each column lit for (s)", min: 1, scale: 0.001, step: 0.1 },
   ],
   ripple: [
     { key: "originSection", label: "Origin section", choices: "sections" },
@@ -37,30 +38,45 @@ export const stepFields = {
     { key: "originCol", label: "Origin column", choices: "cols" },
     { key: "speed", label: "Speed (seats per second)", min: 0.001, step: "any", scale: 1000 },
     { key: "ringWidth", label: "Ring width (seats)", min: 0.1, step: "any" },
-    { key: "durationMs", label: "Duration (ms)", min: 1 },
+    { key: "durationMs", label: "Duration (s)", min: 1, scale: 0.001, step: 0.1 },
   ],
   snake: [
     { key: "length", label: "Band length (seats)", min: 1 },
-    { key: "stepMs", label: "Time per move (ms)", min: 1 },
-    { key: "durationMs", label: "Duration (ms)", min: 1 },
+    { key: "stepMs", label: "Time per move (s)", min: 1, scale: 0.001, step: 0.1 },
+    { key: "durationMs", label: "Duration (s)", min: 1, scale: 0.001, step: 0.1 },
     { key: "path", label: "Path", choices: [["serpentine", "Back and forth"], ["row-major", "Row by row"]] },
     { key: "loops", label: "Loops", min: 1 },
   ],
   strobe: [
-    { key: "periodMs", label: "Time between flashes (ms)", min: 334 },
-    { key: "onMs", label: "Each flash lit for (ms)", min: 1 },
-    { key: "durationMs", label: "Duration (ms)", min: 1 },
+    { key: "periodMs", label: "Time between flashes (s)", min: 334, scale: 0.001, step: "any" },
+    { key: "onMs", label: "Each flash lit for (s)", min: 1, scale: 0.001, step: 0.1 },
+    { key: "durationMs", label: "Duration (s)", min: 1, scale: 0.001, step: 0.1 },
   ],
   morse: [
     { key: "text", label: "Message", type: "text" },
-    { key: "unitMs", label: "Dot length (ms)", min: 167 },
+    { key: "unitMs", label: "Dot length (s)", min: 167, scale: 0.001, step: "any" },
     { key: "loops", label: "Loops", min: 1 },
   ],
   frames: [
-    { key: "frameMs", label: "Frame length (ms)", min: 1 },
+    { key: "frameMs", label: "Frame length (s)", min: 1, scale: 0.001, step: "any" },
     { key: "loops", label: "Loops", min: 1 },
   ],
 };
+
+/** Whole-ms plan value to the seconds shown in the editor, without float noise (1100 -> 1.1). */
+export const msToSec = (ms) => +(ms / 1000).toFixed(3);
+/** Seconds typed in the editor to whole ms (0.334 -> 334). */
+export const secToMs = (sec) => Math.round(+sec * 1000 + 1e-9);
+
+/** Plan value of a step field as the number its input shows. */
+export const fieldToInput = ({ scale = 1 }, value) => +(value * scale).toFixed(4);
+/** The `min` attribute of a field's input (plan-unit minimum converted for time fields; other scales keep it as is). */
+export const fieldMinInput = (field) => (field.min === undefined ? undefined : field.scale < 1 ? fieldToInput(field, field.min) : field.min);
+/** Number typed in a step field's input back to the plan value (integer unless step is "any"). */
+export function inputToField({ scale = 1, step = 1 }, input) {
+  const value = scale === 0.001 ? secToMs(input) : +input / scale;
+  return step === "any" && scale !== 0.001 ? value : Math.round(value);
+}
 
 /** A new step of `pattern` with the default preset's parameters (shows/presets.json). */
 export function defaultStep(pattern, offsetMs = 0, sections = {}, layout) {
@@ -140,12 +156,13 @@ export function withEnd(draft, session) {
   return end === null ? draft : { ...draft, end };
 }
 
-/** Problems the API would reject, checked before calling it. Compile errors come from `compile`. */
-export function validateDraft(draft, session, shows, now = Date.now()) {
+/** Problems the API would reject, checked before calling it. Compile errors come from `compile`.
+ *  `requireName: false` skips the empty-name check (a new show should not nag before the first save). */
+export function validateDraft(draft, session, shows, now = Date.now(), { requireName = true } = {}) {
   const errors = [];
   const start = parseUtc(draft.start);
   const end = parseUtc(draft.end);
-  if (!draft.name.trim()) errors.push("Enter a show name.");
+  if (requireName && !draft.name.trim()) errors.push("Enter a show name.");
   if (!Number.isFinite(start) || !Number.isFinite(end)) errors.push("Enter valid UTC start and end times.");
   else {
     if (end <= start) errors.push("End time must be after start time.");
@@ -201,3 +218,31 @@ export function joinUrl(sessionId, location, dev = false) {
   url.searchParams.set("session", sessionId);
   return url.href;
 }
+
+const spanCache = new WeakMap();
+const SPAN_START = "2026-01-01T00:00:00";
+
+/** How long one step lasts: its last OFF minus its offset, compiled on its own. 0 if it does not compile or has no events. Memoized per step object. */
+export function stepSpanMs(step, session) {
+  let bySession = spanCache.get(session);
+  if (!bySession) spanCache.set(session, (bySession = new WeakMap()));
+  if (bySession.has(step)) return bySession.get(step);
+  const last = contentLengthMs([step], session, SPAN_START);
+  const span = last === null ? 0 : Math.max(0, last - step.offsetMs);
+  bySession.set(step, span);
+  return span;
+}
+
+const TICK_STEPS_S = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+/** Ruler ticks for a show of `totalMs`: `{ ms, label }` from 0, spaced so there are at most ~12. */
+export function timelineTicks(totalMs) {
+  const stepS = TICK_STEPS_S.find((s) => totalMs / 1000 / s <= 12) ?? 1800;
+  const label = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+  const ticks = [];
+  for (let s = 0; s * 1000 <= totalMs; s += stepS) ticks.push({ ms: s * 1000, label: label(s) });
+  return ticks;
+}
+
+/** The draft with only step `index` (same timing), for previewing one step alone. The whole draft if the index is invalid. */
+export const soloDraft = (draft, index) =>
+  index === null || !draft.steps[index] ? draft : { ...draft, steps: [draft.steps[index]] };
