@@ -1,10 +1,43 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { loadGame } from '../../../lib/runtime/game.js';
+import { createLight } from '../../../lib/runtime/light.js';
+import { createPlayback } from '../../../lib/runtime/playback.js';
+import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
+import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
+import { formatCountdown, queueState, upcomingShows } from '../../../lib/runtime/showQueue.js';
+import { resolveTimeline } from '../../../lib/runtime/timeline.js';
+import torch from '../../../lib/runtime/torch.js';
 import './styles.css';
+
+// Fan app (docs/DESIGN.md "Fan flow"): the event QR opens ?session=<id>. The schedule and each
+// show's payload are downloaded before the show; playback then needs no network.
+const sessionId = new URLSearchParams(location.search).get('session');
+const clock = createPlaybackClock();
+const SCHEDULE_REFRESH_MS = 20000;
+
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.json();
+}
+const loadSchedule = () => getJson(`/api/sessions/${encodeURIComponent(sessionId)}/schedule`);
 
 function seatLabel(row, col) {
   return `Row ${row + 1}, seat ${col + 1}`;
+}
+function readSeat() {
+  try {
+    return JSON.parse(localStorage.getItem(`terp-seat-${sessionId}`));
+  } catch {
+    return null;
+  }
+}
+function saveSeat(seat) {
+  try {
+    localStorage.setItem(`terp-seat-${sessionId}`, JSON.stringify(seat));
+  } catch {
+    /* The seat lasts for this page. */
+  }
 }
 
 function SeatChart({ section, seat, onSelect }) {
@@ -33,39 +66,173 @@ function SeatChart({ section, seat, onSelect }) {
   );
 }
 
-function App({ game }) {
-  const [page, setPage] = useState('section');
-  const [section, setSection] = useState(null);
-  const [seat, setSeat] = useState(null);
+/** Corrected UTC (device clock plus the Date-header offset), refreshed four times a second. */
+function useCorrectedNow() {
+  const [now, setNow] = useState(() => Date.now() + clock.clockOffset());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now() + clock.clockOffset()), 250);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
+  const now = useCorrectedNow();
+  const [lightOn, setLightOn] = useState(false);
+  const [mode, setMode] = useState(null);
+  const [message, setMessage] = useState('');
+  const [payloads, setPayloads] = useState({});
+  const players = useRef(new Map());
+  const light = useMemo(
+    () => createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => setLightOn(false) }) }),
+    [],
+  );
+  const state = queueState(schedule.shows, now);
+  const seatRef = { section: section.code, row: seat.row, col: seat.col };
+
+  // Keep the schedule fresh so shows published later still reach this phone.
+  useEffect(() => {
+    const id = setInterval(() => loadSchedule().then(setSchedule).catch(() => {}), SCHEDULE_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [setSchedule]);
+
+  // Download every upcoming payload once while the light is on, so a dropped connection later
+  // does not matter. Payloads are immutable, so a cached copy is always right.
+  useEffect(() => {
+    if (!lightOn) return;
+    for (const show of upcomingShows(schedule.shows, Date.now() + clock.clockOffset())) {
+      if (payloads[show.id]) continue;
+      getJson(show.payloadUrl)
+        .then(payload => setPayloads(current => ({ ...current, [show.id]: payload })))
+        .catch(() => setMessage('Could not download a show. Retrying when the schedule refreshes.'));
+    }
+  }, [lightOn, schedule, payloads]);
+
+  // One playback per show; createPlayback itself waits for the start time and ends OFF.
+  useEffect(() => {
+    const show = state.show;
+    if (!lightOn || !show || players.current.has(show.id) || !payloads[show.id]) return;
+    const { events, source } = resolveTimeline(payloads[show.id], seatRef);
+    const player = createPlayback({
+      events,
+      startUtc: payloads[show.id].startUtc,
+      endUtc: payloads[show.id].endUtc,
+      clockOffset: clock.clockOffset,
+      setTorch: on => light.set(on),
+      onError: error => {
+        setMessage(error.message);
+        setLightOn(false);
+      },
+    });
+    players.current.set(show.id, player);
+    player.start();
+    if (source !== 'seat') setMessage('Your seat is not in this show; you will follow your section.');
+  }, [lightOn, state.show?.id, payloads]);
+
+  async function turnOn() {
+    setMessage('');
+    try {
+      await clock.ready;
+      await light.start();
+      setMode(light.mode);
+      setLightOn(true);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+  function turnOff() {
+    for (const player of players.current.values()) player.stop();
+    players.current.clear();
+    void light.stop();
+    setLightOn(false);
+  }
+  useEffect(() => turnOff, []);
+
+  return (
+    <>
+      <h1 tabIndex={-1}>{lightOn ? "You're in" : 'Ready'}</h1>
+      <p className="description">
+        {section.label} · {seatLabel(seat.row, seat.col)}
+      </p>
+      <div className="status-card" aria-live="polite">
+        {state.phase === 'idle' && <p>No shows are scheduled yet. Keep this page open.</p>}
+        {state.phase === 'waiting' && (
+          <>
+            <p className="next-label">Next show</p>
+            <p className="show-name">{state.show.name}</p>
+            <p className="countdown">{formatCountdown(state.msUntilStart)}</p>
+          </>
+        )}
+        {state.phase === 'playing' && (
+          <>
+            <p className="next-label">Now playing</p>
+            <p className="show-name">{state.show.name}</p>
+            <p className="countdown">{formatCountdown(state.msUntilEnd)} left</p>
+          </>
+        )}
+      </div>
+      {lightOn ? (
+        <>
+          <p className="selection">
+            {mode === 'torch'
+              ? 'Point your flashlight up and keep this page open.'
+              : 'Turn your screen brightness up and keep this page open.'}
+            {state.show && !payloads[state.show.id] && ' Downloading the show…'}
+          </p>
+          <div className="actions">
+            <button onClick={turnOff}>Stop</button>
+          </div>
+        </>
+      ) : (
+        <div className="actions">
+          <button onClick={onChangeSeat}>Change seat</button>
+          <button className="primary" onClick={turnOn}>
+            Turn on my light
+          </button>
+        </div>
+      )}
+      {message && <p className="selection" role="status">{message}</p>}
+    </>
+  );
+}
+
+function App({ initialSchedule }) {
+  const [schedule, setSchedule] = useState(initialSchedule);
+  const sections = Object.entries(schedule.sections).map(([code, s]) => ({ code, ...s }));
+  const saved = readSeat();
+  const savedSection = sections.find(s => s.code === saved?.section);
+  const [page, setPage] = useState(savedSection ? 'light' : 'section');
+  const [section, setSection] = useState(savedSection ?? (sections.length === 1 ? sections[0] : null));
+  const [seat, setSeat] = useState(savedSection ? { row: saved.row, col: saved.col } : null);
   const heading = useRef(null);
 
   useEffect(() => {
-    heading.current.focus();
+    heading.current?.focus();
   }, [page]);
 
-  function selectSection(nextSection) {
-    if (nextSection.id !== section?.id) setSeat(null);
-    setSection(nextSection);
+  function selectSection(next) {
+    if (next.code !== section?.code) setSeat(null);
+    setSection(next);
   }
 
   return (
     <>
       <Header />
       <main>
-        <p className="context">{game.name}</p>
+        <p className="context">{schedule.session.name}</p>
         {page === 'section' && (
           <>
             <h1 ref={heading} tabIndex={-1}>Choose your section</h1>
             <p className="description">Select the section where you’re sitting.</p>
             <div className="section-list" role="group" aria-label="Venue sections">
-              {game.venue.sections.map((option) => (
+              {sections.map(option => (
                 <button
                   className="section"
-                  key={option.id}
-                  aria-pressed={section?.id === option.id}
+                  key={option.code}
+                  aria-pressed={section?.code === option.code}
                   onClick={() => selectSection(option)}
                 >
-                  {option.name}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -79,26 +246,34 @@ function App({ game }) {
         {page === 'seat' && (
           <>
             <h1 ref={heading} tabIndex={-1}>Choose your seat</h1>
-            <p className="description">{section.name}</p>
+            <p className="description">{section.label}</p>
             <SeatChart section={section} seat={seat} onSelect={setSeat} />
             <p className="selection" aria-live="polite">
               {seat ? seatLabel(seat.row, seat.col) : 'Tap a seat to select it.'}
             </p>
             <div className="actions">
               <button onClick={() => setPage('section')}>Back</button>
-              <button className="primary" disabled={!seat} onClick={() => setPage('confirmed')}>
+              <button
+                className="primary"
+                disabled={!seat}
+                onClick={() => {
+                  saveSeat({ section: section.code, ...seat });
+                  setPage('light');
+                }}
+              >
                 Choose
               </button>
             </div>
           </>
         )}
-        {page === 'confirmed' && (
-          <>
-            <h1 ref={heading} tabIndex={-1}>Seat confirmed</h1>
-            <p className="description">{section.name}</p>
-            <p className="confirmation">{seatLabel(seat.row, seat.col)}</p>
-            <button onClick={() => setPage('seat')}>Change seat</button>
-          </>
+        {page === 'light' && (
+          <LightPage
+            schedule={schedule}
+            setSchedule={setSchedule}
+            section={section}
+            seat={seat}
+            onChangeSeat={() => setPage('seat')}
+          />
         )}
       </main>
     </>
@@ -111,24 +286,34 @@ function Header() {
 
 const root = createRoot(document.getElementById('root'));
 
-async function renderGame() {
-  root.render(<><Header /><main><p role="status">Loading game…</p></main></>);
-
+async function render() {
+  if (!sessionId) {
+    root.render(
+      <>
+        <Header />
+        <main>
+          <h1>Scan the event QR code</h1>
+          <p className="description">Open this page from the QR code at your event to join its light show.</p>
+        </main>
+      </>,
+    );
+    return;
+  }
+  root.render(<><Header /><main><p role="status">Loading the show schedule…</p></main></>);
   try {
-    const game = await loadGame();
-    root.render(<App game={game} />);
+    root.render(<App initialSchedule={await loadSchedule()} />);
   } catch {
     root.render(
       <>
         <Header />
         <main>
-          <h1>Game unavailable</h1>
-          <p className="description">The game could not be loaded.</p>
-          <button onClick={renderGame}>Try again</button>
+          <h1>Event unavailable</h1>
+          <p className="description">The show schedule could not be loaded.</p>
+          <button onClick={render}>Try again</button>
         </main>
       </>,
     );
   }
 }
 
-renderGame();
+render();
