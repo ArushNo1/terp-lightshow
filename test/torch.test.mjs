@@ -152,3 +152,14 @@ test('reports raw torch capability while a live session is active and clears it 
   await torch.stop();
   assert.equal(torch.getCapabilities(), null);
 });
+
+test('a browser without the torch constraint is named as the cause, not the camera', async () => {
+  // Firefox: camera access works, but getCapabilities() has no torch and getSupportedConstraints() omits it.
+  const firefox = camera(undefined);
+  firefox.track.getCapabilities = () => ({});
+  const browserless = createTorch({ secureContext: true, mediaDevices: { getUserMedia: async () => firefox, getSupportedConstraints: () => ({ width: true }) } });
+  await assert.rejects(browserless.start(), error => hasCode('UNSUPPORTED')(error) && /browser cannot control the flashlight/.test(error.message));
+  assert.equal(firefox.extra.stopped, true);
+  const flashless = createTorch({ secureContext: true, mediaDevices: { getUserMedia: async () => camera(false), getSupportedConstraints: () => ({ torch: true }) } });
+  await assert.rejects(flashless.start(), error => hasCode('UNSUPPORTED')(error) && /camera does not support/.test(error.message));
+});

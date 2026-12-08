@@ -76,6 +76,18 @@ test('automatic selection uses torch when live, screen when unsupported or denie
   }
 });
 
+test('fallback to screen keeps the torch error as the reason; torch and screenOnly starts have none', async () => {
+  const light = createLight({ torchDriver: fakeDriver(false, { code: 'UNSUPPORTED', message: 'This browser cannot control the flashlight.' }), screenDriver: fakeDriver() });
+  await light.start();
+  assert.equal(light.mode, 'screen');
+  assert.equal(light.fallbackReason, 'This browser cannot control the flashlight.');
+  await light.stop(); assert.equal(light.fallbackReason, null);
+  await light.start({ screenOnly: true }); assert.equal(light.fallbackReason, null);
+  await light.stop();
+  const torchLight = createLight({ torchDriver: fakeDriver(true), screenDriver: fakeDriver() });
+  await torchLight.start(); assert.equal(torchLight.fallbackReason, null);
+});
+
 test('stop during camera setup prevents late fallback startup', async () => {
   let finish;
   const torch = fakeDriver(false), screen = fakeDriver();

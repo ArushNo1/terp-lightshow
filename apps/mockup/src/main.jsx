@@ -148,6 +148,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
       await light.start();
       setMode(light.mode);
       setLightOn(true);
+      if (light.fallbackReason) setMessage(`${light.fallbackReason} Using your screen instead.`);
     } catch (error) {
       setMessage(error.message);
     }
