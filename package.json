@@ -10,7 +10,7 @@
   "scripts": {
     "lint": "node scripts/lint.mjs",
     "test": "node --test",
-    "validate": "node lib/compiler/validate-payload.mjs fixtures/sample-show.json shows/payloads/example.json shows/payloads/physics-demo.json",
+    "validate": "node lib/compiler/validate-payload.mjs fixtures/sample-show.json shows/payloads/example.json shows/payloads/physics-demo.json shows/payloads/frames-demo.json",
     "validate:fixtures": "node lib/compiler/validate-fixtures.mjs",
     "publish:show": "node lib/compiler/build-show.mjs --publish",
     "dev": "vite --config apps/coordinator/vite.config.mjs",

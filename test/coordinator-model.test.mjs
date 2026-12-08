@@ -21,7 +21,7 @@ const now = Date.parse('2026-12-09T23:00:00Z');
 const draft = (fields = {}) => ({ ...toDraft(null, now), name: 'Opening sweep', ...fields });
 
 test('every pattern has editor fields and a default step that compiles on the session grid', () => {
-  for (const { id } of patterns) {
+  for (const { id } of patterns.filter((p) => !p.paintOnly)) {
     assert.ok(stepFields[id].length > 0, id);
     const result = compile(draft({ steps: [defaultStep(id, 0, session.sections)] }), session);
     assert.equal(result.error, undefined, `${id}: ${result.error}`);
@@ -50,7 +50,7 @@ test('the downloaded plan compiles with npm run publish:show', context => {
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, 'shows', 'plans'), { recursive: true });
   copyFileSync(new URL('../shows/venue.json', import.meta.url), join(cwd, 'shows', 'venue.json'));
-  const steps = patterns.map(({ id }, index) => defaultStep(id, index * 9000, session.sections));
+  const steps = patterns.filter((p) => !p.paintOnly).map(({ id }, index) => defaultStep(id, index * 9000, session.sections));
   const plan = buildPlan(draft({ id: 'coordinator-plan', end: '2026-12-09T23:12:00', start: '2026-12-09T23:10:00', steps }), session);
   writeFileSync(join(cwd, 'shows', 'plans', 'coordinator-plan.plan.json'), JSON.stringify(plan));
   const cli = fileURLToPath(new URL('../lib/compiler/build-show.mjs', import.meta.url));
@@ -116,7 +116,7 @@ test('end is derived: start + last OFF + 1 s, rounded up to a whole second', () 
 });
 
 test('every pattern default step compiles and validates with the derived end', () => {
-  for (const { id } of patterns) {
+  for (const { id } of patterns.filter((p) => !p.paintOnly)) {
     const d = withEnd(draft({ steps: [defaultStep(id, 0, session.sections)] }), session);
     const result = compile(d, session);
     assert.equal(result.error, undefined, `${id}: ${result.error}`);
@@ -141,4 +141,16 @@ test('strobe and morse have editor fields, and the morse message is a text field
   const text = stepFields.morse.find((f) => f.key === 'text');
   assert.equal(text.type, 'text');
   assert.equal(typeof defaultStep('morse').params.text, 'string');
+});
+
+test('a frames step (paint-only pattern) compiles, previews and has editor fields', () => {
+  assert.equal(patterns.find((p) => p.id === 'frames').paintOnly, true);
+  assert.deepEqual(stepFields.frames.map((f) => f.key), ['frameMs', 'loops']);
+  const step = { pattern: 'frames', offsetMs: 0, params: { frameMs: 500, loops: 2, frames: [['#....', '.#...', '..#..', '...#.', '....#'], ['.....', '.....', '.....', '.....', '.....']] } };
+  const d = withEnd(draft({ steps: [step] }), session);
+  const result = compile(d, session);
+  assert.equal(result.error, undefined);
+  validatePayload(result.payload);
+  assert.equal(Object.keys(result.payload.seats).length, 5);
+  assert.equal(litAt(result.payload, 'P', 0, 0, 100), true);
 });

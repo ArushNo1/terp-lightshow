@@ -12,6 +12,7 @@ export const patterns = [
   { id: "snake", name: "Snake", description: "A band of lit seats weaving through the rows." },
   { id: "strobe", name: "Strobe", description: "Every seat flashes together. Good for testing one phone." },
   { id: "morse", name: "Morse code", description: "Every seat blinks a message in Morse code." },
+  { id: "frames", name: "Custom frames", description: "A painted flipbook: each frame lights the seats you drew.", paintOnly: true },
 ];
 export const patternName = (id) => patterns.find((p) => p.id === id)?.name ?? id;
 
@@ -52,6 +53,10 @@ export const stepFields = {
   morse: [
     { key: "text", label: "Message", type: "text" },
     { key: "unitMs", label: "Dot length (ms)", min: 167 },
+    { key: "loops", label: "Loops", min: 1 },
+  ],
+  frames: [
+    { key: "frameMs", label: "Frame length (ms)", min: 1 },
     { key: "loops", label: "Loops", min: 1 },
   ],
 };
