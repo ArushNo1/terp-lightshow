@@ -5,6 +5,10 @@ from backend.errors import ApiError
 from backend.main import app
 from backend.testing import ApiTest
 
+def utc_of(moment):
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 SWEEP = [{"pattern": "rowByRow", "offsetMs": 0, "params": {"direction": "down", "stepMs": 800, "onMs": 400}}]
 
 
@@ -66,7 +70,8 @@ class ShowTest(ApiTest):
         # Moving the start later cannot unlock a frozen draft.
         moved = self.call("PATCH", f"/api/shows/{show['id']}", {"startUtc": self.utc(30), "endUtc": self.utc(31)})
         self.assertEqual(moved.json(), {"code": "cutoff_passed"})
-        self.assertEqual(self.call("DELETE", f"/api/shows/{show['id']}").status_code, 409)
+        # A draft can still be deleted past the cutoff.
+        self.assertEqual(self.call("DELETE", f"/api/shows/{show['id']}").status_code, 204)
 
     def test_edit_and_delete_drafts(self):
         show = self.create().json()
@@ -151,6 +156,52 @@ class ShowTest(ApiTest):
         self.assertEqual(self.db.shows.find_one({"_id": show["id"]})["state"], "draft")
         self.assertEqual(self.call("GET", f"/api/shows/{show['id']}/payload", auth=False).status_code, 404)
 
+    # Unpublish (#157)
+
+    def schedule(self):
+        return self.call("GET", f"/api/sessions/{self.session['id']}/schedule", auth=False).json()["shows"]
+
+    def test_unpublish_before_and_during_a_show(self):
+        for start, end, mid_show in ((10, 11, False), (1, 3, True)):
+            show = self.create(start=start, end=end, name=f"s{start}").json()
+            published = self.call("POST", f"/api/shows/{show['id']}/publish").json()
+            self.assertTrue(published["payloadVersion"])
+            if mid_show:
+                self.now = self.now + timedelta(minutes=2)  # past start and cutoff, before end
+            before = self.schedule()
+            self.assertIn(show["id"], [s["id"] for s in before])
+            result = self.call("POST", f"/api/shows/{show['id']}/unpublish")
+            self.assertEqual(result.status_code, 200)
+            body = result.json()
+            self.assertEqual((body["state"], body["publishedAt"], body["payloadVersion"]), ("draft", None, None))
+            self.assertEqual(body["updatedAt"], utc_of(self.now))
+            self.assertEqual(self.call("GET", f"/api/shows/{show['id']}/payload", auth=False).status_code, 404)
+            self.assertNotIn(show["id"], [s["id"] for s in self.schedule()])
+            self.assertIsNone(self.db.payloads.find_one({"_id": show["id"]}))
+
+    def test_unpublish_is_idempotent_on_a_draft_and_404s_unknown(self):
+        show = self.create().json()
+        self.assertEqual(self.call("POST", f"/api/shows/{show['id']}/unpublish").json(), show)
+        self.assertEqual(self.call("POST", "/api/shows/missing/unpublish").status_code, 404)
+
+    def test_republish_gets_a_new_payload_url_and_fresh_payload(self):
+        show = self.create().json()
+        self.call("POST", f"/api/shows/{show['id']}/publish")
+        first = self.schedule()[0]["payloadUrl"]
+        self.call("POST", f"/api/shows/{show['id']}/unpublish")
+        self.call("PATCH", f"/api/shows/{show['id']}", {"name": "Fixed"})
+        self.call("POST", f"/api/shows/{show['id']}/publish")
+        second = self.schedule()[0]["payloadUrl"]
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(self.compiler.calls), 2)
+        self.assertEqual(self.call("GET", f"/api/shows/{show['id']}/payload?v=anything", auth=False).status_code, 200)
+
+    def test_legacy_published_show_without_a_version_has_a_plain_url(self):
+        show = self.create().json()
+        self.call("POST", f"/api/shows/{show['id']}/publish")
+        self.db.shows.update_one({"_id": show["id"]}, {"$unset": {"payloadVersion": ""}})
+        self.assertEqual(self.schedule()[0]["payloadUrl"], f"/api/shows/{show['id']}/payload")
+
     # Public fan endpoints (#110)
 
     def test_payload_and_schedule_are_public_and_cached(self):
@@ -171,7 +222,7 @@ class ShowTest(ApiTest):
         self.assertEqual(body["session"], {"id": self.session["id"], "name": "Demo", "state": "active"})
         self.assertEqual(body["sections"]["P"]["cols"], 5)
         self.assertEqual([s["id"] for s in body["shows"]], [shows[1]["id"], shows[0]["id"]])
-        self.assertEqual(body["shows"][0]["payloadUrl"], f"/api/shows/{shows[1]['id']}/payload")
+        self.assertEqual(body["shows"][0]["payloadUrl"], f"/api/shows/{shows[1]['id']}/payload?v={self.db.shows.find_one({'_id': shows[1]['id']})['payloadVersion']}")
 
         # Ended shows drop off the schedule.
         self.now = self.now + timedelta(minutes=11)
@@ -183,5 +234,6 @@ class ShowTest(ApiTest):
         show = self.create().json()
         for method, path in (("GET", f"/api/sessions/{self.session['id']}/shows"), ("POST", f"/api/sessions/{self.session['id']}/shows"),
                              ("PATCH", f"/api/shows/{show['id']}"), ("DELETE", f"/api/shows/{show['id']}"),
-                             ("POST", f"/api/shows/{show['id']}/preview"), ("POST", f"/api/shows/{show['id']}/publish")):
+                             ("POST", f"/api/shows/{show['id']}/preview"), ("POST", f"/api/shows/{show['id']}/publish"),
+                             ("POST", f"/api/shows/{show['id']}/unpublish")):
             self.assertEqual(self.call(method, path, {}, auth=False).status_code, 401, path)

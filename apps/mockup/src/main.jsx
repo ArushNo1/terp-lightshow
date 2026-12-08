@@ -4,7 +4,7 @@ import { createLight } from '../../../lib/runtime/light.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
-import { formatCountdown, queueState, upcomingShows } from '../../../lib/runtime/showQueue.js';
+import { formatCountdown, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
 import { resolveTimeline } from '../../../lib/runtime/timeline.js';
 import torch from '../../../lib/runtime/torch.js';
 import './styles.css';
@@ -101,22 +101,34 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
   useEffect(() => {
     if (!lightOn) return;
     for (const show of upcomingShows(schedule.shows, Date.now() + clock.clockOffset())) {
-      if (payloads[show.id]) continue;
+      if (payloads[show.payloadUrl]) continue;
       getJson(show.payloadUrl)
-        .then(payload => setPayloads(current => ({ ...current, [show.id]: payload })))
+        .then(payload => setPayloads(current => ({ ...current, [show.payloadUrl]: payload })))
         .catch(() => setMessage('Could not download a show. Retrying when the schedule refreshes.'));
     }
   }, [lightOn, schedule, payloads]);
 
+  // A show that left the schedule (unpublished) or came back at a new payloadUrl (republished)
+  // stops now: player.stop() drives the light OFF, so it goes dark within one schedule refresh.
+  useEffect(() => {
+    for (const url of staleKeys(players.current.keys(), schedule.shows)) {
+      players.current.get(url).stop();
+      players.current.delete(url);
+    }
+    const stale = staleKeys(Object.keys(payloads), schedule.shows);
+    if (stale.length) setPayloads(current => Object.fromEntries(Object.entries(current).filter(([url]) => !stale.includes(url))));
+  }, [schedule]);
+
   // One playback per show; createPlayback itself waits for the start time and ends OFF.
   useEffect(() => {
     const show = state.show;
-    if (!lightOn || !show || players.current.has(show.id) || !payloads[show.id]) return;
-    const { events, source } = resolveTimeline(payloads[show.id], seatRef);
+    const payload = show && payloads[show.payloadUrl];
+    if (!lightOn || !payload || players.current.has(show.payloadUrl)) return;
+    const { events, source } = resolveTimeline(payload, seatRef);
     const player = createPlayback({
       events,
-      startUtc: payloads[show.id].startUtc,
-      endUtc: payloads[show.id].endUtc,
+      startUtc: payload.startUtc,
+      endUtc: payload.endUtc,
       clockOffset: clock.clockOffset,
       setTorch: on => light.set(on),
       onError: error => {
@@ -124,10 +136,10 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
         setLightOn(false);
       },
     });
-    players.current.set(show.id, player);
+    players.current.set(show.payloadUrl, player);
     player.start();
     if (source !== 'seat') setMessage('Your seat is not in this show; you will follow your section.');
-  }, [lightOn, state.show?.id, payloads]);
+  }, [lightOn, state.show?.payloadUrl, payloads]);
 
   async function turnOn() {
     setMessage('');
@@ -177,7 +189,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
             {mode === 'torch'
               ? 'Point your flashlight up and keep this page open.'
               : 'Turn your screen brightness up and keep this page open.'}
-            {state.show && !payloads[state.show.id] && ' Downloading the show…'}
+            {state.show && !payloads[state.show.payloadUrl] && ' Downloading the show…'}
           </p>
           <div className="actions">
             <button onClick={turnOff}>Stop</button>

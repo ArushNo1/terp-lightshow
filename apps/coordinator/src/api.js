@@ -18,7 +18,7 @@ const MESSAGES = {
   cutoff_passed: "The publish cutoff for this show has passed. Duplicate it with a later start.",
   session_inactive: "Activate the event before publishing.",
   overlap: "This show overlaps a published show.",
-  published_locked: "Published shows cannot be changed. Duplicate it instead.",
+  published_locked: "Published shows cannot be changed or deleted. Unpublish it first.",
   compiler_unavailable: "The compile service is unavailable. Try again.",
   not_found: "That item no longer exists.",
 };
@@ -62,5 +62,6 @@ export function createApi({ fetch: fetchImpl = globalThis.fetch.bind(globalThis)
     deleteShow: (id) => request("DELETE", `/shows/${id}`),
     preview: (id) => post(`/shows/${id}/preview`),
     publish: (id) => post(`/shows/${id}/publish`),
+    unpublish: (id) => post(`/shows/${id}/unpublish`),
   };
 }

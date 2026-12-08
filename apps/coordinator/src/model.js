@@ -85,9 +85,36 @@ export const toShowBody = (draft) => ({
 
 export const durationMs = (draft) => Math.max(0, parseUtc(draft.end) - parseUtc(draft.start));
 
-/** Published, or past the cutoff (startUtc - leadTimeS): no more changes. */
+/** Published, or past the cutoff (startUtc - leadTimeS): no more edits. Deleting a draft is never frozen. */
 export function frozen(draft, session, now = Date.now()) {
   return draft.state === "published" || now > parseUtc(draft.start) - session.leadTimeS * 1000;
+}
+
+// Long enough for any step offset to compile; only used to measure the content length.
+const PROVISIONAL_MS = 24 * 3600 * 1000;
+
+/** Content length in ms: the last OFF across all seats of all steps, or null if the steps do not compile. */
+export function contentLengthMs(steps, session, start) {
+  const begin = parseUtc(start);
+  if (!Number.isFinite(begin)) return null;
+  const probe = { id: null, start, end: utcInput(begin + PROVISIONAL_MS), steps };
+  const { payload } = compile(probe, session);
+  if (!payload) return null;
+  let last = 0;
+  for (const events of Object.values(payload.seats)) for (const e of events) last = Math.max(last, e.time);
+  return last;
+}
+
+/** End time input value: start + last OFF + 1 s, rounded up to a whole second. Null if steps do not compile. */
+export function deriveEnd(steps, session, start) {
+  const last = contentLengthMs(steps, session, start);
+  return last === null ? null : utcInput(parseUtc(start) + Math.ceil((last + 1000) / 1000) * 1000);
+}
+
+/** The draft with `end` derived from its start and steps; unchanged if they do not compile. */
+export function withEnd(draft, session) {
+  const end = deriveEnd(draft.steps, session, draft.start);
+  return end === null ? draft : { ...draft, end };
 }
 
 /** Problems the API would reject, checked before calling it. Compile errors come from `compile`. */

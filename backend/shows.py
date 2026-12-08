@@ -99,6 +99,7 @@ def create_show(
         "createdAt": stamp,
         "updatedAt": stamp,
         "publishedAt": None,
+        "payloadVersion": None,
     }
     db.shows.insert_one(document)
     return public(document)
@@ -126,9 +127,8 @@ def update_show(show_id: str, body: object = Body(), db: Database = Depends(get_
 
 
 @coordinator.delete("/api/shows/{show_id}", status_code=204)
-def delete_show(show_id: str, db: Database = Depends(get_db), now: datetime = Depends(get_now)) -> Response:
+def delete_show(show_id: str, db: Database = Depends(get_db)) -> Response:
     show = load_draft(db, show_id)
-    check_cutoff(at(show["startUtc"]), load_session(db, show["sessionId"]), now)
     if db.shows.delete_one({"_id": show_id, "state": "draft"}).deleted_count == 0:
         raise ApiError(409, "published_locked")
     return Response(status_code=204)
@@ -171,8 +171,30 @@ def publish_show(
         pass  # A concurrent publish of the same draft stored the same compiled show.
     db.shows.update_one(
         {"_id": show_id, "state": "draft"},
-        {"$set": {"state": "published", "publishedAt": utc_string(now), "updatedAt": utc_string(now)}},
+        {
+            "$set": {
+                "state": "published",
+                "publishedAt": utc_string(now),
+                "payloadVersion": new_id(),
+                "updatedAt": utc_string(now),
+            }
+        },
     )
+    return public(load_show(db, show_id))
+
+
+@coordinator.post("/api/shows/{show_id}/unpublish")
+def unpublish_show(show_id: str, db: Database = Depends(get_db), now: datetime = Depends(get_now)) -> dict:
+    """Back to draft at any time, even mid-show: no cutoff. A draft is returned unchanged."""
+    show = load_show(db, show_id)
+    if show["state"] == "draft":
+        return public(show)
+    # Draft first so the payload endpoint and schedule stop serving it, then drop the payload.
+    db.shows.update_one(
+        {"_id": show_id, "state": "published"},
+        {"$set": {"state": "draft", "publishedAt": None, "payloadVersion": None, "updatedAt": utc_string(now)}},
+    )
+    db.payloads.delete_one({"_id": show_id})
     return public(load_show(db, show_id))
 
 
@@ -197,7 +219,7 @@ def session_schedule(
             "name": show["name"],
             "startUtc": show["startUtc"],
             "endUtc": show["endUtc"],
-            "payloadUrl": f"/api/shows/{show['_id']}/payload",
+            "payloadUrl": f"/api/shows/{show['_id']}/payload" + (f"?v={show['payloadVersion']}" if show.get("payloadVersion") else ""),
         }
         for show in db.shows.find({"sessionId": session_id, "state": "published"}).sort("startUtc", 1)
         if at(show["endUtc"]) > now
