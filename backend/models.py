@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Pattern = Literal["ripple", "rowByRow", "colByCol", "snake"]
+Pattern = Literal["ripple", "rowByRow", "colByCol", "snake", "strobe", "morse"]
 Name = Annotated[str, Field(min_length=1, max_length=80)]
 
 

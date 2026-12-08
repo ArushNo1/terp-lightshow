@@ -39,7 +39,7 @@
       "type": "object",
       "required": ["pattern", "offsetMs", "params"],
       "properties": {
-        "pattern": { "enum": ["ripple", "rowByRow", "colByCol", "snake"] },
+        "pattern": { "enum": ["ripple", "rowByRow", "colByCol", "snake", "strobe", "morse"] },
         "offsetMs": { "type": "integer", "minimum": 0 },
         "params": { "type": "object" }
       },
@@ -112,6 +112,40 @@
                   "length": { "$ref": "#/$defs/positiveInt" },
                   "stepMs": { "$ref": "#/$defs/positiveInt" },
                   "path": { "enum": ["serpentine", "row-major"] },
+                  "loops": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "strobe" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["periodMs", "onMs", "durationMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "periodMs": { "$ref": "#/$defs/positiveInt" },
+                  "onMs": { "$ref": "#/$defs/positiveInt" },
+                  "durationMs": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "morse" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["text", "unitMs"],
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9 ]*[A-Za-z0-9][A-Za-z0-9 ]*$" },
+                  "unitMs": { "$ref": "#/$defs/positiveInt" },
                   "loops": { "$ref": "#/$defs/positiveInt" }
                 }
               }

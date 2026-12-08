@@ -10,7 +10,7 @@ const { presets } = readJson('../shows/presets.json');
 // shows/presets.json seeds the coordinator API (python -m backend.seed); every default must compile
 // on the demo room as a 30 s show, so a coordinator can publish one without editing it.
 test('every default preset compiles to a valid payload on the 5x5 demo room', () => {
-  assert.deepEqual(presets.map(({ name }) => name), ['Row sweep', 'Column sweep', 'Ripple', 'Snake']);
+  assert.deepEqual(presets.map(({ name }) => name), ['Row sweep', 'Column sweep', 'Ripple', 'Snake', 'Strobe', 'Morse']);
   for (const { name, steps } of presets) {
     const payload = buildPayload({
       showId: 'preset-check', startUtc: '2027-05-01T18:00:00Z', endUtc: '2027-05-01T18:00:30Z',

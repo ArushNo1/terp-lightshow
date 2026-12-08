@@ -15,6 +15,14 @@
     {
       "name": "Snake",
       "steps": [{ "pattern": "snake", "offsetMs": 0, "params": { "durationMs": 10000, "length": 5, "stepMs": 400, "path": "serpentine", "loops": 1 } }]
+    },
+    {
+      "name": "Strobe",
+      "steps": [{ "pattern": "strobe", "offsetMs": 0, "params": { "periodMs": 500, "onMs": 250, "durationMs": 10000 } }]
+    },
+    {
+      "name": "Morse",
+      "steps": [{ "pattern": "morse", "offsetMs": 0, "params": { "text": "SOS", "unitMs": 200, "loops": 3 } }]
     }
   ]
 }
