@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import {
+// Fixtures are written as UTC wall times; the model reads input strings in the local zone.
+process.env.TZ = 'UTC';
+const {
   buildPlan, compile, defaultStep, frozen, joinUrl, litAt, patterns, stepFields, toDraft, toShowBody, validateDraft,
-  contentLengthMs, deriveEnd, withEnd, parseUtc,
-} from '../apps/coordinator/src/model.js';
+  contentLengthMs, deriveEnd, withEnd, parseLocal,
+} = await import('../apps/coordinator/src/model.js');
 import { validatePayload } from '../lib/compiler/validate-payload.mjs';
 
 // A session as the API returns it for the 5x5 demo room.
@@ -103,13 +105,13 @@ test('end is derived: start + last OFF + 1 s, rounded up to a whole second', () 
   const last = contentLengthMs(steps, session, start);
   assert.ok(last > 0);
   const end = deriveEnd(steps, session, start);
-  assert.equal(parseUtc(end) - parseUtc(start), Math.ceil((last + 1000) / 1000) * 1000);
-  assert.equal((parseUtc(end) - parseUtc(start)) % 1000, 0);
+  assert.equal(parseLocal(end) - parseLocal(start), Math.ceil((last + 1000) / 1000) * 1000);
+  assert.equal((parseLocal(end) - parseLocal(start)) % 1000, 0);
   // Later step offsets lengthen the show; a later start only shifts it.
   const longer = [...steps, defaultStep('colByCol', 20000, session.sections)];
-  assert.ok(parseUtc(deriveEnd(longer, session, start)) > parseUtc(end));
+  assert.ok(parseLocal(deriveEnd(longer, session, start)) > parseLocal(end));
   const shifted = deriveEnd(steps, session, '2026-12-09T23:20:00');
-  assert.equal(parseUtc(shifted) - parseUtc('2026-12-09T23:20:00'), parseUtc(end) - parseUtc(start));
+  assert.equal(parseLocal(shifted) - parseLocal('2026-12-09T23:20:00'), parseLocal(end) - parseLocal(start));
   const d = withEnd(draft({ start }), session);
   assert.equal(d.end, end);
   assert.deepEqual(validateDraft(d, session, [], now), []);
