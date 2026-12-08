@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Download, Library, Pause, Play, Plus, RotateCcw, Save, Trash2, Check, LockKeyhole, Undo2 } from "lucide-react";
+import FramesEditor from "./FramesEditor.jsx";
 import { Badge, Button, Field, Modal, Notice, SeatGrid, SectionHead } from "./components.jsx";
 import {
   buildPlan,
@@ -17,7 +18,7 @@ import {
   withEnd,
 } from "./model.js";
 
-function StepEditor({ step, index, count, sections, disabled, onChange, onMove, onRemove }) {
+function StepEditor({ step, index, count, sections, session, disabled, onChange, onMove, onRemove }) {
   const fields = stepFields[step.pattern];
   const grid = sections[step.params.originSection] ?? Object.values(sections)[0] ?? { rows: 1, cols: 1 };
   const options = (choices) =>
@@ -46,8 +47,8 @@ function StepEditor({ step, index, count, sections, disabled, onChange, onMove, 
       </SectionHead>
       <div className="form-columns">
         <Field label="Pattern">
-          <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections))}>
-            {patterns.filter((p) => !p.paintOnly || p.id === step.pattern).map((p) => (
+          <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections, session.layout))}>
+            {patterns.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -93,6 +94,7 @@ function StepEditor({ step, index, count, sections, disabled, onChange, onMove, 
           </Field>
         ))}
       </div>
+      {step.pattern === "frames" && <FramesEditor step={step} session={session} disabled={disabled} onChange={onChange} />}
       <small className="field-help">{patterns.find((p) => p.id === step.pattern)?.description}</small>
     </fieldset>
   );
@@ -261,6 +263,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
               index={index}
               count={draft.steps.length}
               sections={session.sections}
+              session={session}
               disabled={locked}
               onChange={(next) => setSteps(draft.steps.map((s, i) => (i === index ? next : s)))}
               onMove={(delta) => {
