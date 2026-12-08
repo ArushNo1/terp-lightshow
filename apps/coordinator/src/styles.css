@@ -711,7 +711,8 @@ button.seat:hover {
   line-height: 1.5;
 }
 .field input,
-.field select {
+.field select,
+.offset-row input {
   width: 100%;
   min-height: 41px;
   padding: 10px 12px;
@@ -723,7 +724,8 @@ button.seat:hover {
   min-width: 0;
 }
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.offset-row input:focus {
   outline: 2px solid #e2183340;
   outline-offset: 1px;
   border-color: var(--red);
@@ -2375,4 +2377,33 @@ button.seat {
   .timeline-scroll {
     padding-inline: 16px;
   }
+}
+
+.start-picks {
+  margin-top: 12px;
+}
+.start-picks .button.pick {
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 0.75rem;
+}
+.start-picks .button:disabled {
+  cursor: not-allowed;
+}
+.offset-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.offset-row input {
+  flex: 1;
+  width: auto;
+}
+.start-picks .error-text {
+  margin-top: 6px;
+}
+.utc-check {
+  display: block;
+  font-size: 0.72rem;
+  color: #8a8b90;
 }

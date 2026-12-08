@@ -98,20 +98,82 @@ export function defaultStep(pattern, offsetMs = 0, sections = {}, layout) {
   return { ...step, offsetMs };
 }
 
-// Times: the editor uses datetime-local inputs in UTC ("YYYY-MM-DDTHH:MM:SS"); the API uses RFC 3339.
-export const utcInput = (ms) => new Date(ms).toISOString().slice(0, 19);
-export const parseUtc = (value) => (value ? Date.parse(`${String(value).replace(/Z$/, "")}Z`) : NaN);
-export const toApiUtc = (value) => new Date(parseUtc(value)).toISOString();
-export const fromApiUtc = (value) => utcInput(Date.parse(value));
-export const shortTime = (value) =>
-  new Date(value).toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+// Times: the editor uses datetime-local inputs in the browser's zone ("YYYY-MM-DDTHH:MM:SS"); the API uses UTC RFC 3339.
+const pad = (n, width = 2) => String(n).padStart(width, "0");
+export const localInput = (ms) => {
+  const d = new Date(ms);
+  return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+/** Local wall time from an input value as epoch ms; NaN when empty or invalid. */
+export const parseLocal = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(value ?? ""));
+  if (!m) return NaN;
+  const [y, mo, d, h, mi, sec] = m.slice(1).map((v) => Number(v ?? 0));
+  const date = new Date(y, mo - 1, d, h, mi, sec);
+  date.setFullYear(y); // years 0-99 would otherwise map to 19xx
+  return date.getTime();
+};
+export const toApiUtc = (value) => new Date(parseLocal(value)).toISOString();
+export const fromApiUtc = (value) => localInput(Date.parse(value));
+/** Time of day in the browser zone; `zone` appends the abbreviation (for example "7:42:10 PM EST"). */
+export const shortTime = (value, zone = true) =>
+  new Date(value).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    ...(zone ? { timeZoneName: "short" } : {}),
+  });
 export const dateLabel = (value) =>
-  new Date(value).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+  new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** The browser zone abbreviation at `ms` (for example "EST"). */
+export const zoneName = (ms = Date.now()) =>
+  new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName")?.value ?? "";
+/** UTC date and time, only for the publish review cross-check. */
+export const utcLabel = (value) => `${new Date(value).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+
+const OFFSET_UNITS = { h: 3600000, m: 60000, s: 1000 };
+/** Offset text to ms: "90s", "5m", "1h30m", "1h 5m 10s"; a bare number is minutes. Null for empty, zero or junk. */
+export function parseOffset(text) {
+  const t = String(text ?? "").trim().toLowerCase();
+  if (/^\d+(\.\d+)?$/.test(t)) return Number(t) > 0 ? Math.round(Number(t) * 60000) : null;
+  if (!/^(\d+\s*[hms]\s*)+$/.test(t)) return null;
+  let ms = 0;
+  const seen = new Set();
+  for (const [, n, unit] of t.matchAll(/(\d+)\s*([hms])/g)) {
+    if (seen.has(unit)) return null;
+    seen.add(unit);
+    ms += Number(n) * OFFSET_UNITS[unit];
+  }
+  return ms > 0 ? ms : null;
+}
+
+/** Margin on top of the lead time so a pick stays valid for the few seconds it takes to publish. */
+export const PICK_MARGIN_MS = 5000;
+const AFTER_GAP_MS = 5000;
+const PICK_MINUTES = [1, 2, 3, 5, 10, 30];
+/**
+ * Start quick picks: `{ label, ms, disabled, reason }`. The four shortest offsets that clear the
+ * cutoff (+1/+2/+3/+5m at a 15 s lead, +3/+5/+10/+30m at 120 s), then "After last show" when another
+ * show has yet to end, disabled if it falls inside the cutoff.
+ */
+export function startPicks(now, session, shows, draftId) {
+  const lead = session.leadTimeS * 1000 + PICK_MARGIN_MS;
+  const pick = (label, ms) => {
+    const disabled = ms < now + lead;
+    return { label, ms, disabled, reason: disabled ? `Inside the ${session.leadTimeS} s publish cutoff` : "" };
+  };
+  const minutes = PICK_MINUTES.filter((m) => m * 60000 >= lead).slice(0, 4);
+  const picks = minutes.map((m) => pick(`+${m}m`, Math.ceil((now + m * 60000) / 1000) * 1000));
+  // Only shows still to come: once every other show has ended, there is no "after" to offer.
+  const ends = shows.filter((s) => s.id !== draftId).map((s) => Date.parse(s.endUtc)).filter((t) => t > now);
+  if (ends.length) picks.push(pick("After last show", Math.ceil(Math.max(...ends) / 1000) * 1000 + AFTER_GAP_MS));
+  return picks;
+}
 
 /** Editor draft from an API show (or a new one starting in ten minutes). */
 export function toDraft(show, now = Date.now(), steps = [defaultStep("rowByRow")]) {
   if (show) return { ...show, start: fromApiUtc(show.startUtc), end: fromApiUtc(show.endUtc) };
-  return { id: null, name: "", start: utcInput(now + 10 * 60000), end: utcInput(now + 10 * 60000 + 30000), steps, state: "draft" };
+  return { id: null, name: "", start: localInput(now + 10 * 60000), end: localInput(now + 10 * 60000 + 30000), steps, state: "draft" };
 }
 
 /** API body for creating or updating a draft. */
@@ -122,11 +184,11 @@ export const toShowBody = (draft) => ({
   steps: draft.steps,
 });
 
-export const durationMs = (draft) => Math.max(0, parseUtc(draft.end) - parseUtc(draft.start));
+export const durationMs = (draft) => Math.max(0, parseLocal(draft.end) - parseLocal(draft.start));
 
 /** Published, or past the cutoff (startUtc - leadTimeS): no more edits. Deleting a draft is never frozen. */
 export function frozen(draft, session, now = Date.now()) {
-  return draft.state === "published" || now > parseUtc(draft.start) - session.leadTimeS * 1000;
+  return draft.state === "published" || now > parseLocal(draft.start) - session.leadTimeS * 1000;
 }
 
 // Long enough for any step offset to compile; only used to measure the content length.
@@ -134,9 +196,9 @@ const PROVISIONAL_MS = 24 * 3600 * 1000;
 
 /** Content length in ms: the last OFF across all seats of all steps, or null if the steps do not compile. */
 export function contentLengthMs(steps, session, start) {
-  const begin = parseUtc(start);
+  const begin = parseLocal(start);
   if (!Number.isFinite(begin)) return null;
-  const probe = { id: null, start, end: utcInput(begin + PROVISIONAL_MS), steps };
+  const probe = { id: null, start, end: localInput(begin + PROVISIONAL_MS), steps };
   const { payload } = compile(probe, session);
   if (!payload) return null;
   let last = 0;
@@ -147,7 +209,7 @@ export function contentLengthMs(steps, session, start) {
 /** End time input value: start + last OFF + 1 s, rounded up to a whole second. Null if steps do not compile. */
 export function deriveEnd(steps, session, start) {
   const last = contentLengthMs(steps, session, start);
-  return last === null ? null : utcInput(parseUtc(start) + Math.ceil((last + 1000) / 1000) * 1000);
+  return last === null ? null : localInput(parseLocal(start) + Math.ceil((last + 1000) / 1000) * 1000);
 }
 
 /** The draft with `end` derived from its start and steps; unchanged if they do not compile. */
@@ -160,10 +222,10 @@ export function withEnd(draft, session) {
  *  `requireName: false` skips the empty-name check (a new show should not nag before the first save). */
 export function validateDraft(draft, session, shows, now = Date.now(), { requireName = true } = {}) {
   const errors = [];
-  const start = parseUtc(draft.start);
-  const end = parseUtc(draft.end);
+  const start = parseLocal(draft.start);
+  const end = parseLocal(draft.end);
   if (requireName && !draft.name.trim()) errors.push("Enter a show name.");
-  if (!Number.isFinite(start) || !Number.isFinite(end)) errors.push("Enter valid UTC start and end times.");
+  if (!Number.isFinite(start) || !Number.isFinite(end)) errors.push("Enter valid start and end times.");
   else {
     if (end <= start) errors.push("End time must be after start time.");
     if (now > start - session.leadTimeS * 1000)

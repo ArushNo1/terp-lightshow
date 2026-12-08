@@ -56,7 +56,7 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
                       <div>
                         <strong>{show.name}</strong>
                         <small className="mono">
-                          {dateLabel(show.startUtc)} · {shortTime(show.startUtc)} to {shortTime(show.endUtc)} UTC
+                          {dateLabel(show.startUtc)} · {shortTime(show.startUtc, false)} to {shortTime(show.endUtc)}
                         </small>
                       </div>
                       <Badge kind={show.state}>{show.state === "published" ? "Published" : "Draft"}</Badge>

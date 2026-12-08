@@ -13,7 +13,7 @@ import { useHashRoute } from "./hooks/useHashRoute.js";
 import { useCoordinator } from "./hooks/useCoordinator.js";
 import DeleteShowModal from "./modals/DeleteShowModal.jsx";
 import PublishReviewModal from "./modals/PublishReviewModal.jsx";
-import { defaultStep, toDraft, utcInput } from "./model.js";
+import { defaultStep, parseLocal, toDraft, localInput } from "./model.js";
 
 export default function App() {
   const { toast, notify, dismissToast } = useToast();
@@ -64,12 +64,12 @@ export default function App() {
   }
   function duplicate(draft) {
     const start = Date.now() + 10 * 60000;
-    const length = Math.max(1000, Date.parse(`${draft.end}Z`) - Date.parse(`${draft.start}Z`));
+    const length = Math.max(1000, parseLocal(draft.end) - parseLocal(draft.start));
     setEditing({
       ...toDraft(null, Date.now(), structuredClone(draft.steps)),
       name: `${draft.name} (copy)`.slice(0, 80),
-      start: utcInput(start),
-      end: utcInput(start + length),
+      start: localInput(start),
+      end: localInput(start + length),
     });
   }
   async function confirm(action, done) {
