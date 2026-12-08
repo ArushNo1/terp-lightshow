@@ -30,10 +30,11 @@ lib/compiler/         plan -> payload compiler and payload validator
 shows/venue.json      venue sections and grid sizes
 shows/plans/          authored show plans (compiler input)
 shows/payloads/       compiled payloads phones download (compiler output)
+shows/presets.json    default coordinator presets (`python -m backend.seed`)
 data/game.json        shared mock game for the phone and coordinator
 fixtures/             test payloads
 schema/               payload and venue JSON schemas
-backend/              FastAPI coordinator API (venue list)
+backend/              FastAPI coordinator API on MongoDB (venues, presets, sessions)
 scripts/              build-site.sh (static site into _site/), lint.mjs
 test/                 node:test unit tests (`npm test`)
 docs/                 DESIGN.md, progress tracker (index.html), whiteboards
@@ -53,9 +54,13 @@ npm run dev
 npm run dev:mockup
 
 # Coordinator API at http://127.0.0.1:8001/api/venues
+# Needs a MongoDB: a free Atlas cluster, or a local one (mongodb://127.0.0.1:27017).
 python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
+export MONGODB_URI='<connection string>' COORDINATOR_TOKEN='<any secret>'
+.venv/bin/python -m backend.seed      # default presets into an empty database
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+.venv/bin/python -m unittest discover -s backend -t .   # tests use mongomock, no database needed
 
 # Whole static site at http://localhost:8000/
 npm run build:site
@@ -71,7 +76,7 @@ npm run publish:show -- <id>
 # --show <id> is optional; there is no default URL, pass the deployed site.
 npm run make:qr -- https://<deployed-site-url>/ --show <id>
 
-# Checks (CI runs these on every PR)
+# Checks (CI runs these on every PR, plus the backend tests above)
 npm run lint && npm test && npm run build:site && npm run validate
 ```
 
@@ -79,7 +84,7 @@ The phone needs HTTPS for camera (torch) access. Use a deploy preview or a trust
 
 ## Deploy
 
-Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. There are no env vars.
+Vercel deploys the repo as one project with two services ([vercel.json](vercel.json)). `site` runs `npm run build:site` and serves `_site/` for every path except `/api/*`. `api` is the FastAPI app in `backend/` (`main:app`); FastAPI sees the full path, so routes keep their `/api` prefix. The api build copies `shows/venue.json` into `backend/` (gitignored) because files outside a service root are not bundled. Run both locally with `vercel dev`. Env vars for `api` (set in the Vercel project, never committed): `MONGODB_URI` (MongoDB connection string; the Vercel MongoDB Atlas integration sets it), `MONGODB_DB` (optional, default `terp_lightshow`) and `COORDINATOR_TOKEN` (shared secret the coordinator sends as `Authorization: Bearer`). Run `python -m backend.seed` once against a new database. Contract: [Coordinator API](docs/DESIGN.md#coordinator-api).
 
 The index’s Phone link opens `/app/mockup/`. Both apps load `data/game.json` from the site’s `/data/game.json` URL in local development and in the static build. Edit the file in the repository to change the shared mock game. The phone uses it for section and seat selection. The coordinator uses it in a fresh browser and when you choose **Reset demo**. Coordinator edits stay in browser storage. The previous `/apps/mockup/` URL also serves the mockup.
 
