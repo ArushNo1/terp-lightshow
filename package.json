@@ -14,6 +14,7 @@
     "validate:fixtures": "node lib/compiler/validate-fixtures.mjs",
     "publish:show": "node lib/compiler/build-show.mjs --publish",
     "dev": "vite --config apps/coordinator/vite.config.mjs",
+    "dev:all": "bash scripts/dev.sh",
     "dev:mockup": "vite --config apps/mockup/vite.config.mjs",
     "dev:compiler": "sh compiler/build.sh && node compiler/server.mjs",
     "build:coordinator": "vite build --config apps/coordinator/vite.config.mjs",

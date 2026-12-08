@@ -47,6 +47,12 @@ vercel.json           Vercel services: `site` (`npm run build:site` -> `_site/`)
 Node 22.12 or newer. Run everything from the repository root after `npm ci`.
 
 ```sh
+# Everything below at once, from the working tree, reloading on edits (Ctrl-C stops all).
+# Reads MONGODB_URI and COORDINATOR_TOKEN from .env (token defaults to local-dev-token) and uses
+# database lightshow-dev (DEV_MONGODB_DB to change), never the deployed one. The static site serves
+# the repo root live on 8000 (simulator at /apps/sim/); the compiler runs on lib/ without build.sh.
+npm run dev:all
+
 # Coordinator UI at http://127.0.0.1:5173/
 npm run dev
 
