@@ -24,7 +24,7 @@ apps/phone/           phone app: load a payload, pick a seat, flash torch or scr
 apps/sim/             laptop simulator: payload as a seat grid
 apps/index.html       site landing page
 lib/runtime/          phone-side modules: playback, torch, screen, clock, seat
-lib/patterns/         pattern generators (row/col sweep, ripple, snake)
+lib/patterns/         pattern generators (row/col sweep, ripple, snake, strobe, morse, frames)
 lib/compiler/         plan -> payload compiler and validators (compile.mjs and check-*.mjs have no Node imports; build-show.mjs and validate-payload.mjs are the CLIs)
 compiler/             private Node compile service the API calls (POST /compile)
 shows/venue.json      venue sections and grid sizes

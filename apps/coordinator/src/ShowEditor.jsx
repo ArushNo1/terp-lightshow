@@ -47,7 +47,7 @@ function StepEditor({ step, index, count, sections, disabled, onChange, onMove, 
       <div className="form-columns">
         <Field label="Pattern">
           <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections))}>
-            {patterns.map((p) => (
+            {patterns.filter((p) => !p.paintOnly || p.id === step.pattern).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

@@ -39,7 +39,7 @@
       "type": "object",
       "required": ["pattern", "offsetMs", "params"],
       "properties": {
-        "pattern": { "enum": ["ripple", "rowByRow", "colByCol", "snake", "strobe", "morse"] },
+        "pattern": { "enum": ["ripple", "rowByRow", "colByCol", "snake", "strobe", "morse", "frames"] },
         "offsetMs": { "type": "integer", "minimum": 0 },
         "params": { "type": "object" }
       },
@@ -147,6 +147,32 @@
                   "text": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9 ]*[A-Za-z0-9][A-Za-z0-9 ]*$" },
                   "unitMs": { "$ref": "#/$defs/positiveInt" },
                   "loops": { "$ref": "#/$defs/positiveInt" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "frames" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["frameMs", "frames"],
+                "additionalProperties": false,
+                "properties": {
+                  "frameMs": { "$ref": "#/$defs/positiveInt" },
+                  "loops": { "$ref": "#/$defs/positiveInt" },
+                  "frames": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": { "type": "string", "pattern": "^[#.]+$" }
+                    }
+                  }
                 }
               }
             }
