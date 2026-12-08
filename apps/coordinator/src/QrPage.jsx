@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { joinUrl as buildJoinUrl } from "./model.js";
 
-export default function QrPage({ event, onBack }) {
+export default function QrPage({ session, onBack }) {
   const [image, setImage] = useState("");
   const [error, setError] = useState(false);
   const back = useRef(null);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
-  const url = new URL(window.location.href);
-  url.hash = "";
-  url.search = "";
-  url.searchParams.set("participant", event.id);
-  const joinUrl = url.toString();
+  const joinUrl = buildJoinUrl(session.id, window.location, import.meta.env.DEV);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,9 +44,9 @@ export default function QrPage({ event, onBack }) {
         <span>TERP LIGHT SHOW</span>
       </header>
       <div className="qr-page-content">
-        <h1>{event.name}</h1>
+        <h1>{session.name}</h1>
         <p>Scan to join. Choose your seat.</p>
-        {event.state !== "active" && (
+        {session.state !== "active" && (
           <p className="error-text">
             Activate the event before participants join.
           </p>
@@ -57,7 +54,7 @@ export default function QrPage({ event, onBack }) {
         {image ? (
           <img
             src={image}
-            alt="Scan this QR code to open the event participant preview"
+            alt="Scan this QR code to join the light show"
             width="1024"
             height="1024"
           />
@@ -68,10 +65,7 @@ export default function QrPage({ event, onBack }) {
               : "Preparing QR code…"}
           </p>
         )}
-        <small>
-          Front-end demo · Opens the participant preview. Event data stays in
-          this browser.
-        </small>
+        <small className="mono">{joinUrl}</small>
       </div>
     </main>
   );

@@ -1,73 +1,80 @@
-import { Button, Notice, SeatGrid } from "./components.jsx";
-import { getCurrentShow, getShowCoverage } from "./model.js";
+import { Plus } from "lucide-react";
+import { Badge, Button, Notice } from "./components.jsx";
+import { dateLabel, shortTime } from "./model.js";
 
-export default function Dashboard({
-  state,
-  now,
-  navigate,
-  openShow,
-  newShow,
-  deleteShow,
-}) {
-  const { rows, cols } = state.event;
-  const show = getCurrentShow(state, now);
-  const seats = getShowCoverage(state, show);
+export default function Dashboard({ session, shows, presets, now, navigate, openShow, newShow, deleteShow }) {
+  if (!session)
+    return (
+      <section className="create-show-prompt">
+        <h1>Create an event to get started</h1>
+        <p>An event holds the shows for one game and gives fans one QR code.</p>
+        <Button variant="primary" onClick={() => navigate("setup")}>
+          Create event
+        </Button>
+      </section>
+    );
+  const upcoming = shows.filter((show) => Date.parse(show.endUtc) > now);
+  const past = shows.filter((show) => Date.parse(show.endUtc) <= now);
   return (
     <div className="current-show-overview">
-      {show ? (
-        <section
-          className="current-show-checkins"
-          aria-labelledby="seat-checkins-title"
-        >
-          <div className="page-heading">
-            <div>
-              <h1 id="seat-checkins-title">Seat check-ins</h1>
-              <p>
-                Current show: <strong>{show.name}</strong>
-              </p>
-            </div>
-            <div className="button-row">
-              <Button onClick={() => deleteShow(show)}>Delete show</Button>
-              <Button onClick={() => openShow(show)}>
-                {show.state === "published" ? "View show" : "Edit show"}
-              </Button>
-            </div>
-          </div>
-          <div className="panel coverage-panel">
-            <div className="current-coverage-count">
-              <strong>
-                {seats.length} <span>/ {rows * cols} seats checked in</span>
-              </strong>
-            </div>
-            <SeatGrid rows={rows} cols={cols} occupied={seats} />
-            <p className="panel-note">
-              Check-ins for this show. An estimate of participation, not a live
-              connection count.
-            </p>
-          </div>
-          {state.event.state !== "active" && (
-            <Notice>
-              Activate the event in{" "}
-              <button className="inline-link" onClick={() => navigate("setup")}>
-                Event setup
-              </button>{" "}
-              before participants join.
-            </Notice>
-          )}
-        </section>
-      ) : (
-        <section className="create-show-prompt">
-          <h1>Create a show to get started</h1>
-          <p>Seat check-ins will appear here once you create a show.</p>
-          <Button variant="primary" onClick={() => newShow()}>
+      <div className="page-heading">
+        <div>
+          <h1>{session.name}</h1>
+          <p>
+            {shows.filter((s) => s.state === "published").length} published · {shows.filter((s) => s.state === "draft").length} drafts
+          </p>
+        </div>
+        <div className="button-row">
+          <Button variant="primary" icon={Plus} onClick={() => newShow()}>
             Create show
           </Button>
+        </div>
+      </div>
+      {session.state !== "active" && (
+        <Notice>
+          Activate the event in{" "}
+          <button className="inline-link" onClick={() => navigate("setup")}>
+            Event setup
+          </button>{" "}
+          before publishing. Fans only see published shows.
+        </Notice>
+      )}
+      {shows.length === 0 ? (
+        <section className="create-show-prompt">
+          <h2>No shows yet</h2>
+          <p>Create a show or start from a preset below.</p>
         </section>
+      ) : (
+        [["Upcoming", upcoming], ["Ended", past]].map(
+          ([title, list]) =>
+            list.length > 0 && (
+              <section className="panel show-list" key={title}>
+                <h2>{title}</h2>
+                <ul>
+                  {list.map((show) => (
+                    <li key={show.id}>
+                      <div>
+                        <strong>{show.name}</strong>
+                        <small className="mono">
+                          {dateLabel(show.startUtc)} · {shortTime(show.startUtc)} to {shortTime(show.endUtc)} UTC
+                        </small>
+                      </div>
+                      <Badge kind={show.state}>{show.state === "published" ? "Published" : "Draft"}</Badge>
+                      <div className="button-row">
+                        <Button onClick={() => openShow(show)}>{show.state === "published" ? "View" : "Edit"}</Button>
+                        {show.state === "draft" && <Button onClick={() => deleteShow(show)}>Delete</Button>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )
       )}
       <section className="show-presets" aria-label="Show presets">
         <h2>Presets</h2>
         <div className="preset-buttons">
-          {state.presets.map((preset) => (
+          {presets.map((preset) => (
             <Button key={preset.id} onClick={() => newShow(preset)}>
               {preset.name}
             </Button>

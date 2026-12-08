@@ -1,5 +1,5 @@
-import { QrCode, HelpCircle, RotateCcw, Menu, X } from "lucide-react";
-import { Button, Notice } from "./components.jsx";
+import { QrCode, LogOut, Menu, X } from "lucide-react";
+import { Button } from "./components.jsx";
 import { pages } from "./pages.js";
 
 export default function AppShell({
@@ -9,10 +9,8 @@ export default function AppShell({
   navigate,
   mobileOpen,
   setMobileOpen,
-  storageError,
   onShowQr,
-  onOpenGuide,
-  onOpenReset,
+  onSignOut,
   overlays,
   children,
 }) {
@@ -34,7 +32,7 @@ export default function AppShell({
         </a>
         <div className="sidebar-context">
           <strong>{eventName}</strong>
-          <span>Classroom demo</span>
+          <span>Coordinator</span>
         </div>
         <nav aria-label="Coordinator navigation">
           {pages.map(({ id, label, icon: Icon }) => (
@@ -54,13 +52,9 @@ export default function AppShell({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button onClick={onOpenGuide}>
-            <HelpCircle size={18} />
-            Workflow guide
-          </button>
-          <button onClick={onOpenReset}>
-            <RotateCcw size={17} />
-            Reset demo
+          <button onClick={onSignOut}>
+            <LogOut size={17} />
+            Sign out
           </button>
           <div className="sidebar-footer">
             <span className="umd-mark">M</span>
@@ -82,27 +76,17 @@ export default function AppShell({
             <strong>{pages.find((p) => p.id === contentPage)?.label}</strong>
           </div>
           <div className="topbar-right">
-            <Button id="event-qr-button" icon={QrCode} onClick={onShowQr}>
+            <Button id="event-qr-button" icon={QrCode} onClick={onShowQr} disabled={!onShowQr}>
               Show QR code
             </Button>
           </div>
         </header>
         <main id="main-content" className="main-content" tabIndex="-1">
-          {storageError && (
-            <Notice error>
-              Browser storage is unavailable. Your changes will last for this
-              open page only.
-            </Notice>
-          )}
           {children}
         </main>
         <footer className="workspace-footer">
           <span>TERP LIGHT SHOW</span>
-          <span>
-            {storageError
-              ? "Browser storage unavailable"
-              : "Front-end demo · Saved in this browser"}
-          </span>
+          <span>Saved to the coordinator API</span>
         </footer>
       </div>
       {overlays}

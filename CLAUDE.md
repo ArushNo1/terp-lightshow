@@ -6,10 +6,10 @@ PR bodies and commit messages follow "PR body rules" in AGENTS.md section 4. Thi
 
 - `docs/DESIGN.md`: source of truth for architecture and the payload contract. Wins over issue text.
 - `docs/index.html`: live progress tracker; parses `Owner:` / `Parent:` / `Depends on:` header lines from GitHub issue bodies.
-- `apps/`: every browser page. `coordinator/` (React + Vite), `phone/` (fan phone app, torch + screen fallback), `plan-editor/` (downloads show plans), `sim/` (laptop simulator), `index.html` (landing).
-- `lib/runtime/`: phone-side modules. `lib/patterns/`: pattern generators. `lib/compiler/`: `build-show.mjs` (plan -> payload) and `validate-payload.mjs`.
+- `apps/`: every browser page. `coordinator/` (React + Vite, talks to the Coordinator API; its ShowEditor composes, previews, publishes and downloads show plans), `phone/` (torch and screen device-test page), `mockup/` (fan app), `sim/` (laptop simulator), `index.html` (landing).
+- `lib/runtime/`: phone-side modules. `lib/patterns/`: pattern generators. `lib/compiler/`: pure `compile.mjs` and `check-*.mjs` (shared by the CLI, the coordinator bundle and `compiler/`), CLIs `build-show.mjs` (plan -> payload) and `validate-payload.mjs`.
 - `shows/`: `venue.json`, `plans/` (compiler input), `payloads/` (compiler output). `fixtures/`: test payloads. `schema/`: JSON schemas.
-- `backend/`: FastAPI coordinator API (today only `GET /api/venues`), deployed as the Vercel `api` service at `/api/*`; never in the show-time path.
+- `backend/`: FastAPI coordinator API on MongoDB (presets, sessions, shows, publish, fan schedule and payloads; contract in DESIGN.md "Coordinator API"), the Vercel `api` service at `/api/*`. `compiler/`: private Node compile service it calls. Neither is in the show-time path.
 - `scripts/build-site.sh` mirrors `apps/ lib/ shows/ fixtures/ docs/` into gitignored `_site/` and swaps in the Vite coordinator build; the Vercel `site` service (`vercel.json`) runs it.
 - `presentation/<name>.md`: per-person append-only logs; write only to the name in gitignored `.agent-user`.
 - `AGENTS.md`: issue-to-PR runbook (this file imports it).

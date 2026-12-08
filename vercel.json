@@ -40,7 +40,7 @@
       "permanent": false
     },
     {
-      "source": "/apps/:app(coordinator|mockup|phone|plan-editor|sim)",
+      "source": "/apps/:app(coordinator|mockup|phone|sim)",
       "destination": "/apps/:app/",
       "permanent": false
     }
