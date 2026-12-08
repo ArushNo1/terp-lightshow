@@ -17,7 +17,7 @@
       "root": "backend",
       "framework": "fastapi",
       "entrypoint": "main:app",
-      "buildCommand": "cp ../shows/venue.json venue.json",
+      "buildCommand": "sh build.sh",
       "bindings": [
         {
           "type": "service",
