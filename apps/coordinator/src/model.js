@@ -1,7 +1,7 @@
 import { parseSeatcode } from "../../../lib/runtime/seatcode.js";
 
-export const ROWS = 7;
-export const COLS = 6;
+export const ROWS = 5;
+export const COLS = 5;
 export const STORAGE_KEY = "terp-coordinator-mockup-v1";
 export const patterns = [
   {
@@ -111,7 +111,7 @@ export function createDemo(now = Date.now()) {
         "draft",
       ),
     ],
-    coverage: Array.from({ length: 42 }, (_, i) => i).filter(
+    coverage: Array.from({ length: ROWS * COLS }, (_, i) => i).filter(
       (i) => ![4, 9, 11, 17, 22, 26, 28, 33, 37, 40, 41].includes(i),
     ),
     activity: [
@@ -119,7 +119,7 @@ export function createDemo(now = Date.now()) {
         id: uid(),
         at: now,
         title: "Maryland ripple published",
-        detail: "42 seat timelines · screen color",
+        detail: `${ROWS * COLS} seat timelines · screen color`,
       },
       {
         id: uid(),
@@ -131,7 +131,7 @@ export function createDemo(now = Date.now()) {
         id: uid(),
         at: now - 120000,
         title: "Opening sweep published",
-        detail: "42 seat timelines · flashlight",
+        detail: `${ROWS * COLS} seat timelines · flashlight`,
       },
       {
         id: uid(),

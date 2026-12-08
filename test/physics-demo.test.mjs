@@ -10,11 +10,11 @@ const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url),
 const venue = readJson('../shows/venue.json');
 const plan = readJson('../shows/plans/physics-demo.plan.json');
 
-test('physics demo plan compiles to a valid payload covering exactly the 20 P seats', () => {
+test('physics demo plan compiles to a valid payload covering exactly the 25 P seats', () => {
   const payload = buildPayload(plan, venue);
   validatePayload(payload);
   assert.deepEqual(Object.keys(payload.sections), ['P']);
-  const expected = seatcodes({ sections: { P: { rows: 4, cols: 5 } } });
+  const expected = seatcodes({ sections: { P: { rows: 5, cols: 5 } } });
   assert.deepEqual(Object.keys(payload.seats).sort(), expected.sort());
   for (const code of expected) assert.ok(payload.seats[code].length >= 2, `${code} has events`);
   assert.ok(Object.keys(payload.seats).every(code => code.startsWith('P-')));
@@ -32,9 +32,9 @@ test('with 30 percent of seats missing every segment still shows and the finale 
   for (let seed = 1; seed <= 50; seed += 1) {
     const rows = robustness(payload, PHYSICS_DEMO_SEGMENTS, 0.3, seed);
     for (const row of rows) {
-      assert.equal(row.present, 14);
+      assert.equal(row.present, 17);
       assert.ok(row.remaining >= 2, `${row.name} seed ${seed}: ${row.remaining} lit`);
     }
-    assert.equal(rows.at(-1).remaining, 14);
+    assert.equal(rows.at(-1).remaining, 17);
   }
 });

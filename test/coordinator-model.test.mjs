@@ -132,11 +132,11 @@ test("published settings are snapshots, independent of subsequent preset edits",
 test("preview sweeps light seats in the configured direction", () => {
   const show = draft();
   assert.equal(seatLit(show, 0, 100), true);
-  assert.equal(seatLit(show, 6, 100), false);
-  assert.equal(seatLit(show, 6, 900), true);
-  assert.equal(seatLit({ ...show, direction: "Back to front" }, 36, 100), true);
+  assert.equal(seatLit(show, 5, 100), false);
+  assert.equal(seatLit(show, 5, 900), true);
+  assert.equal(seatLit({ ...show, direction: "Back to front" }, 20, 100), true);
   assert.equal(
-    seatLit({ ...show, pattern: "column", direction: "Right to left" }, 5, 100),
+    seatLit({ ...show, pattern: "column", direction: "Right to left" }, 4, 100),
     true,
   );
 });

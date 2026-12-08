@@ -31,7 +31,7 @@ function assertShowPlays(metrics) {
   assert.ok(metrics.minOnGapMs >= MIN_ON_GAP_MS, `ON spacing ${metrics.minOnGapMs} ms`);
 }
 
-for (const [name, payload, perSeat] of [['physics demo 4x5, 2 phones per seat', physicsDemo, 2], ['7x6 classroom', classroom7x6, 1]]) {
+for (const [name, payload, perSeat] of [['physics demo 5x5, 2 phones per seat', physicsDemo, 2], ['7x6 classroom', classroom7x6, 1]]) {
   test(`${name}: every phone fires every event, in sync, deterministically`, async t => {
     validatePayload(payload);
     const phones = classroomPhones(payload, { perSeat, latencyMs: LATENCY_MS });

@@ -184,7 +184,7 @@ The classroom demo uses light only. Playback location, delivery and synchronizat
 
 ## Demo room
 
-The demo room for the UMD Toll Physics Building is section `P` in `shows/venue.json`: one rectangle of 4 rows by 5 columns (20 seats), a provisional placeholder supplied by the owner until a room visit or floor plan confirms the geometry, capacity and expected phone count (#81). It is a single block, so its `layout` offset is `{ "row": 0, "col": 0 }` in plans. This provisional grid is independent of the real stadium venue (#64).
+The demo room for the UMD Toll Physics Building is section `P` in `shows/venue.json`: one rectangle of 5 rows by 5 columns (25 seats), the final grid size the team was given for the demo (#81). It is a single block, so its `layout` offset is `{ "row": 0, "col": 0 }` in plans. This provisional grid is independent of the real stadium venue (#64).
 
 ## v2 (after the demo lands)
 
