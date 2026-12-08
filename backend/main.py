@@ -1,15 +1,17 @@
-"""Coordinator API: venues, presets and sessions over MongoDB (docs/DESIGN.md, Coordinator API)."""
+"""Coordinator API over MongoDB: venues, presets, sessions, shows (docs/DESIGN.md, Coordinator API)."""
 
 from dataclasses import dataclass
 
 from fastapi import FastAPI
 
-from backend import errors, presets, sessions, venue
+from backend import errors, presets, sessions, shows, venue
 
 app = FastAPI(title="Terp Light Show Coordinator API")
 errors.install(app)
 app.include_router(presets.router)
 app.include_router(sessions.router)
+app.include_router(shows.coordinator)
+app.include_router(shows.fans)
 
 
 @dataclass(frozen=True)

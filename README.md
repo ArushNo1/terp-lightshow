@@ -35,7 +35,7 @@ shows/presets.json    default coordinator presets (`python -m backend.seed`)
 data/game.json        shared mock game for the phone and coordinator
 fixtures/             test payloads
 schema/               payload and venue JSON schemas
-backend/              FastAPI coordinator API on MongoDB (venues, presets, sessions)
+backend/              FastAPI coordinator API on MongoDB (venues, presets, sessions, shows, publish)
 scripts/              build-site.sh (static site into _site/), lint.mjs
 test/                 node:test unit tests (`npm test`)
 docs/                 DESIGN.md, progress tracker (index.html), whiteboards
