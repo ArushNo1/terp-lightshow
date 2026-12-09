@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatCountdown, missingPayloadUrls, queueState, staleKeys, upcomingShows } from '../lib/runtime/showQueue.js';
+import { formatCountdown, missingPayloadUrls, queueState, splitInlinePayloads, staleKeys, upcomingShows } from '../lib/runtime/showQueue.js';
 
 const show = (id, start, end) => ({ id, name: id, startUtc: `2026-12-09T23:${start}Z`, endUtc: `2026-12-09T23:${end}Z`, payloadUrl: `/api/shows/${id}/payload` });
 const shows = [show('finale', '35:00', '35:30'), show('welcome', '30:00', '30:30')];
@@ -42,4 +42,14 @@ test('payloads still to fetch skip stored, in-flight and ended shows', () => {
   assert.deepEqual(missingPayloadUrls(all, at('20:00'), {}, new Set()), [url('welcome'), url('finale')]);
   assert.deepEqual(missingPayloadUrls(all, at('20:00'), { [url('welcome')]: {} }, new Set([url('finale')])), []);
   assert.deepEqual(missingPayloadUrls(all, at('20:00'), {}, new Set([url('welcome')])), [url('finale')]);
+});
+
+test('an inline schedule splits into payload-free shows and a payload store keyed by payloadUrl', () => {
+  const inline = { session: { id: 's' }, sections: {}, shows: [{ ...show('a', '10:00', '11:00'), payload: { version: 2 } }, show('b', '12:00', '13:00')] };
+  const { schedule, payloads } = splitInlinePayloads(inline);
+  assert.deepEqual(payloads, { '/api/shows/a/payload': { version: 2 } });
+  assert.ok(schedule.shows.every(s => !('payload' in s)));
+  assert.deepEqual(schedule.shows.map(s => s.id), ['a', 'b']);
+  assert.equal(schedule.session, inline.session);
+  assert.deepEqual(splitInlinePayloads({ shows: [] }).payloads, {});
 });

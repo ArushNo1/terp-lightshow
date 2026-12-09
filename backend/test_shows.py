@@ -1,4 +1,6 @@
+import json
 from datetime import timedelta
+from unittest import mock
 
 from backend.compiler import get_compiler
 from backend.errors import ApiError
@@ -229,6 +231,40 @@ class ShowTest(ApiTest):
         later = self.call("GET", f"/api/sessions/{self.session['id']}/schedule", auth=False).json()
         self.assertEqual([s["id"] for s in later["shows"]], [shows[0]["id"]])
         self.assertEqual(self.call("GET", "/api/sessions/missing/schedule", auth=False).status_code, 404)
+
+    def test_inline_schedule_carries_each_payload_and_plain_schedule_does_not(self):
+        draft = self.create(start=20, end=21).json()
+        ended = self.create(start=1, end=2).json()
+        shows = [self.create(start=start, end=start + 1).json() for start in (12, 10)]
+        for show in (ended, *shows):
+            self.call("POST", f"/api/shows/{show['id']}/publish")
+        self.now = self.now + timedelta(minutes=3)  # `ended` is over, and the cutoff for the rest has not passed
+
+        path = f"/api/sessions/{self.session['id']}/schedule"
+        plain = self.call("GET", path, auth=False)
+        inline = self.call("GET", path + "?inline=1", auth=False)
+        for response in (plain, inline):
+            self.assertEqual(response.headers["cache-control"], "public, s-maxage=5")
+            self.assertEqual([s["id"] for s in response.json()["shows"]], [shows[1]["id"], shows[0]["id"]])
+        self.assertTrue(all("payload" not in show for show in plain.json()["shows"]))
+        for show in inline.json()["shows"]:
+            served = self.call("GET", show["payloadUrl"], auth=False).json()
+            self.assertEqual(show["payload"], served)
+        # Everything but the payloads is identical to the plain form.
+        self.assertEqual([{k: v for k, v in s.items() if k != "payload"} for s in inline.json()["shows"]], plain.json()["shows"])
+
+    def test_inline_stops_at_the_byte_budget_and_keeps_payload_urls(self):
+        shows = [self.create(start=start, end=start + 1).json() for start in (10, 12, 14)]
+        for show in shows:
+            self.call("POST", f"/api/shows/{show['id']}/publish")
+        one = len(json.dumps(self.call("GET", f"/api/shows/{shows[0]['id']}/payload", auth=False).json(), separators=(",", ":")))
+        with mock.patch("backend.shows.INLINE_BUDGET_BYTES", one * 2):
+            listed = self.call("GET", f"/api/sessions/{self.session['id']}/schedule?inline=1", auth=False).json()["shows"]
+        self.assertEqual(["payload" in show for show in listed], [True, True, False])
+        self.assertTrue(all(show["payloadUrl"].startswith("/api/shows/") for show in listed))
+        with mock.patch("backend.shows.INLINE_BUDGET_BYTES", one - 1):
+            listed = self.call("GET", f"/api/sessions/{self.session['id']}/schedule?inline=1", auth=False).json()["shows"]
+        self.assertEqual(["payload" in show for show in listed], [False, False, False])
 
     def test_coordinator_show_routes_need_the_token(self):
         show = self.create().json()

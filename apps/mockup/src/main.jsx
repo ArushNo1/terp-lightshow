@@ -6,7 +6,7 @@ import { lightHelp } from '../../../lib/runtime/lightHelp.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
-import { formatCountdown, missingPayloadUrls, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
+import { formatCountdown, missingPayloadUrls, queueState, splitInlinePayloads, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
 import { resolveTimeline } from '../../../lib/runtime/timeline.js';
 import torch from '../../../lib/runtime/torch.js';
 import './styles.css';
@@ -29,7 +29,9 @@ async function getJson(url) {
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response.json();
 }
-const loadSchedule = () => getJson(`/api/sessions/${encodeURIComponent(sessionId)}/schedule`);
+// Only the first load asks for the payloads inline (one request to join); refreshes stay metadata-only.
+const loadSchedule = ({ inline = false } = {}) =>
+  getJson(`/api/sessions/${encodeURIComponent(sessionId)}/schedule${inline ? '?inline=1' : ''}`);
 
 function seatLabel(row, col) {
   return `Row ${row + 1}, seat ${col + 1}`;
@@ -226,7 +228,7 @@ function LightPage({ schedule, payloads, downloadFailed, section, seat, onChange
   );
 }
 
-function App({ initialSchedule }) {
+function App({ initialSchedule, initialPayloads }) {
   const [schedule, setSchedule] = useState(initialSchedule);
   const sections = Object.entries(schedule.sections).map(([code, s]) => ({ code, ...s }));
   const saved = readSeat();
@@ -235,9 +237,9 @@ function App({ initialSchedule }) {
   const [section, setSection] = useState(savedSection ?? (sections.length === 1 ? sections[0] : null));
   const [seat, setSeat] = useState(savedSection ? { row: saved.row, col: saved.col } : null);
   const heading = useRef(null);
-  const [payloads, setPayloads] = useState({});
+  const [payloads, setPayloads] = useState(initialPayloads);
   const [downloadFailed, setDownloadFailed] = useState(false);
-  const inFlight = useRef(new Set()); // payloadUrls fetched or being fetched; failures and stale ones leave it
+  const inFlight = useRef(new Set(Object.keys(initialPayloads))); // payloadUrls fetched or being fetched; failures and stale ones leave it
   const scheduleRef = useRef(schedule);
   scheduleRef.current = schedule;
 
@@ -456,7 +458,8 @@ async function render() {
   }
   root.render(<><Header /><main><p role="status">Loading the show schedule…</p></main></>);
   try {
-    root.render(<App initialSchedule={await loadSchedule()} />);
+    const { schedule, payloads } = splitInlinePayloads(await loadSchedule({ inline: true }));
+    root.render(<App initialSchedule={schedule} initialPayloads={payloads} />);
   } catch {
     root.render(
       <>
