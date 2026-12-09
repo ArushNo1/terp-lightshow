@@ -1,8 +1,9 @@
 """Coordinator API over MongoDB: venues, presets, sessions, shows (docs/DESIGN.md, Coordinator API)."""
 
+import time
 from dataclasses import dataclass
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 
 from backend import errors, presets, sessions, shows, venue
 
@@ -21,6 +22,13 @@ class Venue:
     rows: int
     cols: int
     sectionCode: str
+
+
+@app.get("/api/time")
+def server_time(response: Response) -> dict[str, int]:
+    """Server epoch milliseconds for phone clock sync (docs/DESIGN.md D9). No auth, never cached."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"serverMs": int(time.time() * 1000)}
 
 
 @app.get("/api/venues")

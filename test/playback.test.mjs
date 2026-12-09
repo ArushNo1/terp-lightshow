@@ -2,16 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlayback, checkEvents } from '../lib/runtime/playback.js';
 function setup(initial = 0, torch, options = {}) {
-  let now = initial, wall = initial, id = 0;
+  let now = initial, skew = 0, id = 0;
   const jobs = new Map(), events = [];
-  const clock = { now: () => now, wall: () => wall, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) };
+  // The wall clock advances with the monotonic one; jumpWall moves it by a step (a user or NTP change).
+  const clock = { now: () => now, wall: () => now + skew, schedule: fn => { jobs.set(++id, fn); return id; }, cancel: key => jobs.delete(key) };
   const player = createPlayback({ startUtc: new Date(1000).toISOString(), endUtc: new Date(4000).toISOString(),
     events: [{ time: 0, action: 'on' }, { time: 100, action: 'off' }, { time: 500, action: 'on' }, { time: 600, action: 'off' }], ...options, clock, setTorch: torch || (on => events.push([now, on])) });
   const advance = target => { while (now < target) { now = Math.min(now + 10, target); const batch = [...jobs.values()]; jobs.clear(); batch.forEach(fn => fn()); } };
-  return { player, events, advance, jobs, jumpWall: value => { wall = value; } };
+  return { player, events, advance, jobs, jumpWall: value => { skew = value - now; } };
 }
-test('toggles on schedule within 50ms and stays anchored through wall-clock changes', () => {
-  const s = setup(); s.player.start(); s.jumpWall(999999); s.advance(4000);
+test('toggles on schedule within 50ms and stays anchored through wall-clock changes mid-show', () => {
+  const s = setup(); s.player.start(); s.advance(1050); s.jumpWall(999999); s.advance(4000);
   assert.deepEqual(s.events, [[0,false],[1000,true],[1100,false],[1500,true],[1600,false]]);
   assert.equal(s.jobs.size,0);
 });
@@ -116,4 +117,22 @@ test('checkEvents accepts explicit alternating events and rejects malformed ones
   assert.throws(() => checkEvents([{ time: 0, action: 'on' }, { time: 1000, action: 'off' }], 1000));
   assert.throws(() => checkEvents([{ time: -1, action: 'on' }, { time: 10, action: 'off' }], 1000));
   assert.throws(() => checkEvents('0,100', 1000));
+});
+
+test('before the start an offset change (resync) is picked up; after it the anchor is frozen', () => {
+  let offset = 0;
+  const s = setup(0, undefined, { clockOffset: () => offset });
+  s.player.start();
+  s.advance(500); offset = 200; // resync while waiting: server is 200 ms ahead, so the show starts 200 ms earlier
+  s.advance(1050); offset = -5000; // a mid-show change must not move playback
+  s.advance(4000);
+  assert.deepEqual(s.events.slice(1).map(([at, on]) => [at, on]), [[800, true], [900, false], [1300, true], [1400, false]]);
+});
+
+test('a wall-clock step while waiting is followed before the show starts', () => {
+  const s = setup();
+  s.player.start(); s.advance(300);
+  s.jumpWall(800); // the wall clock jumps 500 ms ahead at monotonic 300
+  s.advance(4000);
+  assert.deepEqual(s.events.slice(1), [[500, true], [600, false], [1000, true], [1100, false]]);
 });

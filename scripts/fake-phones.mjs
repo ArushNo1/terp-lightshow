@@ -1,6 +1,7 @@
 // Headless fake-phone harness (#140). Runs a show payload across N fake phones on one virtual clock.
 // Each phone uses the real runtime: seat from seatcode.js, clock offset from createPlaybackClock and
-// getClockOffsetMs (fed a fake HEAD response whose Date header the "server" stamps), createPlayback,
+// getClockOffsetMs (fed a fake HEAD response whose Date header the "server" stamps) or, with `timeSync`, syncClock
+// (fed a fake /api/time), createPlayback,
 // and createLight over a fake torch that records every ON/OFF at true time. Nothing waits in real time.
 // Usage: node scripts/fake-phones.mjs [payload.json] [--no-offset] [skewMs]
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { createLight } from '../lib/runtime/light.js';
 import { createPlayback } from '../lib/runtime/playback.js';
 import { createPlaybackClock } from '../lib/runtime/playbackClock.js';
-import { getClockOffsetMs } from '../lib/runtime/clock.js';
+import { getClockOffsetMs, syncClock } from '../lib/runtime/clock.js';
 import { getTimeline } from '../lib/runtime/timeline.js';
 import { parseSeatcode, seatcodes, tapToSeatcode } from '../lib/runtime/seatcode.js';
 import { mulberry32 } from './demo-robustness.mjs';
@@ -62,27 +63,36 @@ function transitions(records) {
  * Returns `{ phones, metrics }`. Firing error = true time of a transition minus its scheduled time;
  * `spreadMs` is max minus min firing error over every located phone and event.
  */
-export async function runFakePhones(payload, specs, { useTimeOffset = true, loadLeadMs = 30000, locate = locateSeat } = {}) {
+export async function runFakePhones(payload, specs, { useTimeOffset = true, loadLeadMs = 30000, locate = locateSeat,
+  timeSync = false, jitterMs = null, seed = 1, samples = 8 } = {}) {
   const showStart = Date.parse(payload.startUtc), showEnd = Date.parse(payload.endUtc);
   let trueNow = showStart - loadLeadMs;
   const queue = []; // Every job is due TICK_MS after it was queued and time never goes back, so FIFO is time order.
   const phones = [];
   let commanded = false;
-  for (const spec of specs) {
+  const loadStart = trueNow;
+  for (const [index, spec] of specs.entries()) {
     const { skewMs = 0, driftPpm = 0, latencyMs: [up, down] = [0, 0] } = spec;
+    const random = mulberry32(seed * 1009 + index);
+    trueNow = loadStart + Math.floor(random() * 1000); // Phones open the page at random points within a second.
     const epoch = trueNow, rate = 1 + driftPpm / 1e6;
     const wall = () => epoch + skewMs + (trueNow - epoch) * rate;
     const mono = () => (trueNow - epoch) * rate;
-    // The static host stamps Date (1 s resolution) when the HEAD request arrives.
-    const fetchImpl = async () => {
-      trueNow += up;
-      const date = new Date(trueNow).toUTCString();
-      trueNow += down;
-      return new Response(null, { headers: { Date: date } });
+    // With `jitterMs: [min, max]` every request draws its own one-way delays, so up and down differ per request.
+    const delay = fixed => jitterMs ? jitterMs[0] + random() * (jitterMs[1] - jitterMs[0]) : fixed;
+    // The server stamps Date (1 s resolution, static host HEAD) or exact epoch ms (/api/time) when the request arrives.
+    const fetchImpl = async url => {
+      trueNow += delay(up);
+      const stamp = trueNow;
+      trueNow += delay(down);
+      if (String(url).endsWith('/api/time')) return new Response(JSON.stringify({ serverMs: Math.floor(stamp) }));
+      return new Response(null, { headers: { Date: new Date(stamp).toUTCString() } });
     };
-    const clock = createPlaybackClock({ useTimeOffset, fetchImpl,
+    const clock = createPlaybackClock({ useTimeOffset, fetchImpl, resyncMs: 0, samples, ...(timeSync && { timeUrl: '/api/time' }),
+      sync: options => syncClock({ ...options, wall, mono }),
       readOffset: (url, deps) => getClockOffsetMs(url, { ...deps, now: wall }) });
     await clock.ready;
+    trueNow = loadStart; // Phones load concurrently, each within the lead time; the shared clock rewinds for the next one.
     const phone = { id: spec.id, ...resolveSeat(payload, spec), skewMs, offsetMs: clock.clockOffset(), records: [], errors: [] };
     phone.expected = locate(payload, phone);
     phones.push(phone);

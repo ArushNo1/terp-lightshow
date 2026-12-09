@@ -85,3 +85,33 @@ test('the locate hook drives unlocated phones through real playback (seam for th
   assertShowPlays(metrics);
   for (const phone of results) assert.equal(phone.transitions.length, physicsDemo.seats['P-0-0'].length);
 });
+
+// Clock sync (#173): every request draws its own one-way delay, so the up and down legs are asymmetric.
+const JITTER_MS = [20, 80];
+const HARSH_JITTER_MS = [20, 150];
+const HEADER_ONLY_LIMIT_MS = 1000 + 2 * HARSH_JITTER_MS[1] + 20; // Date-header resolution plus two worst round trips.
+
+test('time-endpoint sync keeps 42+ phones within 60 ms under asymmetric per-request jitter', async t => {
+  for (const seed of [1, 2, 3]) {
+    const phones = classroomPhones(physicsDemo, { perSeat: 2, seed });
+    assert.ok(phones.length >= 35);
+    const { metrics } = await runFakePhones(physicsDemo, phones, { timeSync: true, jitterMs: JITTER_MS, seed });
+    t.diagnostic(`seed ${seed}, ${JITTER_MS} ms each way: ${JSON.stringify(metrics)}`);
+    assertShowPlays(metrics);
+    assert.ok(metrics.spreadMs <= 60, `seed ${seed}: spread ${metrics.spreadMs} ms <= 60 ms`);
+  }
+});
+
+test('time-endpoint sync under harsher 20-150 ms jitter stays within 120 ms, far tighter than the Date-header path', async t => {
+  const phones = classroomPhones(classroom7x6, { skewMs: 5000, seed: 4 });
+  const sync = (await runFakePhones(classroom7x6, phones, { timeSync: true, jitterMs: HARSH_JITTER_MS, seed: 4 })).metrics;
+  const header = (await runFakePhones(classroom7x6, phones, { jitterMs: HARSH_JITTER_MS, seed: 4 })).metrics;
+  t.diagnostic(`sync: ${JSON.stringify(sync)}`);
+  t.diagnostic(`Date header only: ${JSON.stringify(header)}`);
+  assertShowPlays(sync);
+  assertShowPlays(header);
+  assert.ok(sync.spreadMs <= 120, `sync spread ${sync.spreadMs} ms`);
+  // Regression visibility: the 1 s Date header alone stays bounded but is an order of magnitude looser.
+  assert.ok(header.spreadMs < HEADER_ONLY_LIMIT_MS, `header spread ${header.spreadMs} ms < ${HEADER_ONLY_LIMIT_MS} ms`);
+  assert.ok(header.spreadMs > 5 * sync.spreadMs);
+});
