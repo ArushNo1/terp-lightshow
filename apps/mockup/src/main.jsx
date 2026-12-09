@@ -432,7 +432,6 @@ function SyncTest() {
         </div>
         {running && <p className="selection">{mode === 'torch' ? 'Flashing your flashlight' : 'Flashing your screen'} on every whole second. Keep this page open.</p>}
         {message && <p className="selection" role="status">{message}</p>}
-      {downloadFailed && <p className="selection" role="status">Could not download a show. Retrying when the schedule refreshes.</p>}
       </main>
     </>
   );
