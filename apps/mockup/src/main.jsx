@@ -6,7 +6,7 @@ import { lightHelp } from '../../../lib/runtime/lightHelp.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
-import { formatCountdown, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
+import { formatCountdown, missingPayloadUrls, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
 import { resolveTimeline } from '../../../lib/runtime/timeline.js';
 import torch from '../../../lib/runtime/torch.js';
 import './styles.css';
@@ -85,13 +85,12 @@ function useCorrectedNow() {
   return now;
 }
 
-function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
+function LightPage({ schedule, payloads, downloadFailed, section, seat, onChangeSeat }) {
   const now = useCorrectedNow();
   const [lightOn, setLightOn] = useState(false);
   const [mode, setMode] = useState(null);
   const [help, setHelp] = useState(null);
   const [message, setMessage] = useState('');
-  const [payloads, setPayloads] = useState({});
   const players = useRef(new Map());
   // The screen overlay covers the page, so fallback help renders into a panel on the overlay.
   const panel = useMemo(() => document.createElement('div'), []);
@@ -102,24 +101,6 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
   const state = queueState(schedule.shows, now);
   const seatRef = { section: section.code, row: seat.row, col: seat.col };
 
-  // Keep the schedule fresh so shows published later still reach this phone.
-  useEffect(() => {
-    const id = setInterval(() => loadSchedule().then(setSchedule).catch(() => {}), SCHEDULE_REFRESH_MS);
-    return () => clearInterval(id);
-  }, [setSchedule]);
-
-  // Download every upcoming payload once while the light is on, so a dropped connection later
-  // does not matter. Payloads are immutable, so a cached copy is always right.
-  useEffect(() => {
-    if (!lightOn) return;
-    for (const show of upcomingShows(schedule.shows, Date.now() + clock.clockOffset())) {
-      if (payloads[show.payloadUrl]) continue;
-      getJson(show.payloadUrl)
-        .then(payload => setPayloads(current => ({ ...current, [show.payloadUrl]: payload })))
-        .catch(() => setMessage('Could not download a show. Retrying when the schedule refreshes.'));
-    }
-  }, [lightOn, schedule, payloads]);
-
   // A show that left the schedule (unpublished) or came back at a new payloadUrl (republished)
   // stops now: player.stop() drives the light OFF, so it goes dark within one schedule refresh.
   useEffect(() => {
@@ -128,8 +109,6 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
       players.current.delete(url);
       runningShows.delete(url);
     }
-    const stale = staleKeys(Object.keys(payloads), schedule.shows);
-    if (stale.length) setPayloads(current => Object.fromEntries(Object.entries(current).filter(([url]) => !stale.includes(url))));
   }, [schedule]);
 
   // One playback per show; createPlayback itself waits for the start time and ends OFF.
@@ -230,6 +209,7 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
         </div>
       )}
       {message && <p className="selection" role="status">{message}</p>}
+      {downloadFailed && <p className="selection" role="status">Could not download a show. Retrying when the schedule refreshes.</p>}
       {lightOn && mode === 'screen' && help && createPortal(
         <section className="light-help" aria-live="polite">
           <p className="light-help-title">{help.title}</p>
@@ -255,6 +235,44 @@ function App({ initialSchedule }) {
   const [section, setSection] = useState(savedSection ?? (sections.length === 1 ? sections[0] : null));
   const [seat, setSeat] = useState(savedSection ? { row: saved.row, col: saved.col } : null);
   const heading = useRef(null);
+  const [payloads, setPayloads] = useState({});
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  const inFlight = useRef(new Set()); // payloadUrls fetched or being fetched; failures and stale ones leave it
+  const scheduleRef = useRef(schedule);
+  scheduleRef.current = schedule;
+
+  // Keep the schedule fresh so shows published later still reach this phone.
+  useEffect(() => {
+    const id = setInterval(() => loadSchedule().then(setSchedule).catch(() => {}), SCHEDULE_REFRESH_MS);
+    return () => clearInterval(id);
+  }, []);
+
+  // Download every upcoming payload as soon as the schedule is known, before the fan picks a seat
+  // or taps, so a congested network later does not matter. Payloads are immutable, so a cached
+  // copy is always right; failures retry on the next schedule refresh.
+  useEffect(() => {
+    for (const url of missingPayloadUrls(schedule.shows, Date.now() + clock.clockOffset(), payloads, inFlight.current)) {
+      inFlight.current.add(url);
+      getJson(url)
+        .then(payload => {
+          setDownloadFailed(false);
+          // A show unpublished while this was in flight must not come back.
+          if (staleKeys([url], scheduleRef.current.shows).length === 0) setPayloads(current => ({ ...current, [url]: payload }));
+          else inFlight.current.delete(url);
+        })
+        .catch(() => {
+          inFlight.current.delete(url);
+          setDownloadFailed(true);
+        });
+    }
+  }, [schedule, payloads]);
+
+  // Drop payloads whose show was unpublished or republished at a new payloadUrl.
+  useEffect(() => {
+    const stale = staleKeys(Object.keys(payloads), schedule.shows);
+    for (const url of stale) inFlight.current.delete(url);
+    if (stale.length) setPayloads(current => Object.fromEntries(Object.entries(current).filter(([url]) => !stale.includes(url))));
+  }, [schedule]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -319,7 +337,8 @@ function App({ initialSchedule }) {
         {page === 'light' && (
           <LightPage
             schedule={schedule}
-            setSchedule={setSchedule}
+            payloads={payloads}
+            downloadFailed={downloadFailed}
             section={section}
             seat={seat}
             onChangeSeat={() => setPage('seat')}

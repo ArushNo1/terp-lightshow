@@ -103,7 +103,7 @@ The fan app at `/app/mockup/` opens with `?session=<id>` from the event QR code 
 1. Scan the QR code, land on the mobile site.
 2. Enter the section code printed on the ticket/signage.
 3. Seat tap: the site shows a rectangle representing the section; the fan taps roughly where their seat is. That point maps to a (row, col) estimate in the section's grid. This is what lets ripples originate from the right place instead of flashing a whole section as one blob.
-4. Confirming the seat opens the final button page. The fan taps it to enable the light (camera permission needs a tap), and the app downloads the next show's payload once and resolves the seat's timeline (`resolveTimeline`, with fallbacks).
+4. Confirming the seat opens the final button page. The fan taps it to enable the light (camera permission needs a tap) and the app resolves the seat's timeline (`resolveTimeline`, with fallbacks). Payloads do not wait for the tap: the app downloads every upcoming show's payload once, as soon as the schedule loads, and retries failures on each 20 s schedule refresh.
 5. Waiting screen with a countdown to the show start, then playback, then an ended screen. Phones cache payloads and players by `payloadUrl` and stop any show that leaves the schedule or returns at a new `payloadUrl` (unpublished or republished), so the light goes dark within one schedule refresh.
 
 ## Coordinator flow (event coord side)
