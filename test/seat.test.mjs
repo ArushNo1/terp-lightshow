@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
-import { tapToSeat } from '../lib/runtime/seat.js';
+import { fanView, tapToSeat } from '../lib/runtime/seat.js';
 
 const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const venue = readJson('../shows/venue.json');
@@ -59,5 +59,18 @@ test('invalid taps and invalid grid dimensions fail explicitly', () => {
   for (const section of [null, {}, { rows: 0, cols: 2 }, { rows: 2, cols: 1.5 },
     { rows: '2', cols: 3 }, { rows: 2, cols: Infinity }]) {
     assert.throws(() => tapToSeat(section, 0, 0), TypeError);
+  }
+});
+
+test('fanView turns the audience-view grid 180 degrees and is its own inverse', () => {
+  const section = { rows: 3, cols: 4 };
+  // The fan's front-left seat is the audience view's bottom-right cell.
+  assert.deepEqual(fanView(section, 0, 0), { row: 2, col: 3 });
+  assert.deepEqual(fanView(section, 2, 3), { row: 0, col: 0 });
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      const fan = fanView(section, row, col);
+      assert.deepEqual(fanView(section, fan.row, fan.col), { row, col });
+    }
   }
 });
