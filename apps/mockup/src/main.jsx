@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createLight } from '../../../lib/runtime/light.js';
+import { lightHelp } from '../../../lib/runtime/lightHelp.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
@@ -87,12 +89,15 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
   const now = useCorrectedNow();
   const [lightOn, setLightOn] = useState(false);
   const [mode, setMode] = useState(null);
+  const [help, setHelp] = useState(null);
   const [message, setMessage] = useState('');
   const [payloads, setPayloads] = useState({});
   const players = useRef(new Map());
+  // The screen overlay covers the page, so fallback help renders into a panel on the overlay.
+  const panel = useMemo(() => document.createElement('div'), []);
   const light = useMemo(
-    () => createLight({ torchDriver: torch, screenDriver: createScreenFlash({ onStop: () => setLightOn(false) }) }),
-    [],
+    () => createLight({ torchDriver: torch, screenDriver: createScreenFlash({ panel, onStop: () => setLightOn(false) }) }),
+    [panel],
   );
   const state = queueState(schedule.shows, now);
   const seatRef = { section: section.code, row: seat.row, col: seat.col };
@@ -153,13 +158,24 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
   async function turnOn() {
     setMessage('');
     try {
-      await clock.ready;
+      // Start the light first: the camera request must stay inside this tap (torch.js).
       await light.start();
+      await clock.ready;
       setMode(light.mode);
+      setHelp(lightHelp({
+        reason: light.fallbackReason,
+        userAgent: navigator.userAgent,
+        maxTouchPoints: navigator.maxTouchPoints,
+        hasCameraApi: Boolean(navigator.mediaDevices?.getUserMedia),
+      }));
       setLightOn(true);
     } catch (error) {
       setMessage(error.message);
     }
+  }
+  function retryFlashlight() {
+    turnOff();
+    void turnOn();
   }
   function turnOff() {
     for (const player of players.current.values()) player.stop();
@@ -214,6 +230,18 @@ function LightPage({ schedule, setSchedule, section, seat, onChangeSeat }) {
         </div>
       )}
       {message && <p className="selection" role="status">{message}</p>}
+      {lightOn && mode === 'screen' && help && createPortal(
+        <section className="light-help" aria-live="polite">
+          <p className="light-help-title">{help.title}</p>
+          <p>{help.why}</p>
+          {help.canRetry && <button onClick={retryFlashlight}>Try flashlight again</button>}
+          <details>
+            <summary>{help.canRetry ? 'How to turn on your flashlight' : 'What can I do?'}</summary>
+            <ol>{help.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          </details>
+        </section>,
+        panel,
+      )}
     </>
   );
 }

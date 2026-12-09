@@ -118,3 +118,32 @@ test('pending screen start is deduplicated', async () => {
   assert.equal(light.start({ screenOnly: true }), first);
   assert.equal(starts, 1); screen.isActive = true; finish(); await first;
 });
+
+test('the overlay shows the optional panel between the prompt and the stop button', async () => {
+  const document = new EventTarget();
+  document.body = new Element(); document.hidden = false;
+  document.createElement = () => new Element();
+  const panel = new Element();
+  const screen = createScreenFlash({ document, window: new EventTarget(), panel });
+  await screen.start();
+  assert.equal(document.body.children[0].children[1], panel);
+  await screen.stop(); await screen.start();
+  assert.equal(document.body.children[0].children[1], panel, 'the same panel returns on restart');
+  await screen.stop();
+});
+
+test('light reports why it fell back to the screen (#175)', async () => {
+  for (const code of ['UNSUPPORTED', 'PERMISSION_DENIED', 'INSECURE_CONTEXT', 'CAMERA_UNAVAILABLE']) {
+    const light = createLight({ torchDriver: fakeDriver(false, { code }), screenDriver: fakeDriver() });
+    await light.start();
+    assert.equal(light.fallbackReason, code);
+    await light.stop(); assert.equal(light.fallbackReason, null);
+  }
+  // Torch started but exposes no live torch: the screen is used and the reason is UNSUPPORTED.
+  const noTorch = createLight({ torchDriver: fakeDriver(false), screenDriver: fakeDriver() });
+  await noTorch.start(); assert.equal(noTorch.fallbackReason, 'UNSUPPORTED');
+  const chosen = createLight({ torchDriver: fakeDriver(true), screenDriver: fakeDriver() });
+  await chosen.start({ screenOnly: true }); assert.equal(chosen.fallbackReason, 'SCREEN_ONLY');
+  const lit = createLight({ torchDriver: fakeDriver(true), screenDriver: fakeDriver() });
+  await lit.start(); assert.equal(lit.mode, 'torch'); assert.equal(lit.fallbackReason, null);
+});
