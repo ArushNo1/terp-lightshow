@@ -42,7 +42,7 @@ function downloadPlan(draft, session) {
   URL.revokeObjectURL(url);
 }
 
-export default function ShowEditor({ initial, session, shows, presets, now, save, publish, duplicate, unpublish, savePreset }) {
+export default function ShowEditor({ initial, session, shows, presets, now, save, publish, duplicate, unpublish, savePreset, onBack }) {
   const [draft, setDraft] = useState(() => (initial.state === "published" || initial.id ? initial : withEnd(initial, session)));
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -183,6 +183,13 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
     <>
       <div className="page-heading">
         <div>
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <button type="button" className="inline-link" onClick={onBack}>
+              {session.name}
+            </button>
+            <span aria-hidden="true"> › </span>
+            <span aria-current="page">{draft.name.trim() || "New show"}</span>
+          </nav>
           <h1>{locked ? "Show details" : "Show editor"}</h1>
           <p>Compose pattern steps, preview the compiled show, then publish it to phones.</p>
         </div>
@@ -304,9 +311,10 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
             </p>
             <button className="text-button preset-shortcut" disabled={locked} onClick={() => setLibrary(true)}>
               <Library size={15} />
-              Presets
+              Templates
             </button>
           </section>
+          <p className="field-help">Each step plays one pattern, starting at its offset into the show.</p>
           {draft.steps.map((step, index) => (
             <StepEditor
               key={index}
@@ -408,8 +416,8 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
         </div>
       </div>
       {library && (
-        <Modal title="Presets" onClose={() => setLibrary(false)}>
-          <p className="modal-intro">Replace this show's steps with a preset. Published shows keep their own steps.</p>
+        <Modal title="Templates" onClose={() => setLibrary(false)}>
+          <p className="modal-intro">Replace this show's steps with a template. Published shows keep their own steps.</p>
           <div className="preset-list">
             {presets.map((preset) => (
               <button
@@ -423,13 +431,13 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
                   <strong>{preset.name}</strong>
                   <small>{preset.steps.map((s) => patternName(s.pattern)).join(" · ")}</small>
                 </div>
-                <span>Use preset</span>
+                <span>Apply template</span>
               </button>
             ))}
           </div>
           <div className="divider" />
-          <h3>Save these steps as a preset</h3>
-          <Field label="Preset name">
+          <h3>Save these steps as a template</h3>
+          <Field label="Template name">
             <input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Slow opening sweep" />
           </Field>
           <div className="button-row">
@@ -445,7 +453,7 @@ export default function ShowEditor({ initial, session, shows, presets, now, save
                 }
               }}
             >
-              Save new preset
+              Save as template
             </Button>
           </div>
         </Modal>

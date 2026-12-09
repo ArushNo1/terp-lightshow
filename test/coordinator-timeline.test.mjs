@@ -89,7 +89,7 @@ test('snapOffset snaps to 100 ms, 10 ms when fine, never below 0', () => {
 });
 
 test('stepSummary is one line', () => {
-  assert.equal(stepSummary(1, 'Ripple', 3500, 4000), '2. Ripple · starts 3.5 s · lasts 4.0 s');
+  assert.equal(stepSummary(1, 'Ripple', 3500, 4000), 'Step 2 · Ripple · starts 3.5 s · lasts 4.0 s');
 });
 
 test('step view: defaults, select, toggle, add, remove, move', () => {

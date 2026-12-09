@@ -7,7 +7,7 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
     return (
       <section className="create-show-prompt">
         <h1>Create an event to get started</h1>
-        <p>An event holds the shows for one game and gives fans one QR code.</p>
+        <p>An event is one game: one QR code for fans, holding all of that game's shows.</p>
         <Button variant="primary" onClick={() => navigate("setup")}>
           Create event
         </Button>
@@ -20,6 +20,9 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
       <div className="page-heading">
         <div>
           <h1>{session.name}</h1>
+          <p>
+            A show is one timed light show. Fans' phones play every published show at its start time.
+          </p>
           <p>
             {shows.filter((s) => s.state === "published").length} published · {shows.filter((s) => s.state === "draft").length} drafts
           </p>
@@ -34,7 +37,7 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
         <Notice>
           Activate the event in{" "}
           <button className="inline-link" onClick={() => navigate("setup")}>
-            Event setup
+            Settings
           </button>{" "}
           before publishing. Fans only see published shows.
         </Notice>
@@ -42,7 +45,7 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
       {shows.length === 0 ? (
         <section className="create-show-prompt">
           <h2>No shows yet</h2>
-          <p>Create a show or start from a preset below.</p>
+          <p>Create a show or start from a template below.</p>
         </section>
       ) : (
         [["Upcoming", upcoming], ["Ended", past]].map(
@@ -71,8 +74,8 @@ export default function Dashboard({ session, shows, presets, now, navigate, open
             ),
         )
       )}
-      <section className="show-presets" aria-label="Show presets">
-        <h2>Presets</h2>
+      <section className="show-presets" aria-label="Show templates">
+        <h2>Start from a template</h2>
         <div className="preset-buttons">
           {presets.map((preset) => (
             <Button key={preset.id} onClick={() => newShow(preset)}>
