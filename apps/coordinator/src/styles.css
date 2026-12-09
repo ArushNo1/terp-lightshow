@@ -390,6 +390,14 @@ small {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.breadcrumb {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+.breadcrumb [aria-current] {
+  color: var(--ink);
+}
 .inline-link {
   background: none;
   border: 0;

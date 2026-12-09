@@ -22,7 +22,7 @@ export default function StepEditor({
   const setParam = (key, value) => onChange({ ...step, params: { ...step.params, [key]: value } });
   const name = patternName(step.pattern);
   const Chevron = expanded ? ChevronDown : ChevronRight;
-  const title = expanded ? `${index + 1}. ${name}` : stepSummary(index, name, step.offsetMs, spanMs);
+  const title = expanded ? `Step ${index + 1} · ${name}` : stepSummary(index, name, step.offsetMs, spanMs);
   return (
     <section id={`step-${index}`} className={`panel form-panel step-editor ${selected ? "selected" : ""} ${expanded ? "" : "collapsed"}`}>
       <SectionHead
@@ -58,7 +58,7 @@ export default function StepEditor({
       {expanded && (
         <fieldset className="step-body" disabled={disabled} onFocusCapture={onSelect}>
           <div className="form-columns">
-            <Field label="Pattern">
+            <Field label="Pattern type">
               <select value={step.pattern} onChange={(e) => onChange(defaultStep(e.target.value, step.offsetMs, sections, session.layout))}>
                 {patterns.map((p) => (
                   <option key={p.id} value={p.id}>

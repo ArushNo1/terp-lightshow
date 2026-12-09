@@ -1,11 +1,12 @@
 import { QrCode, LogOut, Menu, X } from "lucide-react";
 import { Button } from "./components.jsx";
-import { pages } from "./pages.js";
+import { pages, pageLabel } from "./pages.js";
 
 export default function AppShell({
   hidden,
   eventName,
   contentPage,
+  showName,
   navigate,
   mobileOpen,
   setMobileOpen,
@@ -32,10 +33,10 @@ export default function AppShell({
         </a>
         <div className="sidebar-context">
           <strong>{eventName}</strong>
-          <span>Coordinator</span>
+          <span>Event</span>
         </div>
-        <nav aria-label="Coordinator navigation">
-          {pages.map(({ id, label, icon: Icon }) => (
+        <nav aria-label="Event navigation">
+          {pages.filter((p) => p.nav !== false).map(({ id, label, icon: Icon }) => (
             <a
               href={`#${id}`}
               key={id}
@@ -73,7 +74,7 @@ export default function AppShell({
             >
               {mobileOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
-            <strong>{pages.find((p) => p.id === contentPage)?.label}</strong>
+            <strong>{pageLabel(contentPage, showName)}</strong>
           </div>
           <div className="topbar-right">
             <Button id="event-qr-button" icon={QrCode} onClick={onShowQr} disabled={!onShowQr}>
