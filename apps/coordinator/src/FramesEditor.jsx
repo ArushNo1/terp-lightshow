@@ -231,6 +231,11 @@ export default function FramesEditor({ step, session, disabled, onChange }) {
   return (
     <div className="frames-editor" ref={editorRef} tabIndex={-1} onKeyDown={onKeyDown}>
       <div className="frames-stage">
+        <div className="frames-front">
+          <span />
+          Front of room
+          <span />
+        </div>
         <div className="frames-scroll">
           <div
             ref={gridRef}
@@ -275,11 +280,6 @@ export default function FramesEditor({ step, session, disabled, onChange }) {
               );
             })}
           </div>
-        </div>
-        <div className="frames-front">
-          <span />
-          Front of room
-          <span />
         </div>
         <div className="frames-stage-bar">
           <label className="frames-toggle">

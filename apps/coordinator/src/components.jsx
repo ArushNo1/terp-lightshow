@@ -100,12 +100,16 @@ export function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
-// One section's seats as a preview grid, in the audience view (front row at the bottom, see
-// fanView in lib/runtime/seat.js). `lit(row, col)` says whether a seat is ON. With `onSelect`
+// One section's seats as a preview grid. `lit(row, col)` says whether a seat is ON. With `onSelect`
 // each seat is a button that calls `onSelect(row, col)`; `selected` is the `[row, col]` to mark.
 export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false, onSelect, selected }) {
   return (
     <div className={`seat-map ${compact ? "compact" : ""}`}>
+      <div className="room-front">
+        <span />
+        Front of room
+        <span />
+      </div>
       <div
         className="seat-grid"
         role="group"
@@ -145,11 +149,6 @@ export function SeatGrid({ rows, cols, lit, label = "Seat map", compact = false,
             })}
           </div>
         ))}
-      </div>
-      <div className="room-front">
-        <span />
-        Front of room
-        <span />
       </div>
       <div className="grid-legend" hidden={Boolean(onSelect)}>
         <span>

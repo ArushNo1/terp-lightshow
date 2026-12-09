@@ -6,7 +6,6 @@ import { lightHelp } from '../../../lib/runtime/lightHelp.js';
 import { createOfflineStore } from '../../../lib/runtime/offlineStore.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
-import { fanView } from '../../../lib/runtime/seat.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
 import { formatCountdown, missingPayloadUrls, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
 import { resolveTimeline } from '../../../lib/runtime/timeline.js';
@@ -41,10 +40,8 @@ async function getJson(url) {
 const loadSchedule = ({ inline = false } = {}) =>
   getJson(`/api/sessions/${encodeURIComponent(sessionId)}/schedule${inline ? '?inline=1' : ''}`);
 
-// Seats are kept as grid cells (the audience view); fans see and number them from their own view.
-function seatLabel(section, row, col) {
-  const fan = fanView(section, row, col);
-  return `Row ${fan.row + 1}, seat ${fan.col + 1}`;
+function seatLabel(row, col) {
+  return `Row ${row + 1}, seat ${col + 1}`;
 }
 function readSeat() {
   try {
@@ -66,23 +63,20 @@ function SeatChart({ section, seat, onSelect }) {
     <div className="chart" role="group" aria-label="Seating chart">
       <p className="screen">Front of room</p>
       <div className="rows">
-        {Array.from({ length: section.rows }, (_, fanRow) => (
-          <div className="row" key={fanRow}>
-            <span className="row-label" aria-hidden="true">{fanRow + 1}</span>
-            {Array.from({ length: section.cols }, (_, fanCol) => {
-              const { row, col } = fanView(section, fanRow, fanCol);
-              return (
-                <button
-                  className="seat"
-                  key={fanCol}
-                  aria-label={seatLabel(section, row, col)}
-                  aria-pressed={seat?.row === row && seat?.col === col}
-                  onClick={() => onSelect({ row, col })}
-                >
-                  {fanCol + 1}
-                </button>
-              );
-            })}
+        {Array.from({ length: section.rows }, (_, row) => (
+          <div className="row" key={row}>
+            <span className="row-label" aria-hidden="true">{row + 1}</span>
+            {Array.from({ length: section.cols }, (_, col) => (
+              <button
+                className="seat"
+                key={col}
+                aria-label={seatLabel(row, col)}
+                aria-pressed={seat?.row === row && seat?.col === col}
+                onClick={() => onSelect({ row, col })}
+              >
+                {col + 1}
+              </button>
+            ))}
           </div>
         ))}
       </div>
@@ -184,7 +178,7 @@ function LightPage({ schedule, payloads, downloadFailed, section, seat, onChange
     <>
       <h1 tabIndex={-1}>{lightOn ? "You're in" : 'Ready'}</h1>
       <p className="description">
-        {section.label} · {seatLabel(section, seat.row, seat.col)}
+        {section.label} · {seatLabel(seat.row, seat.col)}
       </p>
       <div className="status-card" aria-live="polite">
         {state.phase === 'idle' && <p>No shows are scheduled yet. Keep this page open.</p>}
@@ -346,7 +340,7 @@ function App({ initialSchedule, initialPayloads, initialOffline }) {
             <p className="description">{section.label}</p>
             <SeatChart section={section} seat={seat} onSelect={setSeat} />
             <p className="selection" aria-live="polite">
-              {seat ? seatLabel(section, seat.row, seat.col) : 'Tap a seat to select it.'}
+              {seat ? seatLabel(seat.row, seat.col) : 'Tap a seat to select it.'}
             </p>
             <div className="actions">
               <button onClick={() => setPage('section')}>Back</button>

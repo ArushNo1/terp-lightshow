@@ -23,7 +23,7 @@ export const patternName = (id) => patterns.find((p) => p.id === id)?.name ?? id
 // second here. `min` is in plan units.
 export const stepFields = {
   rowByRow: [
-    { key: "direction", label: "Direction", choices: [["down", "Back to front"], ["up", "Front to back"]] },
+    { key: "direction", label: "Direction", choices: [["down", "Front to back"], ["up", "Back to front"]] },
     { key: "stepMs", label: "Time between rows (s)", min: 1, scale: 0.001, step: 0.1 },
     { key: "onMs", label: "Each row lit for (s)", min: 1, scale: 0.001, step: 0.1 },
   ],

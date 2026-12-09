@@ -477,7 +477,7 @@ small {
   text-transform: uppercase;
   letter-spacing: 1.3px;
   font-size: 0.58rem;
-  margin: 19px 0 0;
+  margin: 0 0 19px;
   padding-left: 16px;
 }
 .room-front > span {
@@ -1828,7 +1828,7 @@ fieldset {
   margin-top: 6px;
 }
 .frames-stage {
-  background: radial-gradient(120% 90% at 50% 100%, #25262d 0%, #121317 70%);
+  background: radial-gradient(120% 90% at 50% 0%, #25262d 0%, #121317 70%);
   border-radius: 12px;
   padding: 20px 18px 14px;
   color: #c9cad1;
@@ -1843,7 +1843,7 @@ fieldset {
   text-transform: uppercase;
   letter-spacing: 1.3px;
   font-size: 0.58rem;
-  margin: 10px 0 12px;
+  margin-bottom: 16px;
 }
 .frames-front > span {
   height: 1px;
