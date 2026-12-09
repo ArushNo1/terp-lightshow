@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createLight } from '../../../lib/runtime/light.js';
 import { lightHelp } from '../../../lib/runtime/lightHelp.js';
+import { createOfflineStore } from '../../../lib/runtime/offlineStore.js';
 import { createPlayback } from '../../../lib/runtime/playback.js';
 import { createPlaybackClock } from '../../../lib/runtime/playbackClock.js';
 import { createScreenFlash } from '../../../lib/runtime/screenFlash.js';
-import { formatCountdown, missingPayloadUrls, queueState, splitInlinePayloads, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
+import { formatCountdown, missingPayloadUrls, queueState, staleKeys, upcomingShows } from '../../../lib/runtime/showQueue.js';
 import { resolveTimeline } from '../../../lib/runtime/timeline.js';
 import torch from '../../../lib/runtime/torch.js';
 import './styles.css';
@@ -23,6 +24,12 @@ const isPlaybackRunning = () => {
 const clock = createPlaybackClock({ timeUrl: '/api/time', isBusy: isPlaybackRunning });
 const syncTest = new URLSearchParams(location.search).has('sync-test');
 const SCHEDULE_REFRESH_MS = 20000;
+// Payloads (Cache API) and the last schedule (localStorage) survive a reload; both are best effort.
+const store = createOfflineStore({
+  cacheStorage: globalThis.caches,
+  storage: (() => { try { return localStorage; } catch { return undefined; } })(),
+  sessionId,
+});
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -228,8 +235,9 @@ function LightPage({ schedule, payloads, downloadFailed, section, seat, onChange
   );
 }
 
-function App({ initialSchedule, initialPayloads }) {
+function App({ initialSchedule, initialPayloads, initialOffline }) {
   const [schedule, setSchedule] = useState(initialSchedule);
+  const [offline, setOffline] = useState(initialOffline);
   const sections = Object.entries(schedule.sections).map(([code, s]) => ({ code, ...s }));
   const saved = readSeat();
   const savedSection = sections.find(s => s.code === saved?.section);
@@ -245,17 +253,29 @@ function App({ initialSchedule, initialPayloads }) {
 
   // Keep the schedule fresh so shows published later still reach this phone.
   useEffect(() => {
-    const id = setInterval(() => loadSchedule().then(setSchedule).catch(() => {}), SCHEDULE_REFRESH_MS);
+    const id = setInterval(() => loadSchedule().then(fresh => {
+      setSchedule(fresh);
+      setOffline(false);
+      // Only a fresh network schedule may prune: it is the truth about what is still published.
+      store.saveSchedule(fresh);
+      void store.prune(fresh.shows, Date.now() + clock.clockOffset());
+    }).catch(() => {}), SCHEDULE_REFRESH_MS);
     return () => clearInterval(id);
   }, []);
 
   // Download every upcoming payload as soon as the schedule is known, before the fan picks a seat
   // or taps, so a congested network later does not matter. Payloads are immutable, so a cached
-  // copy is always right; failures retry on the next schedule refresh.
+  // copy is always right (the stored copy is tried first); failures retry on the next schedule refresh.
   useEffect(() => {
     for (const url of missingPayloadUrls(schedule.shows, Date.now() + clock.clockOffset(), payloads, inFlight.current)) {
       inFlight.current.add(url);
-      getJson(url)
+      store.getPayload(url)
+        .then(async stored => {
+          if (stored) return stored;
+          const fetched = await getJson(url);
+          void store.putPayload(url, fetched);
+          return fetched;
+        })
         .then(payload => {
           setDownloadFailed(false);
           // A show unpublished while this was in flight must not come back.
@@ -290,6 +310,7 @@ function App({ initialSchedule, initialPayloads }) {
       <Header />
       <main>
         <p className="context">{schedule.session.name}</p>
+        {offline && <p className="selection" role="status">Offline: showing the last schedule</p>}
         {page === 'section' && (
           <>
             <h1 ref={heading} tabIndex={-1}>Choose your section</h1>
@@ -458,8 +479,8 @@ async function render() {
   }
   root.render(<><Header /><main><p role="status">Loading the show schedule…</p></main></>);
   try {
-    const { schedule, payloads } = splitInlinePayloads(await loadSchedule({ inline: true }));
-    root.render(<App initialSchedule={schedule} initialPayloads={payloads} />);
+    const { schedule, payloads, offline } = await store.initialLoad(() => loadSchedule({ inline: true }));
+    root.render(<App initialSchedule={schedule} initialPayloads={payloads} initialOffline={offline} />);
   } catch {
     root.render(
       <>
