@@ -1,5 +1,6 @@
 """Shows: drafts with the cutoff rule, preview and publish, plus the public fan endpoints."""
 
+import json
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Body, Depends, Response
@@ -18,6 +19,8 @@ fans = APIRouter()
 
 PAYLOAD_CACHE = "public, max-age=31536000, immutable"
 SCHEDULE_CACHE = "public, s-maxage=5"
+# Cap on payload JSON inlined into one schedule response, so a long event cannot make the join request huge.
+INLINE_BUDGET_BYTES = 256 * 1024
 
 
 class ShowIn(Strict):
@@ -210,7 +213,11 @@ def show_payload(show_id: str, response: Response, db: Database = Depends(get_db
 
 @fans.get("/api/sessions/{session_id}/schedule")
 def session_schedule(
-    session_id: str, response: Response, db: Database = Depends(get_db), now: datetime = Depends(get_now)
+    session_id: str,
+    response: Response,
+    inline: bool = False,
+    db: Database = Depends(get_db),
+    now: datetime = Depends(get_now),
 ) -> dict:
     session = load_session(db, session_id)
     shows = [
@@ -224,6 +231,17 @@ def session_schedule(
         for show in db.shows.find({"sessionId": session_id, "state": "published"}).sort("startUtc", 1)
         if at(show["endUtc"]) > now
     ]
+    if inline and shows:
+        stored = {doc["_id"]: doc["payload"] for doc in db.payloads.find({"_id": {"$in": [show["id"] for show in shows]}})}
+        used = 0
+        for show in shows:  # start order; stop at the first payload that does not fit
+            payload = stored.get(show["id"])
+            if payload is None:
+                continue
+            used += len(json.dumps(payload, separators=(",", ":")).encode())
+            if used > INLINE_BUDGET_BYTES:
+                break
+            show["payload"] = payload
     response.headers["Cache-Control"] = SCHEDULE_CACHE
     return {
         "session": {"id": session["_id"], "name": session["name"], "state": session["state"]},
