@@ -8,9 +8,9 @@ export function snapOffset(ms, fine = false) {
 }
 
 const sec = (ms) => (ms / 1000).toFixed(1);
-/** One-line summary of a collapsed step, e.g. "2. Ripple · starts 3.5 s · lasts 4.0 s". */
+/** One-line summary of a collapsed step, e.g. "Step 2 · Ripple · starts 3.5 s · lasts 4.0 s". */
 export const stepSummary = (index, name, offsetMs, spanMs) =>
-  `${index + 1}. ${name} · starts ${sec(offsetMs)} s · lasts ${sec(spanMs)} s`;
+  `Step ${index + 1} · ${name} · starts ${sec(offsetMs)} s · lasts ${sec(spanMs)} s`;
 
 // View state: which step is selected and which are expanded (indices into the step list).
 /** All expanded for 1-2 steps, otherwise only the selected one. */
