@@ -38,7 +38,7 @@ export default function EventSetup({ session, sessions, venues, selectSession, c
     <>
       <div className="page-heading">
         <div>
-          <h1>Event setup</h1>
+          <h1>Event settings</h1>
           <p>A venue section, an event name, and one QR for everyone.</p>
         </div>
         {!creating && (

@@ -135,6 +135,7 @@ export default function App() {
         hidden={page === "qr"}
         eventName={session?.name ?? "No event yet"}
         contentPage={contentPage}
+        showName={editing?.name}
         navigate={navigate}
         mobileOpen={route.mobileOpen}
         setMobileOpen={route.setMobileOpen}
@@ -163,6 +164,7 @@ export default function App() {
               shows={c.shows}
               presets={c.presets}
               now={now}
+              onBack={() => navigate("dashboard")}
               save={async (id, body) => {
                 const saved = await c.saveShow(id, body);
                 notify(id ? "Show saved." : "Show created.");
@@ -177,7 +179,7 @@ export default function App() {
               }}
               savePreset={async (id, body) => {
                 const saved = await c.savePreset(id, body);
-                notify("Preset saved. Existing shows keep their steps.");
+                notify("Template saved. Existing shows keep their steps.");
                 return saved;
               }}
             />
@@ -185,7 +187,7 @@ export default function App() {
             <Notice>
               Create an event in{" "}
               <button className="inline-link" onClick={() => navigate("setup")}>
-                Event setup
+                Settings
               </button>{" "}
               first.
             </Notice>
